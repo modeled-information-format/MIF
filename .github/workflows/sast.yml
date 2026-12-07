@@ -34,6 +34,6 @@ jobs:
       contents: read
       security-events: write
       actions: read
-    uses: modeled-information-format/.github/.github/workflows/reusable-semgrep.yml@c72b3fae829318990ba3da9b9d5ea0671ac5151f
+    uses: modeled-information-format/.github/.github/workflows/reusable-semgrep.yml@ce96285029d0da7308e6d3c1e39a6922a99bf374
     with:
       directory: .
