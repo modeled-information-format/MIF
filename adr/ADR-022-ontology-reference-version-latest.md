@@ -224,7 +224,7 @@ the 1.5.0 schema mirror under `public/schema/`.
 
 ### 2026-12-12
 
-**Audited revision:** the change that adds this ADR, on base `9e0a7d5d4268aa5bf1fbbd52bd71939b8c6905f7`
+**Audited revision:** `dae45b2ec93fdf5c2a404624395a7567126ad5ad`
 
 **Status:** Compliant
 

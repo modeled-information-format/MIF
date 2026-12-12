@@ -527,7 +527,8 @@ See [MIGRATION.md](MIGRATION.md) and run
 - MIF specification draft v0.1
 - Market research framework
 
-[Unreleased]: https://github.com/modeled-information-format/MIF/compare/v1.4.2...HEAD
+[Unreleased]: https://github.com/modeled-information-format/MIF/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/modeled-information-format/MIF/compare/v1.4.2...v1.5.0
 [1.4.2]: https://github.com/modeled-information-format/MIF/compare/v1.4.0...v1.4.2
 [1.4.0]: https://github.com/modeled-information-format/MIF/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/modeled-information-format/MIF/compare/v1.2.2...v1.3.0

@@ -2292,7 +2292,7 @@ created: ISO-8601-datetime
 modified: ISO-8601-datetime
 ontology:
   id: ontology-identifier        # Matches ontology.id in definition
-  version: "1.0.0"               # Semantic version (optional)
+  version: "1.0.0"               # Semantic version or `latest` (optional)
   uri: https://example.com/ont   # Ontology URL (optional)
 namespace: hierarchical/path
 title: "Human Title"
