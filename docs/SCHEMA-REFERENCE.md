@@ -92,7 +92,7 @@ Ontologies can define extended types that map to these base types via namespace 
 | Field | Required | Description |
 |-------|----------|-------------|
 | `id` | Yes | Ontology identifier (pattern: `^[a-z][a-z0-9-]*$`) |
-| `version` | No | Semantic version (pattern: `^\d+\.\d+\.\d+.*$`) |
+| `version` | No | Semantic version, or the literal `latest` for the version of the definition the consumer has loaded (pattern: `^(latest|\d+\.\d+\.\d+.*)$`) |
 | `uri` | No | URL to ontology definition |
 
 #### Entities

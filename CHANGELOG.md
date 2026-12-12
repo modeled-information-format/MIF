@@ -7,8 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-12
+
 ### Added
 
+- **[Schema]**: an ontology reference's `version` may be the literal `latest`
+  (ADR-022, SPECIFICATION.md §4.3). It means the version of the ontology
+  definition the consumer has loaded for that `id`. A consumer must not report
+  a version mismatch for it, and one that produces a durable artifact should
+  record the exact version it resolved. `schema/mif.schema.json` accepts
+  `^(latest|\d+\.\d+\.\d+.*)$`; an ontology definition's own `version` is
+  unchanged and is always a semantic version. Mirrored at
+  `public/schema/1.5.0/`.
 - **[CI]**: `scripts/check_version_sync.py` fails the `okf-conformance` job when
   the `SPECIFICATION.md` header, README badge, specification link or citation
   block, `CITATION.cff`, or `public/schema/index.json` disagrees with

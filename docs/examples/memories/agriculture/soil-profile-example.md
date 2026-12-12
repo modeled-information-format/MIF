@@ -34,7 +34,7 @@ citations:
   relevance: 1.0
 ontology:
   id: regenerative-agriculture
-  version: 0.1.0
+  version: latest
 entity:
   entity_type: soil-profile
   entity_id: soil-profile-north-field-2026-01
