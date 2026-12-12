@@ -409,6 +409,7 @@ def create_mif_memory(
         namespace: Hierarchical scope (e.g., "_semantic/decisions", "_episodic/sessions")
         tags: Classification tags
         ontology: Optional ontology reference dict with "id" and optional "version"
+            (a semantic version or "latest")
 
     Returns:
         A valid MIF document as a dictionary

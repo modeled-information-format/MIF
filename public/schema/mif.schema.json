@@ -587,8 +587,8 @@
         },
         "version": {
           "type": "string",
-          "pattern": "^\\d+\\.\\d+\\.\\d+.*$",
-          "description": "Semantic version of the ontology"
+          "pattern": "^(latest|\\d+\\.\\d+\\.\\d+.*)$",
+          "description": "Semantic version of the ontology, or the literal `latest`: the version of the definition the consumer has loaded for this id (SPECIFICATION.md §4.3)"
         },
         "uri": {
           "type": "string",

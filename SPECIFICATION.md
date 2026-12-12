@@ -2,9 +2,9 @@
 
 # MIF — Modeled Information Format
 
-**Version**: 1.4.2
+**Version**: 1.5.0
 **Status**: Released
-**Last Updated**: 2026-10-08
+**Last Updated**: 2026-12-12
 **Authors**: Robert Allen (zircote)
 **Repository**: <https://github.com/modeled-information-format/MIF>
 
@@ -355,7 +355,7 @@ A concept MAY declare which ontology it conforms to using the `ontology` field:
 | Property | Required | Type | Description |
 | --- | --- | --- | --- |
 | `id` | REQUIRED | String | Ontology identifier (matches `ontology.id` in ontology definition) |
-| `version` | OPTIONAL | String | Semantic version (e.g., "1.0.0") |
+| `version` | OPTIONAL | String | Semantic version (e.g., "1.0.0"), or the literal `latest` |
 | `uri` | OPTIONAL | URI | URL to the ontology definition file |
 
 #### Example
@@ -372,6 +372,39 @@ The `ontology.id` MUST match the `ontology.id` field in the referenced ontology 
 - Validation that namespace paths conform to the ontology's defined namespaces
 - Discovery pattern matching for entity type suggestions
 - Schema validation for entity-specific fields
+
+#### The `version` of a reference
+
+`ontology.version` takes one of three forms:
+
+| Form | Meaning |
+| --- | --- |
+| A semantic version, e.g. `"1.2.0"` | The concept was written against that version of the ontology. |
+| The literal `latest` | The concept follows the ontology as it stands: the version is whichever one the definition loaded for this `id` declares. |
+| Absent | The concept makes no statement about a version. |
+
+```yaml
+ontology:
+  id: regenerative-agriculture
+  version: latest
+```
+
+A consumer resolves `latest` to the `version` of the ontology definition it has
+loaded for that `id`:
+
+- A consumer MUST NOT report a version mismatch for a reference whose `version`
+  is `latest`.
+- A consumer that has no definition loaded for the `id` cannot resolve `latest`
+  and SHOULD say so, as it would for any reference it cannot resolve.
+- A consumer that produces a durable artifact from a concept (a release, an
+  export, a published snapshot) SHOULD record the exact version it resolved, not
+  the word `latest`, so that the artifact can be reproduced later.
+- `latest` is valid only in a reference. An ontology definition's own `version`
+  is always a semantic version.
+
+`latest` is a statement about the definition a consumer holds. It does not name
+the `/ontologies/latest/` serving alias (ADR-018), and a consumer need not
+fetch anything to honor it.
 
 ### 4.4 Categorizing Concepts (Fact, Event, and Beyond)
 
@@ -2259,7 +2292,7 @@ created: ISO-8601-datetime
 modified: ISO-8601-datetime
 ontology:
   id: ontology-identifier        # Matches ontology.id in definition
-  version: "1.0.0"               # Semantic version (optional)
+  version: "1.0.0"               # Semantic version or `latest` (optional)
   uri: https://example.com/ont   # Ontology URL (optional)
 namespace: hierarchical/path
 title: "Human Title"
