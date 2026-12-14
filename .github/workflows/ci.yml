@@ -25,7 +25,7 @@ jobs:
     name: pin-check
     permissions:
       contents: read
-    uses: modeled-information-format/.github/.github/workflows/pin-check.yml@c72b3fae829318990ba3da9b9d5ea0671ac5151f
+    uses: modeled-information-format/.github/.github/workflows/pin-check.yml@0d1d922afecafee20f87cd6784ed708c58c82c29
     with:
       scan-dir: .github
 
