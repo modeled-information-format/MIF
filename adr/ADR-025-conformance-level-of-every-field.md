@@ -1,6 +1,6 @@
 ---
 title: "A Conformance Level for Every Concept Field"
-description: "The specification states no conformance level for ten parts of a concept: title, modified, tags, aliases, ontology, entity, properties, core provenance, a relationship's strength and metadata, and document references. This decision gives each one, as a SHOULD in the 1.x line, and lists the level of every concept field."
+description: "The specification states no conformance level for ten parts of a concept: title, modified, tags, aliases, ontology, entity, properties, core provenance, a relationship's strength and metadata, and document references. This decision gives each one, as a SHOULD in the 1.x line, and lists the level of every concept field. It also places the frontmatter edge of a relationship at Level 1, where the specification names only the links in the body."
 type: adr
 category: architecture
 tags:
@@ -175,8 +175,9 @@ MUST for the next major version.
 
 **Description**: As Option 3, with first-class `properties` at Level 3 and not
 at Level 2. A third place would be Level 1, which the schema's description of
-the field hints at; that would add a requirement to §13.1, which is REQUIRED
-for conformance, and is not proposed.
+the field hints at; that would add `properties` to §13.1, which is REQUIRED
+for conformance, and is not proposed. The one placement that this decision
+does add to §13.1 is the frontmatter edge of a relationship, as a SHOULD.
 
 **Advantages**:
 
@@ -239,6 +240,7 @@ proposed as requirements of each level for the next major version.
 | `provenance` core: `sourceType`, `confidence`, `trustLevel`, `sourceRef`, `agent`, `agentVersion` | 2 | All six fields of the core that §12 names. §13.3 puts only the optional layer at Level 3, which builds on the core. The README has the core at Level 3; this decision moves it |
 | A relationship's `strength` and `metadata` | 2 | Part of a typed relationship in frontmatter, with relationship types |
 | `documents` | 3 | With citations, what points outside the bundle |
+| `relationships` in the frontmatter: the edge, which is `type` and `target` | 1 | The frontmatter is where a relationship is authoritative, and the links in the body mirror it. §13.1 names only the links in the body. This is the eleventh part, and the one new placement at Level 1 |
 
 ### Every concept field, with its level
 
@@ -365,8 +367,12 @@ settle its content, and accepting it is a separate step.
 
 ### Negative
 
-1. In the 1.x line the placements are a SHOULD, so a claim of Level 2 or
-   Level 3 still does not guarantee what a tool keeps. An implementation that
+1. In the 1.x line the placements are a SHOULD, so a claim of a level still
+   does not guarantee what a tool keeps. A Level 1 tool that reads the links
+   under `## Relationships` and not the `relationships` of the frontmatter
+   conforms to §13.1 as it stands, and departs from a SHOULD under this
+   decision; it has to read the frontmatter edge once the placements become
+   requirements. Likewise for Level 2 and Level 3: an implementation that
    claims Level 2 and drops `title`, `modified`, `tags`, `aliases`,
    `ontology`, `entity`, `properties`, core `provenance`, or a relationship's
    `strength` or `metadata` conforms and departs from a SHOULD. If the
@@ -395,6 +401,8 @@ settle its content, and accepting it is a separate step.
 
 Not implemented. If accepted, the change touches:
 
+- `SPECIFICATION.md` §13.1: the frontmatter edge of `relationships`, beside
+  the links in the body, as what a Level 1 tool SHOULD support
 - `SPECIFICATION.md` §13.2 and §13.3: the fields named above, as what a tool
   that claims the level SHOULD support, and the SHOULD for a field above a
   tool's level

@@ -1,6 +1,6 @@
 ---
 title: "Discovery Strategies in an Ontology"
-description: "An ontology may name routes through its relationships, as discovery.strategies, and describe them, as discovery.description. Both fields are in use in a published ontology, but no schema defines them and its JSON-LD projection drops them."
+description: "An ontology may name routes through its relationships, as discovery.strategies, and describe them, as discovery.description. Both fields are in use in a published ontology, but no schema defines them and its JSON-LD projection drops them. Also: an absent from or to of a relationship definition sets no restriction, and an empty one is refused."
 type: adr
 category: architecture
 tags:
@@ -166,7 +166,8 @@ crossed from either end. An entry may state one direction.
 
 - The `discovery` block of the published ontology is valid as it is, and the
   set admits every step that its four descriptions name.
-- Additive for an ontology that has neither key, or has them in this shape.
+- Additive for an ontology that has neither key, or has them in this shape,
+  and no empty `from` or `to` in a relationship definition.
 
 **Disadvantages**:
 
@@ -251,8 +252,13 @@ direction:
   defined so nor a core type. Where the type that it reports is a declared
   inverse, it SHOULD name the type to use with `direction: incoming`.
 - A `from` or a `to` that is absent sets no restriction: any entity type is
-  allowed at that end. A `from` or a `to` that is present and empty allows
-  no type. The specification says this where it defines the two (§10.8).
+  allowed at that end. A `from` or a `to` that is present names at least one
+  entity type: the schema refuses an empty list. An empty list would mean "no
+  type" in the YAML form and nothing at all in the projection, where `from`
+  and `to` are sets of `rdfs:domain` and `rdfs:range` and an empty set leaves
+  no statement, which a reader takes for no restriction. So the two forms
+  would say opposite things, and the empty list is not allowed in either.
+  The specification says this where it defines the two (§10.8).
 - A route admits types and directions. It does not change what a relationship
   definition allows as `from` and `to`. A step in a route's description that
   no definition allows finds no relationship in a valid bundle, and is for the
@@ -320,7 +326,7 @@ answered each on 2026-12-18. The record is still proposed: these answers
 settle its content, and accepting it is a separate step.
 
 1. A plain name in `follow`: the type may be crossed from either end. An entry with a direction narrows it.
-2. An empty `from` or `to`: it allows no type. An absent one sets no restriction. `mif-base` therefore drops its empty lists for `relates-to`, `supersedes`, and `derived-from`.
+2. An empty `from` or `to`: not allowed. The schema refuses it, and an absent one sets no restriction. The owner first chose that an empty list allows no type, and changed that on the same day when review showed that the projection cannot carry it. `mif-base` drops its empty lists for `relates-to`, `supersedes`, and `derived-from`.
 3. `kiro-traceability`: `design-spec` is added to the `from` of `realized-by` in the `mif-docs` ontology. The description of the route stays.
 4. Version: the next minor version, with the change named under "Changed" in the changelog. Not held for a major version.
 
@@ -343,6 +349,11 @@ settle its content, and accepting it is a separate step.
    schema defines the two keys, such an ontology fails validation. `mif-docs`
    at `301d240`, the use that this decision was read from, has the shape of
    this decision. No other ontology was checked for either key.
+4. An ontology with an empty `from` or `to` in a relationship definition is
+   valid today and fails the new schema. Of the 30 published ontologies, one
+   has such lists: `mif-base`, for `relates-to`, `supersedes`, and
+   `derived-from`. It is extended by 11 others directly, so its correction
+   comes first, in the same release.
 
 ### Neutral
 
@@ -351,7 +362,7 @@ settle its content, and accepting it is a separate step.
    minor version of the specification, with a schema mirror of its own
    (ADR-016). Released mirrors are not edited. The change is not only an
    addition: the schema begins to check two keys that it leaves open today
-   (Negative 3). `CONTRIBUTING.md` ("Backward Compatibility") asks a major version for a
+   (Negative 3), and to refuse an empty `from` or `to` (Negative 4). `CONTRIBUTING.md` ("Backward Compatibility") asks a major version for a
    breaking change. The owner of the specification decided on 2026-12-18 that it goes into the next minor version, named under "Changed" in the changelog.
 
 ## Decision Outcome
@@ -374,7 +385,8 @@ Not implemented. If accepted, the change touches:
   `schema/ontology/README.md`, which asks for both on a change of the ontology
   schema
 - `CHANGELOG.md`: an entry under "Added", and one under "Changed" for the two
-  keys that the schema begins to check
+  keys that the schema begins to check and for the empty `from` or `to` that
+  it begins to refuse
 - The `ontologies` repository: its projections, generated again. The
   `discovery` block of `mif-docs` is valid under this decision as it is
   written, and MAY state directions. One step that its descriptions name is
@@ -384,17 +396,14 @@ Not implemented. If accepted, the change touches:
   steps of `realized-by` and `depends-on` are allowed. The steps of
   `supersedes`, `derived-from`, and `relates-to` rest on `mif-base`, which
   `mif-docs` extends and which defines the three with an empty `from` and an
-  empty `to`. Under this decision an empty list allows no type, so `mif-base`
-  drops the two lists from each of the three definitions, which leaves them
-  without a restriction. Until it does, a validator that follows this
-  decision refuses every relationship of those three types in the eleven
-  ontologies that extend `mif-base` directly and in those that extend them
-- `SPECIFICATION.md` §10.8: what an absent and what an empty `from` or `to`
-  means
-- `scripts/validate-ontologies.py` and `scripts/okf_validate.py`: the check of
-  a relationship's ends against `from` and `to`, with an empty list allowing
-  nothing. Whether either script checks the ends today was not read for this
-  record
+  empty `to`. Under this decision the schema refuses an empty list, so
+  `mif-base` drops the two lists from each of the three definitions, which
+  leaves them without a restriction. Until it does, `mif-base` fails the new
+  schema. No other published ontology has an empty `from` or `to`
+- `schema/ontology/ontology.schema.json`: also `minItems: 1` on the `from`
+  and the `to` of a relationship definition
+- `SPECIFICATION.md` §10.8: that an absent `from` or `to` sets no
+  restriction, and that an empty one is not allowed
 
 ## Related Decisions
 
@@ -432,6 +441,8 @@ Not implemented. If accepted, the change touches:
 | The ontology itself defines two relationship types, `realized-by` and `depends-on`. Their `from` and `to` allow every step of those two types that the four descriptions name but one: `realized-by` from a `design-spec`, the second step of `kiro-traceability` | `ontologies` repository, `ontologies/mif-docs.ontology.yaml` at `301d240` | `relationships`, the `from` and `to` of each definition | confirmed |
 | The ontology extends `mif-base`, which defines `supersedes`, `derived-from`, and `relates-to` with an empty `from` and an empty `to` | `ontologies` repository, `ontologies/mif-docs.ontology.yaml` and `ontologies/mif-base.ontology.yaml` at `301d240` | `ontology.extends`; `relationships` | confirmed |
 | The schema requires neither `from` nor `to` of a relationship definition, so a definition without them is valid today | `schema/ontology/ontology.schema.json` | `$defs.relationship`, which has no `required` | confirmed |
+| The ontology context maps `from` to `rdfs:domain` and `to` to `rdfs:range`, each as a set | `schema/ontology/ontology.context.jsonld` | the terms `from` and `to` | confirmed |
+| Of 30 published ontologies, only `mif-base` has an empty `from` or `to`, in three definitions | `ontologies` repository, `ontologies/*.ontology.yaml` at `ae6865c` | `relationships` of each file | confirmed |
 | No text says what an empty `from` or `to` means | `SPECIFICATION.md`; `schema/ontology/ontology.schema.json` | §7.3.1 and §10.8; `$defs.relationship` | confirmed: none found |
 | Its projection holds `enabled` and `confidence_threshold` only | `ontologies` repository, `ontologies/mif-docs.ontology.jsonld` at `301d240` | `discovery` | confirmed |
 | The projection script copies `enabled`, `confidence_threshold`, and `patterns` of `discovery`, and no other key | `scripts/yaml2jsonld.py` | `yaml_to_jsonld`, the `discovery` part | confirmed |

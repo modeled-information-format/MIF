@@ -356,9 +356,17 @@ relationships:
     description: "A decision is realized by a downstream artifact"
     from: [decision-record]
     to: [design-spec]
-    inverse: realizes
-    weight: 0.9
+    inverse: realizes         # no weight: it keeps 1, the most there is
+  depends-on:
+    description: "An artifact depends on another"
+    from: [design-spec]
+    to: [design-spec]
+    weight: 0.6               # counts for less than `realized-by`
 ```
+
+A weight is at most 1, and a type with no weight has 1. So a weight can only
+put a type below those that declare none. An author who wants one type to
+stand out leaves it at 1 and lowers the others, as here.
 
 ```yaml
 # .mif/config.yaml
@@ -373,7 +381,7 @@ relationship_types:
   - name: RelatesTo           # a core type
     symmetric: true
     weight: 0.3
-  - name: RealizedBy          # the ontology's `realized-by`: overrides its 0.9
+  - name: RealizedBy          # the ontology's `realized-by`: overrides its 1
     weight: 0.5
 ```
 
@@ -407,7 +415,7 @@ Review of this record raised these questions. The owner of the specification
 answered each on 2026-12-18. The record is still proposed: these answers
 settle its content, and accepting it is a separate step.
 
-1. Weight when nothing is declared: 1 for every type. The specification fixes no weights for the core types.
+1. Weight when nothing is declared: 1 for every type. The specification fixes no weights for the core types. Kept on 2026-12-18 after review showed what follows from it: a declared weight can only lower a type. The example and the Consequences say so.
 2. Relationship keys with an underscore: renamed to kebab-case in the ontologies. Not mapped by tools, and not only reported.
 3. Two extended ontologies that state a field differently: the field counts as not stated, and a validator reports it. The order of `extends` decides nothing.
 4. Weights in `mif-base`: none are proposed. This record makes them possible; numbers need evidence from retrieval and are a later change.
@@ -418,14 +426,18 @@ settle its content, and accepting it is a separate step.
 ### Positive
 
 1. Tools label both ends of a relationship alike.
-2. An ontology author can say which relationships matter.
+2. An ontology author can say which relationships matter less, and by that
+   which matter most: the ones left at 1.
 3. Two tools that read the same bundle and ontology arrive at the same
    weights, also when none is declared.
 
 ### Negative
 
 1. A weight that was chosen for one use may be wrong for another. It is a
-   default, and a tool may override it when its user asks.
+   default, and a tool may override it when its user asks. And a weight can
+   only lower: a type cannot be raised above one that declares nothing. An
+   ontology that gives one type `weight: 0.9` and the others none has put it
+   below all of them.
 2. A core type has the weight 1 unless a bundle, or an ontology that defines
    the type, declares another. For the three core types that `mif-base`
    defines, one weight there serves every ontology that extends it;
