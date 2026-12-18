@@ -341,17 +341,17 @@ provenance: {sourceType: user_explicit, confidence: 0.95, trustLevel: verified}
 Neither form changes. The decision is about what an implementation does with
 them.
 
-### Open questions for the owner
+### Decided by the owner on 2026-12-18
 
-Review of this record raised these. Each is answered in the Decision above in
-one way, for the reason given; the other way is named. They are the owner's to
-decide on acceptance, and the record is not to be read as having settled them.
+Review of this record raised these questions. The owner of the specification
+answered each on 2026-12-18. The record is still proposed: these answers
+settle its content, and accepting it is a separate step.
 
-1. The frontmatter edge of `relationships` at Level 1. §13.1 names only the Markdown links under `## Relationships`, and §13.2 has "Relationship types" at Level 2 without saying what that adds to an edge's `type`. Proposed: the edge, with its `type` token, is Level 1 in both forms, and Level 2 adds the declared types of a bundle and an ontology. This is a new expectation of a Level 1 tool that reads body links only. The other way: the frontmatter edge at Level 2.
-2. Whether the placements bind. Proposed: SHOULD in 1.x. The other way: required from the minor release, which makes some tools that conform today stop conforming.
-3. The core provenance fields. Proposed: Level 2. The README has them at Level 3 today.
-4. `properties`. Proposed: Level 2. The other ways: Level 1 or Level 3.
-5. Minor or major version. The record names what stops being valid or changes its meaning. Proposed: minor, with the change named in the changelog. The other way: hold it for the next major version.
+1. The frontmatter edge of `relationships`, which is `type` and `target`: Level 1, in both forms. It is new for a Level 1 tool that reads body links only. Level 2 adds the declared types of a bundle and an ontology.
+2. Whether the placements bind: SHOULD in the 1.x line, and MUST from the next major version.
+3. The core provenance fields (`sourceType`, `confidence`, `trustLevel`): Level 2. The README, which has them at Level 3, is corrected.
+4. `properties`: Level 2.
+5. Version: the next minor version, with the change named under "Changed" in the changelog. Not held for a major version.
 
 ## Consequences
 
@@ -386,9 +386,8 @@ decide on acceptance, and the record is not to be read as having settled them.
    conforming. On that basis the change is proposed for a minor version of the
    specification, with an entry under "Changed" in `CHANGELOG.md` that names
    the fields at each level. It still changes what a reader expects of a level
-   claim. Whether that needs a major version instead (`CONTRIBUTING.md`,
-   "Backward Compatibility") is for the owner of the specification to decide
-   on acceptance.
+   claim. `CONTRIBUTING.md` ("Backward Compatibility") asks a major version for a
+   breaking change. The owner of the specification decided on 2026-12-18 that it goes into the next minor version, named under "Changed" in the changelog.
 2. No schema file changes, so the release needs no schema change of its own.
    Released schema mirrors are not edited (ADR-016).
 

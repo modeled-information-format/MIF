@@ -250,6 +250,9 @@ direction:
   it extends defines as an entity type, and a `follow` type that is neither
   defined so nor a core type. Where the type that it reports is a declared
   inverse, it SHOULD name the type to use with `direction: incoming`.
+- A `from` or a `to` that is absent sets no restriction: any entity type is
+  allowed at that end. A `from` or a `to` that is present and empty allows
+  no type. The specification says this where it defines the two (§10.8).
 - A route admits types and directions. It does not change what a relationship
   definition allows as `from` and `to`. A step in a route's description that
   no definition allows finds no relationship in a valid bundle, and is for the
@@ -310,16 +313,16 @@ The ontology context gains five terms: `strategies`
 The concept context gives a core type another identifier, `mif:Supersedes`
 for `supersedes`. This decision does not reconcile the two forms.
 
-### Open questions for the owner
+### Decided by the owner on 2026-12-18
 
-Review of this record raised these. Each is answered in the Decision above in
-one way, for the reason given; the other way is named. They are the owner's to
-decide on acceptance, and the record is not to be read as having settled them.
+Review of this record raised these questions. The owner of the specification
+answered each on 2026-12-18. The record is still proposed: these answers
+settle its content, and accepting it is a separate step.
 
-1. A plain name in `follow`. Proposed: the type may be crossed from either end. The other way: only from the concept that declares it, with the two published routes that then fail rewritten.
-2. What an empty `from` or `to` means. `mif-base` writes both empty for three core types. This record reads it as any type and does not decide it. The other reading, no type, would leave those three unusable.
-3. The step of `kiro-traceability` that the ontology's own `realized-by` does not allow. Either `design-spec` is added to its `from`, or the description of the route is corrected. That is a change to the `mif-docs` ontology, not to the specification.
-4. Minor or major version. The record names what stops being valid or changes its meaning. Proposed: minor, with the change named in the changelog. The other way: hold it for the next major version.
+1. A plain name in `follow`: the type may be crossed from either end. An entry with a direction narrows it.
+2. An empty `from` or `to`: it allows no type. An absent one sets no restriction. `mif-base` therefore drops its empty lists for `relates-to`, `supersedes`, and `derived-from`.
+3. `kiro-traceability`: `design-spec` is added to the `from` of `realized-by` in the `mif-docs` ontology. The description of the route stays.
+4. Version: the next minor version, with the change named under "Changed" in the changelog. Not held for a major version.
 
 ## Consequences
 
@@ -348,9 +351,8 @@ decide on acceptance, and the record is not to be read as having settled them.
    minor version of the specification, with a schema mirror of its own
    (ADR-016). Released mirrors are not edited. The change is not only an
    addition: the schema begins to check two keys that it leaves open today
-   (Negative 3). Whether that needs a major version instead
-   (`CONTRIBUTING.md`, "Backward Compatibility") is for the owner of the
-   specification to decide on acceptance.
+   (Negative 3). `CONTRIBUTING.md` ("Backward Compatibility") asks a major version for a
+   breaking change. The owner of the specification decided on 2026-12-18 that it goes into the next minor version, named under "Changed" in the changelog.
 
 ## Decision Outcome
 
@@ -378,15 +380,21 @@ Not implemented. If accepted, the change touches:
   written, and MAY state directions. One step that its descriptions name is
   not allowed by its own definitions: `kiro-traceability` follows `realized-by`
   from a `design-spec` to a `task-plan`, and the `from` of `realized-by` does
-  not list `design-spec`. The ontology changes that `from` or the description
-  of that route. The other steps of `realized-by` and `depends-on` are
-  allowed. The steps of `supersedes`, `derived-from`, and `relates-to` rest on
-  `mif-base`, which `mif-docs` extends and which defines the three with an
-  empty `from` and an empty `to`. Neither the specification nor the schema
-  says what an empty list means. Read as "any type", those steps are allowed;
-  read as "no type", they are not, and no bundle could use the three types at
-  all. This record takes the first reading and does not decide it: the
-  meaning of an empty list is for the specification to state
+  not list `design-spec`. `design-spec` is added to that `from`. The other
+  steps of `realized-by` and `depends-on` are allowed. The steps of
+  `supersedes`, `derived-from`, and `relates-to` rest on `mif-base`, which
+  `mif-docs` extends and which defines the three with an empty `from` and an
+  empty `to`. Under this decision an empty list allows no type, so `mif-base`
+  drops the two lists from each of the three definitions, which leaves them
+  without a restriction. Until it does, a validator that follows this
+  decision refuses every relationship of those three types in the eleven
+  ontologies that extend `mif-base` directly and in those that extend them
+- `SPECIFICATION.md` §10.8: what an absent and what an empty `from` or `to`
+  means
+- `scripts/validate-ontologies.py` and `scripts/okf_validate.py`: the check of
+  a relationship's ends against `from` and `to`, with an empty list allowing
+  nothing. Whether either script checks the ends today was not read for this
+  record
 
 ## Related Decisions
 
@@ -423,6 +431,7 @@ Not implemented. If accepted, the change touches:
 | Read as a chain of types, each followed from the concept that declares the relationship, `spec-chain` and `ops-coordination` do what their descriptions say; `decision-lineage` and `kiro-traceability` do not | `ontologies` repository, `ontologies/mif-docs.ontology.yaml` at `301d240` | `discovery.strategies`, each `follow` against its `description` | confirmed |
 | The ontology itself defines two relationship types, `realized-by` and `depends-on`. Their `from` and `to` allow every step of those two types that the four descriptions name but one: `realized-by` from a `design-spec`, the second step of `kiro-traceability` | `ontologies` repository, `ontologies/mif-docs.ontology.yaml` at `301d240` | `relationships`, the `from` and `to` of each definition | confirmed |
 | The ontology extends `mif-base`, which defines `supersedes`, `derived-from`, and `relates-to` with an empty `from` and an empty `to` | `ontologies` repository, `ontologies/mif-docs.ontology.yaml` and `ontologies/mif-base.ontology.yaml` at `301d240` | `ontology.extends`; `relationships` | confirmed |
+| The schema requires neither `from` nor `to` of a relationship definition, so a definition without them is valid today | `schema/ontology/ontology.schema.json` | `$defs.relationship`, which has no `required` | confirmed |
 | No text says what an empty `from` or `to` means | `SPECIFICATION.md`; `schema/ontology/ontology.schema.json` | §7.3.1 and §10.8; `$defs.relationship` | confirmed: none found |
 | Its projection holds `enabled` and `confidence_threshold` only | `ontologies` repository, `ontologies/mif-docs.ontology.jsonld` at `301d240` | `discovery` | confirmed |
 | The projection script copies `enabled`, `confidence_threshold`, and `patterns` of `discovery`, and no other key | `scripts/yaml2jsonld.py` | `yaml_to_jsonld`, the `discovery` part | confirmed |

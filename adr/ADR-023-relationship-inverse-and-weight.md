@@ -260,8 +260,9 @@ same type when they give the same type token:
   reached by no relationship of a valid concept, and its `from`, `to`,
   `symmetric`, `inverse`, and `weight` apply to nothing. A concept that
   writes `part-of` names the core type. A validator SHOULD report an ontology
-  key that the pattern of `type` does not allow. Whether such keys are
-  renamed, or `_` is mapped to `-`, is not decided here.
+  key that the pattern of `type` does not allow. A relationship key is
+  written in kebab-case, as the pattern of `type` has it, and the keys with
+  an underscore are renamed in the ontologies. Tools map nothing.
 - Two `inverse` values are compared as tokens: the bundle's PascalCase
   `inverse` is mapped by §8.1.1 rule 3, and the ontology's is a token already.
 
@@ -400,17 +401,17 @@ projection, because it is a name and need not be a defined type.
 A bundle's `.mif/config.yaml` has no JSON-LD projection, so the `weight` of a
 bundle declaration appears in Markdown tooling only.
 
-### Open questions for the owner
+### Decided by the owner on 2026-12-18
 
-Review of this record raised these. Each is answered in the Decision above in
-one way, for the reason given; the other way is named. They are the owner's to
-decide on acceptance, and the record is not to be read as having settled them.
+Review of this record raised these questions. The owner of the specification
+answered each on 2026-12-18. The record is still proposed: these answers
+settle its content, and accepting it is a separate step.
 
-1. What a type weighs when nothing is declared. Proposed: 1 for every type. The other way: weights for the nine core types fixed in the specification.
-2. Relationship keys with an underscore, which 14 of 30 published ontologies have and which no valid concept can name. Proposed: report them, repair nothing. The other ways: rename the keys in the ontologies, or map `_` to `-`.
-3. Two extended ontologies that state a field differently. Proposed: the field counts as not stated, and a validator reports it. The other way: the order of the `extends` list decides.
-4. Whether a weight for `relates-to`, `supersedes`, and `derived-from` goes into `mif-base`. This record makes it possible and does not propose a number.
-5. Minor or major version. The record names what stops being valid or changes its meaning. Proposed: minor, with the change named in the changelog. The other way: hold it for the next major version.
+1. Weight when nothing is declared: 1 for every type. The specification fixes no weights for the core types.
+2. Relationship keys with an underscore: renamed to kebab-case in the ontologies. Not mapped by tools, and not only reported.
+3. Two extended ontologies that state a field differently: the field counts as not stated, and a validator reports it. The order of `extends` decides nothing.
+4. Weights in `mif-base`: none are proposed. This record makes them possible; numbers need evidence from retrieval and are a later change.
+5. Version: the next minor version, with the change named under "Changed" in the changelog. Not held for a major version.
 
 ## Consequences
 
@@ -433,10 +434,11 @@ decide on acceptance, and the record is not to be read as having settled them.
    bundles that want one to count for more each say so. This is the
    repetition that Option 2 has for every type, kept here for those four (see
    Option 4).
-3. A relationship definition whose key has an underscore stays out of reach:
-   no valid concept can name it, and no bundle declaration can. 14 of the 30
-   published ontologies have such keys. This decision reports them and does
-   not repair them.
+3. The 34 relationship keys with an underscore, in 14 of the 30 published
+   ontologies, are renamed to kebab-case. Nothing that works today breaks by
+   it, because no valid concept can name such a key today. One needs another
+   name than its own in kebab-case: `part_of` of `regenerative-agriculture`
+   would become `part-of`, which is a core type.
 4. The bundle declaration refuses unknown fields. A validator that uses a
    released copy of `relationship-types-config.schema.json` refuses a
    configuration that has `weight`, until it takes the new schema.
@@ -456,9 +458,8 @@ decide on acceptance, and the record is not to be read as having settled them.
    that it leaves open today (Negative 5). And a bundle declaration without a
    `namespace` whose token is no core type has no effect today, while under
    this decision it names the ontology-defined type of that token and
-   overrides its `symmetric`, `inverse`, and `weight`. Whether that needs a
-   major version instead (`CONTRIBUTING.md`, "Backward Compatibility") is for
-   the owner of the specification to decide on acceptance.
+   overrides its `symmetric`, `inverse`, and `weight`. `CONTRIBUTING.md` ("Backward Compatibility") asks a major version for a
+   breaking change. The owner of the specification decided on 2026-12-18 that it goes into the next minor version, named under "Changed" in the changelog.
 
 ## Decision Outcome
 
@@ -477,6 +478,9 @@ Not implemented. If accepted, the change touches:
   ontologies; the report for a relationship key that the pattern of a
   relationship's `type` does not allow; and the report for a definition of a
   core type whose `symmetric` or `inverse` is not that of §8.2
+- The `ontologies` repository: the 34 relationship keys with an underscore,
+  renamed to kebab-case, and `part_of` of `regenerative-agriculture` to a
+  name that is not the core type `part-of`
 - `scripts/okf_validate.py`: the report for `symmetric: true` with another
   `inverse` in a bundle declaration, which it does not check today; and the
   report for a bundle declaration of a core type whose `symmetric` or

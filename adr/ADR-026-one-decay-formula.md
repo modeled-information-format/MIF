@@ -243,14 +243,14 @@ Decision Outcome lists.
   so that the concept does not keep two values.
 - A tool that carries a concept through without computing a new value, such as
   a converter or a round-trip, keeps the key that it found, unchanged. In the
-  JSON-LD projection this leaves a defect that exists today: the context has
-  one term `strength`, which is the strength of a relationship
-  (`mif:strength`), and another term `currentStrength`
-  (`mif:currentStrength`). A `decay.strength` that is carried through
-  expands to the first, so a reader of the expanded form finds no stored
-  decay strength. The examples of the specification differ on it: §5.2 has
-  `strength` in the frontmatter and §6.2 `currentStrength` in the projection.
-  See the open questions below.
+  JSON-LD projection the key is carried through as well, and the context
+  gives it its meaning: `decay` gets a context of its own in which `strength`
+  is `mif:currentStrength`. Today the context has one term `strength`, which
+  is the strength of a relationship (`mif:strength`), so a `decay.strength`
+  that is carried through expands to that, and a reader of the expanded form
+  finds no stored decay strength. With the scoped term, both keys expand to
+  `mif:currentStrength`, nothing is renamed, and the round-trip stays
+  lossless.
   Renaming it there would break the lossless round-trip that ADR-012 makes a
   gating check, and what ADR-025 calls support of a field: to keep it
   unchanged through a conversion.
@@ -266,18 +266,23 @@ consumer that has `halfLife` SHOULD compute the strength and SHOULD NOT take
 the stored value for the strength now. A tool that stores `currentStrength`
 SHOULD store the result of the formula.
 
-This decision is about the model `exponential` only: its formula, and what
-its `t` counts from. `linear`, `step`, and `none` stay as §9.2 has them.
+The formulas of `linear`, `step`, and `none` stay as §9.2 has them. §9.2
+uses `t` in `linear` and `step` as well, with a `ttl`, and does not say where
+`t` starts. This decision says it:
 
-§9.2 uses `t` in `linear` and `step` as well, with a `ttl`, and says of none
-of the three where `t` starts. This decision does not say it for `linear` and
-`step`, because the same rule there has a consequence that needs the owner's
-answer: if an access resets `t`, a concept with a time-to-live does not expire
-while it keeps being read. A `step` concept with `ttl: P90D` that was recorded
-100 days ago and accessed yesterday would have the strength 1. The Obsidian
-plugin counts `t` from the same times for all three models, and separately
-calls a concept expired once `ttl` has passed since `recordedAt`, with a
-strength of 0. See the open questions below.
+- For `linear` and `step`, `t` is the time since `recordedAt`, or since
+  `created` where the concept has no `recordedAt`. An access or a
+  reinforcement does not move it. A time-to-live is a limit, and reading a
+  concept does not extend it.
+- A `step` concept with `ttl: P90D` that was recorded 100 days ago and
+  accessed yesterday has the strength 0. A `linear` concept with the same
+  `ttl`, recorded 60 days ago and accessed yesterday, has about 0.33.
+
+So an access resets the strength under `exponential`, and does nothing under
+`linear` and `step`. The Obsidian plugin calls a concept expired once `ttl`
+has passed since `recordedAt`, with a strength of 0, which is this rule for
+`step`. Before that time it counts `t` for `linear` from the latest access,
+which is not this rule.
 
 ### In Markdown
 
@@ -306,19 +311,19 @@ temporal:
 | 2 half-lives | 0.14 | 0.25 |
 | 3 half-lives | 0.05 | 0.13 |
 
-### Open questions for the owner
+### Decided by the owner on 2026-12-18
 
-Review of this record raised these. Each is answered in the Decision above in
-one way, for the reason given; the other way is named. They are the owner's to
-decide on acceptance, and the record is not to be read as having settled them.
+Review of this record raised these questions. The owner of the specification
+answered each on 2026-12-18. The record is still proposed: these answers
+settle its content, and accepting it is a separate step.
 
-1. `ttl` and access, for `linear` and `step`. Does an access reset `t` there as well, so that a concept that is read does not expire? Or does a time-to-live always run from `recordedAt`, as the plugin's expiry does? Not decided here; the specification says nothing today.
-2. `decay.strength` in the JSON-LD projection. Either the projection writes `currentStrength` for it, which is a rename and needs an exception to the lossless round-trip, or the context gets a term for `strength` under `decay`. Not decided here. Whichever is chosen adds `schema/context.jsonld` or `scripts/mif_convert.py` to the changes.
-3. Starting strength. Proposed: 1 at the last reinforcement, and the stored value is a record. `mnemonic` multiplies by the stored value and would change.
-4. What an access does. Proposed: it resets. Slower decay is a longer `halfLife` in the concept. The other way: keep "slow", with a formula for it.
-5. An access that a tool records outside the concept, as the plugin does for a device. Proposed: it does not move the strength of the concept, and the tool shows such a figure as its own. The other way: allow it.
-6. `reinforcementHistory`. Proposed: a record only, which does not move `t`. The other way: its latest entry counts.
-7. Minor or major version. The record names what stops being valid or changes its meaning. Proposed: minor, with the change named in the changelog. The other way: hold it for the next major version.
+1. `ttl` and access, for `linear` and `step`: a time-to-live runs from `recordedAt`, and an access does not extend it. A concept past its `ttl` is expired although it was read yesterday.
+2. `decay.strength` in the JSON-LD projection: the context gets a term for it under `decay`. The projection renames nothing.
+3. Starting strength: 1 at the last reinforcement. The stored value is a record. `mnemonic` changes.
+4. What an access does under `exponential`: it resets. Slower decay is a longer `halfLife` in the concept.
+5. An access that a tool records outside the concept: it does not move the strength of the concept. A tool shows such a figure as its own and does not write it into the concept. The Obsidian plugin changes.
+6. `reinforcementHistory`: a record only. It does not move `t`.
+7. Version: the next minor version, with the change named under "Changed" in the changelog. Not held for a major version.
 
 ## Consequences
 
@@ -338,10 +343,11 @@ decide on acceptance, and the record is not to be read as having settled them.
    `recordedAt`, and it writes `strength` where a concept has that key. The
    second gives another number than the formula. The first and the third are
    against a SHOULD.
-3. The Obsidian plugin departs in one way from what this decision states: it
+3. The Obsidian plugin departs in two ways. For `linear`, it counts `t` from
+   the latest access until the `ttl` has passed, where this decision counts
+   from `recordedAt`. And for every model it
    also counts `t` from the time a concept was last opened on the device,
-   which it keeps outside the note. (Its expiry by `ttl` is about `linear`
-   and `step`, which this decision leaves open.)
+   which it keeps outside the note.
    For a concept opened yesterday and recorded 60 days ago with a half-life
    of 30 days, it shows about 0.98 where the formula gives 0.25. Under this
    decision that figure is the plugin's own and is to be shown as such.
@@ -377,8 +383,8 @@ decide on acceptance, and the record is not to be read as having settled them.
 
 Not implemented. If accepted, the change touches:
 
-- `SPECIFICATION.md` §9.2 (the formula of `exponential`, and what its `t`
-  counts from), §9.3 (the
+- `SPECIFICATION.md` §9.2 (the formula of `exponential`, and what `t` counts
+  from in each of `linear`, `exponential`, and `step`), §9.3 (the
   formula, and the two sentences on access: that frequently accessed knowledge
   "can reinforce slower decay", and that each access "can reset or slow" the
   decay), and the examples that write `decay.strength` in §5.2, §9.4, and
@@ -395,6 +401,8 @@ Not implemented. If accepted, the change touches:
   which do not say that the formula leaves the history aside
 - `profiles/ai-memory/examples/level-3-citations.md`: `decay.strength`
 - `schema/mif.schema.json`: `deprecated: true` on `decay.strength`
+- `schema/context.jsonld`: a context of its own for `decay`, in which
+  `strength` is `mif:currentStrength`
 - `CHANGELOG.md`: an entry under "Changed"
 - The specification pages that are generated from `SPECIFICATION.md`
 - ADR-008: an Amendment section, as `adr/README.md` describes for an amended
