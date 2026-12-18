@@ -301,6 +301,16 @@ JSON-LD consumer reads the window from the literal, as it reads any other
 `metadata` key. A query for `mif:validFrom` on a relationship finds nothing.
 No context term is added (see Option 6).
 
+### Open questions for the owner
+
+Review of this record raised these. Each is answered in the Decision above in
+one way, for the reason given; the other way is named. They are the owner's to
+decide on acceptance, and the record is not to be read as having settled them.
+
+1. The window and the two concepts. Proposed: a relationship's window is its own, so `supersedes` goes on pointing at a concept that has ended. The other way: a relationship does not hold while either concept does not.
+2. How the two keys are checked. Proposed: the schema checks their form, which makes a concept with a bare date in `metadata.validFrom` invalid. The other way: a validator report only, and no break.
+3. Minor or major version. The record names what stops being valid or changes its meaning. Proposed: minor, with the change named in the changelog. The other way: hold it for the next major version.
+
 ## Consequences
 
 ### Positive

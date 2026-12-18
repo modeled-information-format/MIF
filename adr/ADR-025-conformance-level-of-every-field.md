@@ -248,7 +248,8 @@ marked "new" are the ones above.
 | Field | Level | Source |
 | --- | --- | --- |
 | `id`, `type`, `created`, the body (`content`) | 1 | §13.1 |
-| `relationships`: the edge, which is `type` and `target` | 1 | §13.1 |
+| The body links under `## Relationships` | 1 | §13.1 |
+| `relationships` in the frontmatter: the edge, which is `type` and `target` | 1 | new |
 | `relationships`: relationship types | 2 | §13.2 |
 | `relationships`: `strength`, `metadata` | 2 | new |
 | `namespace` | 2 | §13.2 |
@@ -281,7 +282,7 @@ tool carries each of them when it carries the field that it stands for.
 | `provenance` core | Level 3, as part of the one row `provenance` | Level 2 |
 | `provenance`: `wasGeneratedBy`, `wasAttributedTo`, `wasDerivedFrom` | Level 3, in the same row | Level 3 |
 | `documents` | No row | Level 3 |
-| `relationships` | One row, at Level 2 | The edge at Level 1 (§13.1), the rest at Level 2 |
+| `relationships` | One row, at Level 2 | The edge at Level 1, the rest at Level 2. §13.1 names only the body links at Level 1; the frontmatter edge at Level 1 is new |
 | A relationship's `strength` and `metadata` | Not named | Level 2 |
 
 The README changes to match, and so does the Level 3 example of
@@ -340,6 +341,18 @@ provenance: {sourceType: user_explicit, confidence: 0.95, trustLevel: verified}
 Neither form changes. The decision is about what an implementation does with
 them.
 
+### Open questions for the owner
+
+Review of this record raised these. Each is answered in the Decision above in
+one way, for the reason given; the other way is named. They are the owner's to
+decide on acceptance, and the record is not to be read as having settled them.
+
+1. The frontmatter edge of `relationships` at Level 1. §13.1 names only the Markdown links under `## Relationships`, and §13.2 has "Relationship types" at Level 2 without saying what that adds to an edge's `type`. Proposed: the edge, with its `type` token, is Level 1 in both forms, and Level 2 adds the declared types of a bundle and an ontology. This is a new expectation of a Level 1 tool that reads body links only. The other way: the frontmatter edge at Level 2.
+2. Whether the placements bind. Proposed: SHOULD in 1.x. The other way: required from the minor release, which makes some tools that conform today stop conforming.
+3. The core provenance fields. Proposed: Level 2. The README has them at Level 3 today.
+4. `properties`. Proposed: Level 2. The other ways: Level 1 or Level 3.
+5. Minor or major version. The record names what stops being valid or changes its meaning. Proposed: minor, with the change named in the changelog. The other way: hold it for the next major version.
+
 ## Consequences
 
 ### Positive
@@ -390,7 +403,8 @@ Not implemented. If accepted, the change touches:
   table lacks: `title`, `aliases`, `entity`, `documents`, `properties`
 - `README.md`, "What a MIF memory can carry": the provenance core at Level 2
   and the optional layer at Level 3, a row for `documents` at Level 3, the
-  edge of `relationships` at Level 1, and a relationship's `strength` and
+  edge of `relationships` at Level 1 (new for the frontmatter form: §13.1
+  names the body links only), and a relationship's `strength` and
   `metadata` at Level 2
 - `docs/GETTING-STARTED.md`, "Conformance Levels": the provenance core, which
   its Level 3 example introduces

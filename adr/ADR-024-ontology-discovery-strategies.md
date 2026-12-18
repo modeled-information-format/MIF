@@ -310,6 +310,17 @@ The ontology context gains five terms: `strategies`
 The concept context gives a core type another identifier, `mif:Supersedes`
 for `supersedes`. This decision does not reconcile the two forms.
 
+### Open questions for the owner
+
+Review of this record raised these. Each is answered in the Decision above in
+one way, for the reason given; the other way is named. They are the owner's to
+decide on acceptance, and the record is not to be read as having settled them.
+
+1. A plain name in `follow`. Proposed: the type may be crossed from either end. The other way: only from the concept that declares it, with the two published routes that then fail rewritten.
+2. What an empty `from` or `to` means. `mif-base` writes both empty for three core types. This record reads it as any type and does not decide it. The other reading, no type, would leave those three unusable.
+3. The step of `kiro-traceability` that the ontology's own `realized-by` does not allow. Either `design-spec` is added to its `from`, or the description of the route is corrected. That is a change to the `mif-docs` ontology, not to the specification.
+4. Minor or major version. The record names what stops being valid or changes its meaning. Proposed: minor, with the change named in the changelog. The other way: hold it for the next major version.
+
 ## Consequences
 
 ### Positive

@@ -400,6 +400,18 @@ projection, because it is a name and need not be a defined type.
 A bundle's `.mif/config.yaml` has no JSON-LD projection, so the `weight` of a
 bundle declaration appears in Markdown tooling only.
 
+### Open questions for the owner
+
+Review of this record raised these. Each is answered in the Decision above in
+one way, for the reason given; the other way is named. They are the owner's to
+decide on acceptance, and the record is not to be read as having settled them.
+
+1. What a type weighs when nothing is declared. Proposed: 1 for every type. The other way: weights for the nine core types fixed in the specification.
+2. Relationship keys with an underscore, which 14 of 30 published ontologies have and which no valid concept can name. Proposed: report them, repair nothing. The other ways: rename the keys in the ontologies, or map `_` to `-`.
+3. Two extended ontologies that state a field differently. Proposed: the field counts as not stated, and a validator reports it. The other way: the order of the `extends` list decides.
+4. Whether a weight for `relates-to`, `supersedes`, and `derived-from` goes into `mif-base`. This record makes it possible and does not propose a number.
+5. Minor or major version. The record names what stops being valid or changes its meaning. Proposed: minor, with the change named in the changelog. The other way: hold it for the next major version.
+
 ## Consequences
 
 ### Positive
