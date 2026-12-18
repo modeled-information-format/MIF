@@ -281,9 +281,13 @@ is written. The default of `false` that both schemas give `symmetric` is not
 a statement.
 
 1. The bundle declaration of the same type.
-2. The definition of the same type in the ontology that the concept references
-   (§4.3), and then in the ontologies that it extends, as "Extended
-   ontologies" below orders them.
+2. The definition of the same type in the ontology that the declaring
+   concept references (§4.3), and then in the ontologies that it extends, as
+   "Extended ontologies" below orders them. The declaring concept is the one
+   whose `relationships` holds the relationship. Its ontology governs from
+   whichever end the relationship is crossed, so a walk that comes in from
+   the target takes the same fields as one that goes out from the source. The
+   ontology of the target has no part in it.
 3. Otherwise the type is not symmetric, it has no inverse name, and its weight
    is 1.
 
@@ -457,10 +461,14 @@ Not implemented. If accepted, the change touches:
 - `scripts/yaml2jsonld.py`: `transform_relationship`, which copies a fixed list
   of fields and would drop the two new ones
 - `scripts/validate-ontologies.py`: the report for `symmetric: true` with
-  another `inverse`, and the report for a field in conflict between extended
-  ontologies
+  another `inverse`; the report for a field in conflict between extended
+  ontologies; the report for a relationship key that the pattern of a
+  relationship's `type` does not allow; and the report for a definition of a
+  core type whose `symmetric` or `inverse` is not that of §8.2
 - `scripts/okf_validate.py`: the report for `symmetric: true` with another
-  `inverse` in a bundle declaration, which it does not check today
+  `inverse` in a bundle declaration, which it does not check today; and the
+  report for a bundle declaration of a core type whose `symmetric` or
+  `inverse` is not that of §8.2
 - `SPECIFICATION.md` §8.1, §8.1.1 (the rule for the same type), §8.2 (the
   default weight of 1, and the order of declarations), and §10.8 (the order
   among extended ontologies)

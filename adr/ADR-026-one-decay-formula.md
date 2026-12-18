@@ -258,8 +258,15 @@ consumer that has `halfLife` SHOULD compute the strength and SHOULD NOT take
 the stored value for the strength now. A tool that stores `currentStrength`
 SHOULD store the result of the formula.
 
-This decision changes the model `exponential` only. `linear`, `step`, and
-`none` stay as §9.2 has them.
+This decision changes the formula of the model `exponential` only. The
+formulas of `linear`, `step`, and `none` stay as §9.2 has them. What `t`
+counts from is one rule for every model that has a `t`: §9.2 uses `t` in
+`linear` and `step` as well and says of none of them where it starts, so the
+rule above states it for all three. A `linear` concept with `ttl: P90D` that
+was recorded 60 days ago and accessed yesterday has a strength of about 0.99.
+A tool that counts `linear` or `step` from `recordedAt` alone gets another
+number, and nothing in today's text says that it is wrong; under this decision
+that number is not the strength of the concept.
 
 ### In Markdown
 
@@ -343,7 +350,8 @@ temporal:
 
 Not implemented. If accepted, the change touches:
 
-- `SPECIFICATION.md` §9.2 (the formula, and what `t` counts from), §9.3 (the
+- `SPECIFICATION.md` §9.2 (the formula of `exponential`, and what `t` counts
+  from in `linear`, `exponential`, and `step`), §9.3 (the
   formula, and the two sentences on access: that frequently accessed knowledge
   "can reinforce slower decay", and that each access "can reset or slow" the
   decay), and the examples that write `decay.strength` in §5.2, §9.4, and
@@ -420,6 +428,8 @@ Not implemented. If accepted, the change touches:
 | The alias is written in the specification's examples | `SPECIFICATION.md` | §5.2; §9.4; Appendix A | confirmed |
 | The alias is written in the guide, the profile, and a profile example | `docs/GETTING-STARTED.md`; `profiles/ai-memory/SPECIFICATION.md`; `profiles/ai-memory/examples/level-3-citations.md` | the decay example; §3.3; `temporal.decay` | confirmed |
 | The schema reference offers `strength` as an alias | `docs/SCHEMA-REFERENCE.md` | the row `decay.currentStrength` | confirmed |
+| The table of models uses `t` in `linear`, `exponential`, and `step`, and does not say where `t` starts | `SPECIFICATION.md` | §9.2 | confirmed |
+| The plugin counts `t` from the same times for `linear`, `exponential`, and `step` | `obsidian-plugin` repository, `src/engine/temporal.ts` at `50a12c8` | `decayStrength`, called from `freshness` | confirmed |
 | The plugin computes a true half-life | `obsidian-plugin` repository, `src/engine/temporal.ts` at `50a12c8` | `decayStrength` | confirmed on 2026-12-17, and read again on 2026-12-18: the file is unchanged since that commit |
 | The plugin also counts `t` from an access that it records on the device, outside the note | `obsidian-plugin` repository, `src/engine/temporal.ts` at `50a12c8` | `freshness`, the entry `LOCAL_ACCESS_FIELD` among the times | confirmed |
 | `mnemonic` multiplies the factor `0.5^(days / half_life)` by the stored strength | `mnemonic` repository, `skills/custodian/lib/decay.py` at `6bc558d` | `calculate_strength` | confirmed |
