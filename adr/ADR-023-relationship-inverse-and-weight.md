@@ -156,8 +156,11 @@ when they give the same type token (§8.1.1).
 **Disadvantages**:
 
 - A default weight is a judgment, and will not suit every use.
-- A core type gets a weight other than 1 only where a bundle declares one, so
-  bundles that want the same weights for core types each declare them.
+- A core type gets a weight other than 1 only where a bundle declares one, or
+  an ontology that defines the type does. Published ontologies define five of
+  the nine core types. For the other four (`conflicts-with`, `part-of`,
+  `created`, `mentioned-in`), bundles that want the same weights each declare
+  them.
 - A bundle declaration without a `namespace` today only documents a core type.
   It would also be able to name a type that an ontology defines.
 
@@ -262,21 +265,26 @@ same type when they give the same type token:
 - Two `inverse` values are compared as tokens: the bundle's PascalCase
   `inverse` is mapped by §8.1.1 rule 3, and the ontology's is a token already.
 
-**Which declaration holds.** For one relationship in a concept, a consumer
-takes `symmetric`, `inverse`, and `weight`, each on its own, from the first of
-these that states the field. A field is stated where it is written. The
-default of `false` that both schemas give `symmetric` is not a statement.
+**Which declaration holds.** A core type is symmetric or not, and has the
+inverse, that the table in §8.2 gives it. No declaration changes that: the
+bundle schema says today that the registration of the core types is fixed
+whatever a bundle declares, and this decision keeps it so, also for an
+ontology that defines a core type, as `mif-base` defines `supersedes`. A
+validator SHOULD report a bundle declaration or an ontology definition of a
+core type that states a `symmetric` or an `inverse` other than that of the
+table.
+
+For everything else, which is the `weight` of any type and the `symmetric`
+and `inverse` of a type that is not a core type, a consumer takes each field
+on its own from the first of these that states it. A field is stated where it
+is written. The default of `false` that both schemas give `symmetric` is not
+a statement.
 
 1. The bundle declaration of the same type.
 2. The definition of the same type in the ontology that the concept references
    (§4.3), and then in the ontologies that it extends, as "Extended
    ontologies" below orders them.
-3. For `symmetric` and `inverse` of a core type: the table in §8.2. A core
-   type that an ontology defines, as `mif-base` defines `supersedes`, is
-   found at step 2 first. A validator SHOULD report a definition of a core
-   type that states a `symmetric` or an `inverse` other than that of the
-   table.
-4. Otherwise the type is not symmetric, it has no inverse name, and its weight
+3. Otherwise the type is not symmetric, it has no inverse name, and its weight
    is 1.
 
 `symmetric` is settled first. A type that is symmetric by this order is its
@@ -403,10 +411,12 @@ bundle declaration appears in Markdown tooling only.
    default, and a tool may override it when its user asks.
 2. A core type has the weight 1 unless a bundle, or an ontology that defines
    the type, declares another. For the three core types that `mif-base`
-   defines, one weight there serves every ontology that extends it. For the
-   others, bundles that want one to count for more each say so. This is the
-   repetition that Option 2 has for every type, kept here for the core types
-   that no ontology defines (see Option 4).
+   defines, one weight there serves every ontology that extends it;
+   `engineering-base` and `software-security` can do the same for
+   `implements` and `uses`. For the four that no published ontology defines,
+   bundles that want one to count for more each say so. This is the
+   repetition that Option 2 has for every type, kept here for those four (see
+   Option 4).
 3. A relationship definition whose key has an underscore stays out of reach:
    no valid concept can name it, and no bundle declaration can. 14 of the 30
    published ontologies have such keys. This decision reports them and does
@@ -497,6 +507,8 @@ Not implemented. If accepted, the change touches:
 | The validator registers only declarations that have a `namespace`, and skips the others | `scripts/okf_validate.py` | `_custom_relationship_type_registry` | confirmed |
 | The nine core types are listed with their inverses and with whether each is symmetric, and with no weight | `SPECIFICATION.md` | §8.2, the table | confirmed |
 | A symmetric type is its own inverse | `SPECIFICATION.md` | §8.1.1, rule 3, the last sentence | confirmed |
+| The bundle schema says that the registration of the core types is fixed whatever a bundle declares | `schema/relationship-types-config.schema.json` | the description of one declared type, under `relationship_types.items` | confirmed |
+| Of the nine core types, published ontologies define five (`relates-to`, `supersedes`, `derived-from`, `implements`, `uses`) and not `conflicts-with`, `part-of`, `created`, or `mentioned-in` | `SPECIFICATION.md`; `ontologies` repository, `ontologies/*.ontology.yaml` at `ae6865c` | §8.2; the keys of `relationships` of each file | confirmed |
 | `symmetric` has the default `false` in both declaration forms | `schema/ontology/ontology.schema.json`; `schema/relationship-types-config.schema.json` | `$defs.relationship.properties.symmetric`; `$defs.RelationshipTypeDeclaration.properties.symmetric` | confirmed |
 | `BreedsWith` in namespace `farm` is declared with `symmetric: false` | `SPECIFICATION.md` | §8.1 and §8.3, the examples | confirmed |
 | The projection script copies `description`, `from`, `to`, and `symmetric` of a relationship, and no other field | `scripts/yaml2jsonld.py` | `transform_relationship` | confirmed |
