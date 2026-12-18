@@ -206,7 +206,12 @@ These four are the only times that move `t`. `reinforcementHistory` is a
 record of what a tool did: the formula uses neither the `timestamp` nor the
 `strengthDelta` of an entry. The schema describes the history as events that
 "strengthened or weakened" the concept, so an entry is not always a return to
-full strength, and its time cannot stand for one. A tool that reinforces a
+full strength, and its time cannot stand for one. A time that is kept outside
+the concept, such as a record on one device of when the concept was last
+opened there, does not move `t` either: the strength of a concept is what any
+tool computes from the concept alone. A tool MAY show a figure that takes
+such a time into account. It SHOULD say that the figure is its own, and SHOULD
+NOT write it into the concept as `currentStrength`. A tool that reinforces a
 concept writes `decay.lastReinforced`. It may add an entry to the history as
 well. A concept that has an entry in the history and no `lastReinforced` is
 counted from the other three times.
@@ -301,15 +306,20 @@ temporal:
    `recordedAt`, and it writes `strength` where a concept has that key. The
    second gives another number than the formula. The first and the third are
    against a SHOULD.
-3. Whatever acts on a threshold of strength, such as the archival threshold
+3. The Obsidian plugin departs in one way: it also counts `t` from the time
+   a concept was last opened on the device, which it keeps outside the note.
+   For a concept opened yesterday and recorded 60 days ago with a half-life
+   of 30 days, it shows about 0.98 where the formula gives 0.25. Under this
+   decision that figure is the plugin's own and is to be shown as such.
+4. Whatever acts on a threshold of strength, such as the archival threshold
    of ADR-008 or the compression criterion of §5.6.2, acts later for a tool
    that moves from the old formula.
-4. A tool that slows decay on access in a way of its own, which the words of
+5. A tool that slows decay on access in a way of its own, which the words of
    §9.3 allow today, departs from a SHOULD. The one way that stays is a longer
    `halfLife`.
-5. A tool that keeps only `reinforcementHistory` and no `lastReinforced` gets
+6. A tool that keeps only `reinforcementHistory` and no `lastReinforced` gets
    no reset from its entries.
-6. `decay.strength` stays in concepts that tools only carry through, so both
+7. `decay.strength` stays in concepts that tools only carry through, so both
    keys are met until the alias is removed.
 
 ### Neutral
@@ -360,6 +370,9 @@ Not implemented. If accepted, the change touches:
   its "Decision Outcome". The
   row of its audit that records `e^(-t/halfLife)` in the specification is a
   dated record and stays; the amendment gets an audit entry of its own
+- The `obsidian-plugin` repository: `src/engine/temporal.ts`, which shows the
+  figure that counts an access on the device as its own, apart from the
+  strength of the concept
 - The `mnemonic` repository: `skills/custodian/lib/decay.py`, as the Negative
   consequences list
 
@@ -408,6 +421,7 @@ Not implemented. If accepted, the change touches:
 | The alias is written in the guide, the profile, and a profile example | `docs/GETTING-STARTED.md`; `profiles/ai-memory/SPECIFICATION.md`; `profiles/ai-memory/examples/level-3-citations.md` | the decay example; §3.3; `temporal.decay` | confirmed |
 | The schema reference offers `strength` as an alias | `docs/SCHEMA-REFERENCE.md` | the row `decay.currentStrength` | confirmed |
 | The plugin computes a true half-life | `obsidian-plugin` repository, `src/engine/temporal.ts` at `50a12c8` | `decayStrength` | confirmed on 2026-12-17, and read again on 2026-12-18: the file is unchanged since that commit |
+| The plugin also counts `t` from an access that it records on the device, outside the note | `obsidian-plugin` repository, `src/engine/temporal.ts` at `50a12c8` | `freshness`, the entry `LOCAL_ACCESS_FIELD` among the times | confirmed |
 | `mnemonic` multiplies the factor `0.5^(days / half_life)` by the stored strength | `mnemonic` repository, `skills/custodian/lib/decay.py` at `6bc558d` | `calculate_strength` | confirmed |
 | `mnemonic` counts from `temporal.last_accessed`, else `created`; reads `currentStrength`, else `strength`; and writes back under whichever key the concept has | `mnemonic` repository, `skills/custodian/lib/decay.py` at `6bc558d` | `update_decay` | confirmed |
 | A breaking change needs a major version | `CONTRIBUTING.md` | "Backward Compatibility" | confirmed |

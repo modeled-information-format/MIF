@@ -48,7 +48,7 @@ specification does not say what a type is worth when none is given. Each tool
 makes up its own numbers, so two tools rank the same bundle differently.
 
 `supersedes` and `relates-to` are core types (§8.2). Published ontologies
-define some core types again: `mif-base`, which 14 of the other 29 extend directly,
+define some core types again: `mif-base`, which 11 of the other 29 extend directly,
 defines `relates-to`, `supersedes`, and `derived-from`; `engineering-base`
 defines `implements`; and `software-security` defines `uses`. Each gives
 `from`, `to`, and `symmetric`. A weight in such a definition reaches every
@@ -251,11 +251,14 @@ same type when they give the same type token:
   decision lets it also name a type that an ontology defines.
 - A key with an underscore is therefore named by no bundle declaration,
   because §8.1.1 gives only kebab-case tokens: `PartOf` gives `part-of`, the
-  core type, and never `part_of`. For such a type the ontology's own
-  definition holds, and a bundle cannot override it. A validator SHOULD report
-  an ontology key that differs from a core type or from another key of the
-  ontologies in use only by `_` for `-`. Whether keys must be kebab-case is
-  not decided here.
+  core type, and never `part_of`. Nor can a valid concept carry such a
+  token: the pattern of a relationship's `type` in the concept schema, which
+  §8.1.1 quotes, allows no underscore. So a definition under such a key is
+  reached by no relationship of a valid concept, and its `from`, `to`,
+  `symmetric`, `inverse`, and `weight` apply to nothing. A concept that
+  writes `part-of` names the core type. A validator SHOULD report an ontology
+  key that the pattern of `type` does not allow. Whether such keys are
+  renamed, or `_` is mapped to `-`, is not decided here.
 - Two `inverse` values are compared as tokens: the bundle's PascalCase
   `inverse` is mapped by §8.1.1 rule 3, and the ontology's is a token already.
 
@@ -404,8 +407,10 @@ bundle declaration appears in Markdown tooling only.
    others, bundles that want one to count for more each say so. This is the
    repetition that Option 2 has for every type, kept here for the core types
    that no ontology defines (see Option 4).
-3. A relationship type whose key has an underscore cannot be overridden by a
-   bundle. 14 of the 30 published ontologies have such keys.
+3. A relationship definition whose key has an underscore stays out of reach:
+   no valid concept can name it, and no bundle declaration can. 14 of the 30
+   published ontologies have such keys. This decision reports them and does
+   not repair them.
 4. The bundle declaration refuses unknown fields. A validator that uses a
    released copy of `relationship-types-config.schema.json` refuses a
    configuration that has `weight`, until it takes the new schema.
@@ -496,6 +501,8 @@ Not implemented. If accepted, the change touches:
 | `BreedsWith` in namespace `farm` is declared with `symmetric: false` | `SPECIFICATION.md` | §8.1 and §8.3, the examples | confirmed |
 | The projection script copies `description`, `from`, `to`, and `symmetric` of a relationship, and no other field | `scripts/yaml2jsonld.py` | `transform_relationship` | confirmed |
 | Published ontologies define core types again: `mif-base` defines `relates-to`, `supersedes`, and `derived-from`, each with empty `from` and `to` and a `symmetric`; `engineering-base` defines `implements`; `software-security` defines `uses` | `ontologies` repository, `ontologies/*.ontology.yaml` at `ae6865c` | `relationships` of each file | confirmed |
+| Of the other 29 published ontologies, 11 name `mif-base` in `extends` | `ontologies` repository, `ontologies/*.ontology.yaml` at `ae6865c` | `ontology.extends` of each file | confirmed |
+| The `type` of a relationship in a concept allows lower-case letters, digits, and `-`, with one optional prefix, and no underscore | `schema/mif.schema.json` | `$defs.Relationship.properties.type.pattern` | confirmed |
 | Of 30 published ontologies, 14 have relationship keys with an underscore, 34 keys in all; the schema sets no pattern for the key | `ontologies` repository, `ontologies/*.ontology.yaml` at `ae6865c`; `schema/ontology/ontology.schema.json` | the keys of `relationships`; `properties.relationships` | confirmed |
 | An ontology may extend others: `extends` is an array, described as inheriting traits and relationships, with no order stated | `schema/ontology/ontology.schema.json` | `properties.ontology.properties.extends` | confirmed |
 | The ontology validator resolves entity types across `extends` with the ontology's own definition first and, among extended ontologies, the one listed last; it reports no conflict | `scripts/validate-ontologies.py` | `visible_types` | confirmed |
