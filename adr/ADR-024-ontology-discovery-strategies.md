@@ -1,6 +1,6 @@
 ---
 title: "Discovery Strategies in an Ontology"
-description: "An ontology may name routes through its relationships, as discovery.strategies. The field is in use in a published ontology, but no schema defines it and its JSON-LD projection drops it."
+description: "An ontology may name routes through its relationships, as discovery.strategies, and describe them, as discovery.description. Both fields are in use in a published ontology, but no schema defines them and its JSON-LD projection drops them."
 type: adr
 category: architecture
 tags:
@@ -9,7 +9,7 @@ tags:
   - schema
 status: proposed
 created: 2026-12-17
-updated: 2026-12-17
+updated: 2026-12-18
 author: MIF Maintainers
 project: MIF
 technologies:
@@ -20,6 +20,7 @@ audience:
 related:
   - ADR-018-ontology-corpus-dedicated-repository-and-serving.md
   - ADR-020-confidence-tier-entity-type-classification.md
+  - ADR-023-relationship-inverse-and-weight.md
 ---
 
 # ADR-024: Discovery Strategies in an Ontology
@@ -35,20 +36,36 @@ Proposed
 The `mif-docs` ontology tells an agent how to walk its documents: from a
 decision, follow `realized-by` to what implements it. It says so under
 `discovery.strategies`, as a list of named routes, each with a start type and
-the relationships to follow.
+the relationships to follow. Beside the list it has `discovery.description`,
+one sentence on what the routes are for.
 
-No schema defines that field. `discovery` accepts unknown keys, so the ontology
-validates whatever the field holds, a misspelled relationship included. The
-JSON-LD projection of the same ontology drops the field: its `discovery` holds
-`enabled` and `confidence_threshold`, and no strategy. A consumer of the
-projection does not know that the routes exist.
+No schema defines either field. `discovery` accepts unknown keys, so the
+ontology validates whatever the fields hold, a misspelled relationship
+included. The JSON-LD projection of the same ontology drops both: its
+`discovery` holds `enabled` and `confidence_threshold`, and nothing else. A
+consumer of the projection does not know that the routes exist.
+
+The four published routes show what `follow` means in use:
+
+| Route | `follow` | What its description says |
+| --- | --- | --- |
+| `decision-lineage` | `realized-by`, `supersedes` | From the decision, `realized-by` to what implements it, and `supersedes` to its replacements. Both are followed from the start, and a replacement is the concept that declares `supersedes`, so that one is followed from its target |
+| `spec-chain` | `realized-by`, `depends-on` | `realized-by` to a feature specification, then `depends-on` from there. The second is followed from a concept that the first one reached |
+| `kiro-traceability` | `realized-by`, `derived-from` | `realized-by` twice in a row, and `derived-from` in reverse |
+| `ops-coordination` | `relates-to` | One step |
+
+No single reading as an ordered chain fits these, and none as steps from the
+start only. What fits all four is a set: the relationship types that a walk
+from the start may cross, at any concept it reaches, from either end.
 
 ### Current Limitations
 
 1. **No defined shape**, so no validator checks a route.
-2. **The projection loses it**, though the derived form should carry what the
-   source says.
-3. **`discovery` is described as entity discovery only**, which the published
+2. **No defined meaning for `follow`**: whether its order counts, whether a
+   type may repeat, and from which end a relationship is followed.
+3. **The projection loses both fields**, though the derived form should carry
+   what the source says.
+4. **`discovery` is described as entity discovery only**, which the published
    use goes beyond.
 
 ## Decision Drivers
@@ -102,19 +119,49 @@ projection does not know that the routes exist.
 - **Schedule Risk**: High.
 - **Ecosystem Risk**: High.
 
-### Option 3: The shape in use (chosen)
+### Option 3: An ordered chain
 
 **Description**: Define a list of named routes: a start type, and the
-relationship types to follow in order.
+relationship types to follow one after the other, each from the concept
+that declares the relationship to its target.
 
 **Advantages**:
 
-- The published ontology is valid as it is.
+- The simplest thing to implement.
+
+**Disadvantages**:
+
+- Three of the four published routes would not do what their descriptions
+  say. `decision-lineage` would follow `supersedes` from a design
+  specification and not from the decision. `decision-lineage` and
+  `kiro-traceability` each need a relationship followed from its target. The
+  published ontology would have to be rewritten.
+
+**Risk Assessment**:
+
+- **Technical Risk**: Low.
+- **Schedule Risk**: Medium. The published ontology changes first.
+- **Ecosystem Risk**: Medium. A consumer of today's routes gets other results.
+
+Not chosen.
+
+### Option 4: The set in use (chosen)
+
+**Description**: Define a list of named routes: a start type, and the set of
+relationship types that a walk from the start may cross. A plain name is
+crossed from either end. An entry may state one direction.
+
+**Advantages**:
+
+- The published ontology is valid as it is, and each of its four routes does
+  what its description says.
 - Additive.
 
 **Disadvantages**:
 
-- A route cannot branch. Several routes can.
+- A plain name is broad: it also admits the direction that an author did not
+  have in mind. The entry with a direction narrows it.
+- A route does not say how far to walk. The consumer decides.
 
 **Risk Assessment**:
 
@@ -122,22 +169,74 @@ relationship types to follow in order.
 - **Schedule Risk**: Low.
 - **Ecosystem Risk**: Low.
 
+### Option 5: Name a declared inverse to follow a relationship from its target
+
+**Description**: As Option 4, but with no direction on an entry. To follow
+`realized-by` from its target, a route names the inverse that ADR-023 lets the
+ontology declare: `follow: [realizes]`.
+
+**Advantages**:
+
+- A route reads as prose does.
+
+**Disadvantages**:
+
+- An inverse is a name and no type that a concept carries (ADR-023), so
+  `follow` would mix types with names.
+- A type with no declared inverse could not be followed from its target.
+- It rests on ADR-023, which is proposed.
+
+**Risk Assessment**:
+
+- **Technical Risk**: Medium. Two spellings for one step.
+- **Schedule Risk**: Low.
+- **Ecosystem Risk**: Medium.
+
+Not chosen. `follow` names relationship types only.
+
 ## Decision
 
-`discovery` MAY have `strategies`, an array of objects:
+`discovery` MAY have:
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `description` | String | What the strategies are for, for a person or an agent |
+| `strategies` | Array of objects | The routes |
+
+Each strategy has:
 
 | Field | Required | Meaning |
 | --- | --- | --- |
 | `name` | Yes | Kebab-case, unique in the ontology |
 | `description` | No | What the route finds, for a person or an agent |
 | `start` | Yes | The entity type it starts from |
-| `follow` | Yes | One or more relationship types, in the order to follow them. Each MAY be repeated before the next |
+| `follow` | Yes | One or more entries. Together they are the set of relationship types that the walk may cross |
 
-- Each entry of `follow` is followed from the concept that declares the
-  relationship to its target. `{type: <type>, direction: incoming}` in place of
-  the name follows it the other way.
-- A validator SHOULD report a `start` or `follow` that neither the ontology nor
-  one that it extends defines, nor is a core relationship type.
+An entry of `follow` is a relationship type, or an object with a type and a
+direction:
+
+| Entry | Meaning |
+| --- | --- |
+| `<type>` | Cross relationships of this type from either end. The same as `direction: either` |
+| `{type: <type>, direction: outgoing}` | Cross only from the concept that declares the relationship to its target |
+| `{type: <type>, direction: incoming}` | Cross only from the target to the concept that declares the relationship |
+| `{type: <type>, direction: either}` | Cross from either end |
+
+- A walk starts at a concept of the `start` type. From each concept that it
+  reaches, the start included, it may cross any relationship whose type and
+  direction an entry admits. A type may thus be crossed more than once in a
+  row.
+- The order of the entries has no meaning. A type appears in one entry only.
+- A route sets no depth. A consumer chooses how far to walk and SHOULD NOT
+  visit a concept twice.
+- `follow` names relationship types: those that the ontology, or one that it
+  extends, defines, and the core types (§8.2). It does not name an inverse
+  (ADR-023). `direction: incoming` is how a route follows a relationship from
+  its target.
+- A validator SHOULD report a `start` that neither the ontology nor one that
+  it extends defines as an entity type, and a `follow` type that is neither
+  defined so nor a core type. Where the type that it reports is a declared
+  inverse, it SHOULD name the type to use with `direction: incoming`.
 - `strategies` are hints. A consumer MAY ignore them, and `enabled` does not
   govern them, since it is about suggesting entity types.
 
@@ -145,34 +244,53 @@ relationship types to follow in order.
 
 ```yaml
 discovery:
+  description: "Traversal rules for knowledge discovery across documentation."
   strategies:
     - name: decision-lineage
       description: "From a decision to what implements it, and to what replaced it."
       start: decision-record
       follow:
-        - realized-by
+        - {type: realized-by, direction: outgoing}
         - {type: supersedes, direction: incoming}
 ```
+
+Both entries are crossed from the decision record. The published route writes
+the same two types as plain names, `follow: [realized-by, supersedes]`, which
+is valid under this decision and admits both directions of each.
 
 ### In JSON-LD
 
 ```json
 "discovery": {
+  "description": "Traversal rules for knowledge discovery across documentation.",
   "strategies": [
     {
       "name": "decision-lineage",
+      "description": "From a decision to what implements it, and to what replaced it.",
       "start": "mif:entityType/decision-record",
       "follow": [
-        "realized-by",
-        { "type": "supersedes", "direction": "incoming" }
+        { "type": "mif:relationship/realized-by", "direction": "outgoing" },
+        { "type": "mif:relationship/supersedes", "direction": "incoming" }
       ]
     }
   ]
 }
 ```
 
-The ontology context gains `strategies` (`mif:hasDiscoveryStrategy`, a list),
-`start` (`mif:startType`), and `follow` (`mif:followsRelationship`, a list).
+The projection writes every entry of `follow` as an object, with the direction
+stated, so that a plain name in the source becomes `"direction": "either"`. It
+writes the type as `mif:relationship/<type>`, the form that the projection
+already gives a relationship definition, and `start` as
+`mif:entityType/<type>`, the form it gives an entity type.
+
+The ontology context gains five terms: `strategies`
+(`mif:hasDiscoveryStrategy`, a list), `start` (`mif:startType`, an identifier),
+`follow` (`mif:followsRelationship`, a set), and, inside `follow`, `type`
+(`mif:followedType`, an identifier) and `direction` (`mif:followDirection`).
+`name` and `description` are in the context already.
+
+The concept context gives a core type another identifier, `mif:Supersedes`
+for `supersedes`. This decision does not reconcile the two forms.
 
 ## Consequences
 
@@ -185,6 +303,9 @@ The ontology context gains `strategies` (`mif:hasDiscoveryStrategy`, a list),
 
 1. The generator of the ontology projections must change with the schema, or the
    loss goes on.
+2. A plain name in `follow` admits both directions. A consumer that walks a
+   published route may reach concepts that the route's description does not
+   mention, until the ontology states the directions.
 
 ### Neutral
 
@@ -196,15 +317,21 @@ The ontology context gains `strategies` (`mif:hasDiscoveryStrategy`, a list),
 Not implemented. If accepted, the change touches:
 
 - `schema/ontology/ontology.schema.json`:
-  `properties.discovery.properties.strategies` and a `$defs.strategy`
-- `schema/ontology/ontology.context.jsonld`: three terms
+  `properties.discovery.properties.description`,
+  `properties.discovery.properties.strategies`, and a `$defs.strategy`.
+  `discovery` stays open to unknown keys
+- `schema/ontology/ontology.context.jsonld`: five terms
 - `SPECIFICATION.md` §10.8.4
-- The `ontologies` repository: its projection script
+- `scripts/yaml2jsonld.py`: the `discovery` part of `yaml_to_jsonld`, which
+  copies `enabled`, `confidence_threshold`, and `patterns` only
+- The `ontologies` repository: its projections, generated again. Its routes
+  need no change. It MAY state directions on them
 
 ## Related Decisions
 
 - [ADR-018: Ontology Corpus: Dedicated Repository, Flat Layout, and Versioned Serving](ADR-018-ontology-corpus-dedicated-repository-and-serving.md)
 - [ADR-020: Confidence-Tiered Entity-Type Classification as a MIF Ontology Capability](ADR-020-confidence-tier-entity-type-classification.md)
+- [ADR-023: `inverse` and `weight` on Relationship Definitions](ADR-023-relationship-inverse-and-weight.md): an inverse is a name, and `follow` does not use it.
 
 ## Links
 
@@ -213,11 +340,11 @@ Not implemented. If accepted, the change touches:
 ## More Information
 
 - **Date:** 2026-12-17
-- **Related ADRs:** ADR-018, ADR-020.
+- **Related ADRs:** ADR-018, ADR-020, ADR-023.
 
 ## Audit
 
-### 2026-12-17
+### 2026-12-18
 
 **Audited revision:** `106f55c37c25aaf5da41ca7cc5b2619a6c903b3b`
 
@@ -227,11 +354,15 @@ Not implemented. If accepted, the change touches:
 
 | Finding | Files | Reference | Assessment |
 |---------|-------|-----------|------------|
-| `discovery` defines `enabled`, `confidence_threshold`, `content_patterns`, `file_patterns`, and `patterns`, and no `strategies` | `schema/ontology/ontology.schema.json` | `properties.discovery.properties` | confirmed |
+| `discovery` defines `enabled`, `confidence_threshold`, `content_patterns`, `file_patterns`, and `patterns`, and no `strategies` or `description` | `schema/ontology/ontology.schema.json` | `properties.discovery.properties` | confirmed |
 | `discovery` does not refuse unknown keys | `schema/ontology/ontology.schema.json` | `properties.discovery`, which has no `additionalProperties` | confirmed |
-| The context has no term for strategies | `schema/ontology/ontology.context.jsonld` | `@context` | confirmed |
-| A published ontology uses the field | `ontologies` repository, `ontologies/mif-docs.ontology.yaml` at `301d240` | `discovery.strategies` | confirmed |
-| Its projection does not hold it | `ontologies` repository, `ontologies/mif-docs.ontology.jsonld` at `301d240` | `discovery` | confirmed |
+| The context has no term for strategies, and has `name` and `description` | `schema/ontology/ontology.context.jsonld` | `@context` | confirmed |
+| A published ontology uses both fields | `ontologies` repository, `ontologies/mif-docs.ontology.yaml` at `301d240` | `discovery.description`, `discovery.strategies` | confirmed |
+| Its four routes write `follow` as plain names, and their descriptions follow two types from the start, one type from a reached concept, one type twice, and two types from the target | `ontologies` repository, `ontologies/mif-docs.ontology.yaml` at `301d240` | `discovery.strategies`: `decision-lineage`, `spec-chain`, `kiro-traceability`, `ops-coordination` | confirmed |
+| Its projection holds `enabled` and `confidence_threshold` only | `ontologies` repository, `ontologies/mif-docs.ontology.jsonld` at `301d240` | `discovery` | confirmed |
+| The projection script copies `enabled`, `confidence_threshold`, and `patterns` of `discovery`, and no other key | `scripts/yaml2jsonld.py` | `yaml_to_jsonld`, the `discovery` part | confirmed |
+| The projection script writes a relationship as `mif:relationship/<name>` and an entity type as `mif:entityType/<name>` | `scripts/yaml2jsonld.py` | `transform_relationship`, `transform_entity_type` | confirmed |
+| The concept context maps `supersedes` to `mif:Supersedes` | `schema/context.jsonld` | `relationships`, the scoped context of `type` | confirmed |
 
 **Summary:** The findings describe the state that the proposal would change.
 None of the proposal is implemented.

@@ -21,6 +21,8 @@ audience:
 related:
   - ADR-001-cognitive-triad-taxonomy.md
   - ADR-009-okf-compliance-superset.md
+  - ADR-026-one-decay-formula.md
+  - ADR-027-relationship-validity-window.md
 ---
 
 # ADR-008: Decay Model Rationale (Configurable Temporal Freshness)

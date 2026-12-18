@@ -21,6 +21,7 @@ related:
   - ADR-007-github-raw-urls-for-schema-ids.md
   - ADR-016-versioned-schema-mirror-publication.md
   - ADR-018-ontology-corpus-dedicated-repository-and-serving.md
+  - ADR-023-relationship-inverse-and-weight.md
 ---
 
 # ADR-022: `latest` as the Version of an Ontology Reference

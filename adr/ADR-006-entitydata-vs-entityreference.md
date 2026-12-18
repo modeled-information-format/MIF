@@ -23,6 +23,7 @@ related:
   - ADR-004-three-tier-trait-inheritance.md
   - ADR-002-dual-format-design.md
   - ADR-021-container-profile.md
+  - ADR-025-conformance-level-of-every-field.md
 ---
 
 # ADR-006: EntityData vs EntityReference

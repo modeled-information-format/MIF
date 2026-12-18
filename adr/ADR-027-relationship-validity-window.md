@@ -1,6 +1,6 @@
 ---
 title: "Validity of a Relationship, in its `metadata`"
-description: "A relationship may state when it holds, with validFrom and validUntil in its metadata. The two names get the meaning they have for a concept."
+description: "A relationship may state when it holds, with validFrom and validUntil in its metadata. The two keys take the values that a concept's keys of the same names take, and say when the relationship holds, apart from when its concepts hold."
 type: adr
 category: architecture
 tags:
@@ -8,7 +8,7 @@ tags:
   - temporal
 status: proposed
 created: 2026-12-17
-updated: 2026-12-17
+updated: 2026-12-18
 author: MIF Maintainers
 project: MIF
 technologies:
@@ -100,16 +100,22 @@ current.
 ### Option 3: Two reserved keys in `metadata` (chosen)
 
 **Description**: `validFrom` and `validUntil` without a prefix have a defined
-meaning.
+meaning. Each takes the values that the concept's key of the same name takes.
+The window is about the relationship alone.
 
 **Advantages**:
 
 - Every existing validator accepts them.
 - Works for core and custom types.
+- One value form for a concept and for a relationship.
 
 **Disadvantages**:
 
 - The schema can only check them in an object that stays open.
+- In JSON-LD, `metadata` is a JSON literal, so the keys are not expanded to
+  terms.
+- A relationship to a concept that has ended still holds unless it has a
+  window of its own.
 
 **Risk Assessment**:
 
@@ -117,20 +123,108 @@ meaning.
 - **Schedule Risk**: Low.
 - **Ecosystem Risk**: Low.
 
+### Option 4: As Option 3, and a relationship holds only while both concepts hold
+
+**Description**: The window of a relationship is also cut by the windows of its
+two concepts: when either concept has ended, the relationship does not hold.
+
+**Advantages**:
+
+- An author ends a concept once, and its relationships end with it.
+
+**Disadvantages**:
+
+- It removes the relationships whose target is expected to have ended. When B
+  `supersedes` A and A gets a `validUntil`, the relationship from B to A would
+  stop holding, and a consumer could no longer say what B replaced. The same
+  goes for `derived-from`.
+- Exempting some types needs a list of them in the specification, and a rule
+  for custom types.
+
+**Risk Assessment**:
+
+- **Technical Risk**: Medium.
+- **Schedule Risk**: Low.
+- **Ecosystem Risk**: Medium. History is lost in tools that apply the rule.
+
+Not chosen.
+
+### Option 5: As Option 3, with dates and with times that have no zone
+
+**Description**: A key may also be a bare date, which means its start, or a
+date-time without a zone, read as Coordinated Universal Time.
+
+**Advantages**:
+
+- Shorter to write.
+
+**Disadvantages**:
+
+- A concept's `validFrom` and `validUntil` accept neither: the schema requires
+  `format: date-time`. The same value would be valid on a relationship and
+  refused on the concept beside it.
+
+**Risk Assessment**:
+
+- **Technical Risk**: Low.
+- **Schedule Risk**: Low.
+- **Ecosystem Risk**: Medium. Two value forms for one name.
+
+Not chosen. If dates are wanted, they belong in a decision that changes §9.1
+and the concept schema as well.
+
+### Option 6: Add a context term so that the keys expand in JSON-LD
+
+**Description**: As Option 3, and `schema/context.jsonld` changes so that
+`validFrom` and `validUntil` inside a relationship's `metadata` expand to
+`mif:validFrom` and `mif:validUntil`.
+
+**Advantages**:
+
+- A JSON-LD consumer can query the window as a term.
+
+**Disadvantages**:
+
+- `metadata` is typed `@json` as a whole. Making two of its keys terms means
+  that it stops being a JSON literal, which changes how every other key in it
+  is read, the prefixed properties of custom types included (§8.3).
+
+**Risk Assessment**:
+
+- **Technical Risk**: Medium.
+- **Schedule Risk**: Medium.
+- **Ecosystem Risk**: Medium. Existing projections expand differently.
+
+Not chosen.
+
 ## Decision
 
 The keys `validFrom` and `validUntil` in a relationship's `metadata` are
-reserved. Each is an ISO 8601 date-time, or a date, which means its start.
+reserved. Each takes the values that a concept's `temporal.validFrom` and
+`temporal.validUntil` take: a date-time with a zone, as the schema's
+`format: date-time` requires, or null.
 
 - The relationship holds from `validFrom`, inclusive, until `validUntil`,
   exclusive. An absent or null key is no limit on that side.
-- A date-time without a zone is in Coordinated Universal Time.
+- §9.1 calls a concept's `validUntil` the time "when fact expires" and does not
+  say whether that instant is still inside the window. This decision reads it
+  as outside, and proposes the same sentence for §9.1, so that a concept and a
+  relationship cannot differ.
 - The window is about the relationship alone. It does not change when either
-  concept holds, and a relationship does not hold while either concept does
-  not.
+  concept holds, and the windows of the two concepts do not change when the
+  relationship holds. A relationship to a concept that has ended still holds,
+  so `supersedes` and `derived-from` keep pointing at what was replaced or
+  used.
 - A consumer that answers for a point in time SHOULD leave out relationships
-  that do not hold then. One that ignores the keys behaves as it does today.
-- A custom type MUST NOT declare a property of either name without its prefix.
+  whose own window does not include that time. Whether it also leaves out
+  concepts that do not hold then is a separate question, which §9 answers for
+  each concept. A consumer that ignores the keys behaves as it does today.
+- A custom type SHOULD NOT declare a property named `validFrom` or
+  `validUntil`. Such a property is carried as `<namespace>:validFrom`
+  (§8.3), which would give the relationship a second window. A validator
+  SHOULD report the declaration. A consumer takes the window from the two keys
+  without a prefix only; a prefixed key of either name has no meaning under
+  this decision.
 
 ### In Markdown
 
@@ -161,7 +255,13 @@ authoritative (§5.3).
 ]
 ```
 
-The context already has both terms, so no term is added.
+The projection carries the two keys unchanged. `schema/context.jsonld` types a
+relationship's `metadata` as `@json`, so everything under it is one JSON
+literal: the keys are not expanded, and the terms `validFrom` and `validUntil`
+that the context has for a concept's `temporal` do not apply to them. A
+JSON-LD consumer reads the window from the literal, as it reads any other
+`metadata` key. A query for `mif:validFrom` on a relationship finds nothing.
+No context term is added (see Option 6).
 
 ## Consequences
 
@@ -174,20 +274,30 @@ The context already has both terms, so no term is added.
 
 1. A tool that does not know the keys still reports an ended relationship as
    current.
+2. A consumer of the expanded JSON-LD does not find the window as a term. It
+   has to read the `metadata` literal.
+3. `metadata` is open today, so a bundle may already hold a `validFrom` or
+   `validUntil` there in another form. Once the schema checks the two keys,
+   such a concept fails validation against the new schema. No example in this
+   repository has either key in a relationship's `metadata`.
 
 ### Neutral
 
-1. The change is additive, so the specification's minor version rises, with a
-   schema mirror of its own (ADR-016). Released mirrors are not edited.
+1. The change adds two optional keys and one clarifying sentence, so the
+   specification's minor version rises, with a schema mirror of its own
+   (ADR-016). Released mirrors are not edited.
 
 ## Decision Outcome
 
 Not implemented. If accepted, the change touches:
 
 - `schema/mif.schema.json`: `$defs.Relationship.properties.metadata.properties`,
-  which stays open
-- `SPECIFICATION.md` §8.5
-- `scripts/okf_validate.py`: that the window ends after it begins
+  with the two keys as `$defs.TemporalMetadata` has them (a string of
+  `format: date-time`, or null). `metadata` stays open
+- `SPECIFICATION.md` §8.5, and one sentence in §9.1 on the end of a window
+- `scripts/okf_validate.py`: that the window ends after it begins, and a
+  report for a custom type that declares a property of either name
+- `schema/context.jsonld`: no change
 
 ## Related Decisions
 
@@ -205,7 +315,7 @@ Not implemented. If accepted, the change touches:
 
 ## Audit
 
-### 2026-12-17
+### 2026-12-18
 
 **Audited revision:** `106f55c37c25aaf5da41ca7cc5b2619a6c903b3b`
 
@@ -217,8 +327,12 @@ Not implemented. If accepted, the change touches:
 |---------|-------|-----------|------------|
 | The relationship object is closed; `metadata` is open | `schema/mif.schema.json` | `$defs.Relationship`, `additionalProperties` | confirmed |
 | A concept's window has the same two names | `schema/mif.schema.json` | `$defs.TemporalMetadata.properties` | confirmed |
-| Both terms are in the context | `schema/context.jsonld` | `validFrom`, `validUntil` | confirmed |
+| A concept's two keys are a string of `format: date-time`, or null | `schema/mif.schema.json` | `$defs.TemporalMetadata.properties.validFrom`, `.validUntil` | confirmed |
+| The specification does not say whether the end of a concept's window is included | `SPECIFICATION.md` | §9.1, the row `validUntil` | confirmed |
+| Both terms are in the context for a concept, and a relationship's `metadata` is a JSON literal | `schema/context.jsonld` | `validFrom`, `validUntil`; `relationships`, the scoped term `metadata` with `"@type": "@json"` | confirmed |
 | Properties of a custom type are carried with its prefix | `schema/relationship-types-config.schema.json` | `$defs.RelationshipTypeDeclaration.properties.properties.description` | confirmed |
+| The validator builds the key of a declared property as `<namespace>:<name>` | `scripts/okf_validate.py` | `_relationship_metadata_errors` | confirmed |
+| No example has `validFrom` or `validUntil` in a relationship's `metadata` | `examples/`, `profiles/ai-memory/examples/`, `docs/examples/memories/` | every `relationships[].metadata` | confirmed |
 
 **Summary:** The findings describe the state that the proposal would change.
 None of the proposal is implemented.

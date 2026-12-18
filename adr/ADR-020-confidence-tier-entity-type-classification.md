@@ -19,6 +19,7 @@ audience:
   - architects
 related:
   - ADR-018-ontology-corpus-dedicated-repository-and-serving.md
+  - ADR-024-ontology-discovery-strategies.md
 ---
 
 # ADR-020: Confidence-Tiered Entity-Type Classification as a MIF Ontology Capability
