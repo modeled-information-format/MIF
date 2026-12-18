@@ -396,8 +396,13 @@ token is `farm:breeds-with`.
     "@id": "mif:relationship/realized-by",
     "@type": "mif:Relationship",
     "name": "realized-by",
-    "inverse": "realizes",
-    "weight": 0.9
+    "inverse": "realizes"
+  },
+  "depends-on": {
+    "@id": "mif:relationship/depends-on",
+    "@type": "mif:Relationship",
+    "name": "depends-on",
+    "weight": 0.6
   }
 }
 ```
