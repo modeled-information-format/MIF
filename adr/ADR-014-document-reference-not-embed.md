@@ -25,6 +25,7 @@ related:
   - ADR-009-okf-compliance-superset.md
   - ADR-010-modeled-information-format-repositioning.md
   - ADR-021-container-profile.md
+  - ADR-025-conformance-level-of-every-field.md
 ---
 
 # ADR-014: Source Documents Travel by Reference, Not by Embedded Vendor Schema

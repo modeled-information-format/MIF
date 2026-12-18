@@ -31,6 +31,8 @@ related:
   - ADR-011-markdown-canonical-derived-jsonld.md
   - ADR-016-versioned-schema-mirror-publication.md
   - ADR-019-deploy-time-attested-ontology-vendoring.md
+  - ADR-023-relationship-inverse-and-weight.md
+  - ADR-024-ontology-discovery-strategies.md
 ---
 
 # ADR-018: Ontology Corpus: Dedicated Repository, Flat Layout, and Versioned Serving
