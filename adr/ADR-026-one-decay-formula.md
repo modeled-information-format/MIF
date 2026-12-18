@@ -372,10 +372,11 @@ settle its content, and accepting it is a separate step.
    proposed for a minor version as the correction of a contradiction between
    the formula and the name `halfLife`, which the accepted ADR-008 already
    resolves this way, with an entry under "Changed" in `CHANGELOG.md` that
-   gives both formulas and the table above. Whether a changed normative
-   formula, and with it the end of "slow" as a reading of §9.3, needs a major
-   version instead (`CONTRIBUTING.md`, "Backward Compatibility") is for the
-   owner of the specification to decide on acceptance.
+   gives both formulas and the table above. `CONTRIBUTING.md`
+   ("Backward Compatibility") asks a major version for a breaking change, and
+   a changed normative formula is one, as is the end of "slow" as a reading
+   of §9.3. The owner of the specification decided on 2026-12-18 that it goes into the
+   next minor version, named under "Changed" in the changelog.
 2. The schema gets a mirror of its own for the release (ADR-016). Released
    mirrors are not edited.
 

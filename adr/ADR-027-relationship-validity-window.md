@@ -340,10 +340,10 @@ settle its content, and accepting it is a separate step.
    schema mirror of its own (ADR-016). Released mirrors are not edited. The
    change is not only an addition: the schema begins to check two keys that
    it leaves open today, and a concept that holds one in another form stops
-   being valid (Negative 3). Whether that needs a major version instead
-   (`CONTRIBUTING.md`, "Backward Compatibility") is for the owner of the
-   specification to decide on acceptance. Option 7 keeps the keys without the
-   check.
+   being valid (Negative 3). `CONTRIBUTING.md` ("Backward Compatibility") asks a major
+   version for a breaking change. The owner of the specification decided on 2026-12-18 that it goes into the
+   next minor version, named under "Changed" in the changelog. Option 7, which keeps the keys without the
+   check, is not taken.
 
 ## Decision Outcome
 
