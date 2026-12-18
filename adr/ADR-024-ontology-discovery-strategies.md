@@ -367,9 +367,15 @@ Not implemented. If accepted, the change touches:
   written, and MAY state directions. One step that its descriptions name is
   not allowed by its own definitions: `kiro-traceability` follows `realized-by`
   from a `design-spec` to a `task-plan`, and the `from` of `realized-by` does
-  not list `design-spec`. Every other step that the four descriptions name is
-  allowed, or is of a core type, which has no `from` or `to`. The ontology
-  changes that `from` or the description of that route
+  not list `design-spec`. The ontology changes that `from` or the description
+  of that route. The other steps of `realized-by` and `depends-on` are
+  allowed. The steps of `supersedes`, `derived-from`, and `relates-to` rest on
+  `mif-base`, which `mif-docs` extends and which defines the three with an
+  empty `from` and an empty `to`. Neither the specification nor the schema
+  says what an empty list means. Read as "any type", those steps are allowed;
+  read as "no type", they are not, and no bundle could use the three types at
+  all. This record takes the first reading and does not decide it: the
+  meaning of an empty list is for the specification to state
 
 ## Related Decisions
 
@@ -404,7 +410,9 @@ Not implemented. If accepted, the change touches:
 | A published ontology uses both fields | `ontologies` repository, `ontologies/mif-docs.ontology.yaml` at `301d240` | `discovery.description`, `discovery.strategies` | confirmed |
 | Its four routes write `follow` as plain names, and their descriptions follow two types from the start, one type from a reached concept, one type twice, and two types from the target | `ontologies` repository, `ontologies/mif-docs.ontology.yaml` at `301d240` | `discovery.strategies`: `decision-lineage`, `spec-chain`, `kiro-traceability`, `ops-coordination` | confirmed |
 | Read as a chain of types, each followed from the concept that declares the relationship, `spec-chain` and `ops-coordination` do what their descriptions say; `decision-lineage` and `kiro-traceability` do not | `ontologies` repository, `ontologies/mif-docs.ontology.yaml` at `301d240` | `discovery.strategies`, each `follow` against its `description` | confirmed |
-| The ontology defines two relationship types, `realized-by` and `depends-on`. Their `from` and `to` allow every step that the four descriptions name but one: `realized-by` from a `design-spec`, the second step of `kiro-traceability` | `ontologies` repository, `ontologies/mif-docs.ontology.yaml` at `301d240` | `relationships`, the `from` and `to` of each definition | confirmed |
+| The ontology itself defines two relationship types, `realized-by` and `depends-on`. Their `from` and `to` allow every step of those two types that the four descriptions name but one: `realized-by` from a `design-spec`, the second step of `kiro-traceability` | `ontologies` repository, `ontologies/mif-docs.ontology.yaml` at `301d240` | `relationships`, the `from` and `to` of each definition | confirmed |
+| The ontology extends `mif-base`, which defines `supersedes`, `derived-from`, and `relates-to` with an empty `from` and an empty `to` | `ontologies` repository, `ontologies/mif-docs.ontology.yaml` and `ontologies/mif-base.ontology.yaml` at `301d240` | `ontology.extends`; `relationships` | confirmed |
+| No text says what an empty `from` or `to` means | `SPECIFICATION.md`; `schema/ontology/ontology.schema.json` | §7.3.1 and §10.8; `$defs.relationship` | confirmed: none found |
 | Its projection holds `enabled` and `confidence_threshold` only | `ontologies` repository, `ontologies/mif-docs.ontology.jsonld` at `301d240` | `discovery` | confirmed |
 | The projection script copies `enabled`, `confidence_threshold`, and `patterns` of `discovery`, and no other key | `scripts/yaml2jsonld.py` | `yaml_to_jsonld`, the `discovery` part | confirmed |
 | The projection script writes a relationship as `mif:relationship/<name>` and an entity type as `mif:entityType/<name>` | `scripts/yaml2jsonld.py` | `transform_relationship`, `transform_entity_type` | confirmed |

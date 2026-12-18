@@ -47,10 +47,14 @@ replacement (`supersedes`) says much about a concept; a general link
 specification does not say what a type is worth when none is given. Each tool
 makes up its own numbers, so two tools rank the same bundle differently.
 
-`supersedes` and `relates-to` are core types (§8.2). No ontology defines them,
-so an ontology cannot give them a weight. A bundle can name a core type in its
-`.mif/config.yaml`, and that is the one place where a weight for a core type
-can be declared.
+`supersedes` and `relates-to` are core types (§8.2). Published ontologies
+define some core types again: `mif-base`, which 14 of the other 29 extend directly,
+defines `relates-to`, `supersedes`, and `derived-from`; `engineering-base`
+defines `implements`; and `software-security` defines `uses`. Each gives
+`from`, `to`, and `symmetric`. A weight in such a definition reaches every
+ontology that extends it, so `mif-base` could give those three a weight once.
+The other core types are defined by no published ontology, and a bundle's
+`.mif/config.yaml` is the one place where a weight for them can be declared.
 
 ### Current Limitations
 
@@ -61,8 +65,11 @@ can be declared.
 3. **The two declaration forms differ.** What a bundle can say about a type, an
    ontology cannot.
 4. **The two forms name types differently.** A bundle declares a PascalCase
-   `name`, with a `namespace` for a custom type. An ontology uses a kebab-case
-   key with no prefix. Nothing says when the two are the same type.
+   `name`, with a `namespace` for a custom type. An ontology uses a key with
+   no prefix, and the schema sets no form for it: of the 30 published
+   ontologies, 14 have keys with an underscore, such as `part_of` (34 keys
+   in all). Nothing says when the two
+   are the same type.
 5. **No stated value for a type without a weight**, so tools differ even when
    nothing is declared.
 6. **No order between the declarations.** A bundle declaration and an ontology
@@ -79,7 +86,7 @@ can be declared.
 2. **Backward compatibility.** A definition or declaration that is valid today
    and has neither new field stays valid, with the same meaning. The decision
    does not meet this driver in full: the Consequences name two cases in
-   which validity or meaning changes (Negative 4, Neutral 1).
+   which validity or meaning changes (Negative 5, Neutral 1).
 3. **A defined result.** Two tools that read the same bundle and ontology
    arrive at the same weights and the same inverse names, when nothing is
    declared and when declarations disagree.
@@ -222,7 +229,7 @@ An ontology relationship definition MAY have:
 
 | Field | Type | Meaning |
 | --- | --- | --- |
-| `inverse` | String | The name of the same relationship read from its target. Written as the definition's own key is written: a kebab-case token with no prefix |
+| `inverse` | String | The name of the same relationship read from its target. Written as the keys of the ontology are written, with no prefix |
 | `weight` | Number, 0 to 1 | How much following a relationship of this type is worth by default, against other types |
 
 A declaration in a bundle's `.mif/config.yaml` keeps its `inverse` and MAY have
@@ -231,7 +238,8 @@ the same `weight`.
 **The same type.** A bundle declaration and an ontology definition are the
 same type when they give the same type token:
 
-- The token of an ontology definition is its key, as written.
+- The token of an ontology definition is its key, as written. Nothing is
+  mapped: `part_of` and `part-of` are two tokens.
 - The token of a bundle declaration is its `name`, mapped by §8.1.1: rule 1,
   and rule 2 when it has a `namespace`.
 - A declaration with a `namespace` gives `<namespace>:<token>`. It therefore
@@ -241,6 +249,13 @@ same type when they give the same type token:
   ontology-defined type that has the same token: `RealizedBy` names
   `realized-by`. Today such a declaration only documents a core type. This
   decision lets it also name a type that an ontology defines.
+- A key with an underscore is therefore named by no bundle declaration,
+  because §8.1.1 gives only kebab-case tokens: `PartOf` gives `part-of`, the
+  core type, and never `part_of`. For such a type the ontology's own
+  definition holds, and a bundle cannot override it. A validator SHOULD report
+  an ontology key that differs from a core type or from another key of the
+  ontologies in use only by `_` for `-`. Whether keys must be kebab-case is
+  not decided here.
 - Two `inverse` values are compared as tokens: the bundle's PascalCase
   `inverse` is mapped by §8.1.1 rule 3, and the ontology's is a token already.
 
@@ -253,7 +268,11 @@ default of `false` that both schemas give `symmetric` is not a statement.
 2. The definition of the same type in the ontology that the concept references
    (§4.3), and then in the ontologies that it extends, as "Extended
    ontologies" below orders them.
-3. For `symmetric` and `inverse` of a core type: the table in §8.2.
+3. For `symmetric` and `inverse` of a core type: the table in §8.2. A core
+   type that an ontology defines, as `mif-base` defines `supersedes`, is
+   found at step 2 first. A validator SHOULD report a definition of a core
+   type that states a `symmetric` or an `inverse` other than that of the
+   table.
 4. Otherwise the type is not symmetric, it has no inverse name, and its weight
    is 1.
 
@@ -379,14 +398,18 @@ bundle declaration appears in Markdown tooling only.
 
 1. A weight that was chosen for one use may be wrong for another. It is a
    default, and a tool may override it when its user asks.
-2. A core type has the weight 1 unless a bundle declares another. Bundles that
-   want `supersedes` to count for more than `relates-to` each say so. This is
-   the repetition that Option 2 has for every type, kept here for the nine
-   core types only (see Option 4).
-3. The bundle declaration refuses unknown fields. A validator that uses a
+2. A core type has the weight 1 unless a bundle, or an ontology that defines
+   the type, declares another. For the three core types that `mif-base`
+   defines, one weight there serves every ontology that extends it. For the
+   others, bundles that want one to count for more each say so. This is the
+   repetition that Option 2 has for every type, kept here for the core types
+   that no ontology defines (see Option 4).
+3. A relationship type whose key has an underscore cannot be overridden by a
+   bundle. 14 of the 30 published ontologies have such keys.
+4. The bundle declaration refuses unknown fields. A validator that uses a
    released copy of `relationship-types-config.schema.json` refuses a
    configuration that has `weight`, until it takes the new schema.
-4. An ontology relationship definition accepts unknown keys today, so an
+5. An ontology relationship definition accepts unknown keys today, so an
    ontology may already hold an `inverse` or a `weight` there in another form,
    such as a weight above 1, and be valid. Once the schema defines the two
    keys, such an ontology fails validation, with no change on its side. No
@@ -399,7 +422,7 @@ bundle declaration appears in Markdown tooling only.
    is proposed for a minor version of the specification, with a schema mirror
    of its own (ADR-016). Released mirrors are not edited. The change is not
    only an addition, in two ways. The ontology schema begins to check two keys
-   that it leaves open today (Negative 4). And a bundle declaration without a
+   that it leaves open today (Negative 5). And a bundle declaration without a
    `namespace` whose token is no core type has no effect today, while under
    this decision it names the ontology-defined type of that token and
    overrides its `symmetric`, `inverse`, and `weight`. Whether that needs a
@@ -472,6 +495,8 @@ Not implemented. If accepted, the change touches:
 | `symmetric` has the default `false` in both declaration forms | `schema/ontology/ontology.schema.json`; `schema/relationship-types-config.schema.json` | `$defs.relationship.properties.symmetric`; `$defs.RelationshipTypeDeclaration.properties.symmetric` | confirmed |
 | `BreedsWith` in namespace `farm` is declared with `symmetric: false` | `SPECIFICATION.md` | §8.1 and §8.3, the examples | confirmed |
 | The projection script copies `description`, `from`, `to`, and `symmetric` of a relationship, and no other field | `scripts/yaml2jsonld.py` | `transform_relationship` | confirmed |
+| Published ontologies define core types again: `mif-base` defines `relates-to`, `supersedes`, and `derived-from`, each with empty `from` and `to` and a `symmetric`; `engineering-base` defines `implements`; `software-security` defines `uses` | `ontologies` repository, `ontologies/*.ontology.yaml` at `ae6865c` | `relationships` of each file | confirmed |
+| Of 30 published ontologies, 14 have relationship keys with an underscore, 34 keys in all; the schema sets no pattern for the key | `ontologies` repository, `ontologies/*.ontology.yaml` at `ae6865c`; `schema/ontology/ontology.schema.json` | the keys of `relationships`; `properties.relationships` | confirmed |
 | An ontology may extend others: `extends` is an array, described as inheriting traits and relationships, with no order stated | `schema/ontology/ontology.schema.json` | `properties.ontology.properties.extends` | confirmed |
 | The ontology validator resolves entity types across `extends` with the ontology's own definition first and, among extended ontologies, the one listed last; it reports no conflict | `scripts/validate-ontologies.py` | `visible_types` | confirmed |
 | A field that two independent traits define is an error at composition time | `SPECIFICATION.md` | §10.8.6, "Conflict Resolution Strategy" | confirmed |
