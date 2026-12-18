@@ -1,6 +1,6 @@
 ---
 title: "A Conformance Level for Every Concept Field"
-description: "Ten parts of a concept have no stated conformance level: title, modified, tags, aliases, ontology, entity, properties, core provenance, a relationship's strength and metadata, and document references. This decision gives each one, and lists the level of every concept field."
+description: "The specification states no conformance level for ten parts of a concept: title, modified, tags, aliases, ontology, entity, properties, core provenance, a relationship's strength and metadata, and document references. This decision gives each one, as a SHOULD in the 1.x line, and lists the level of every concept field."
 type: adr
 category: architecture
 tags:
@@ -35,7 +35,7 @@ Proposed
 The conformance levels (`SPECIFICATION.md` §13) tell an implementation what it
 must support to call itself Level 1, 2, or 3. They name entity references,
 relationship types, timestamps, citations, and more. Ten parts of a concept are
-named at no level: `title`, `modified`, `tags`, `aliases`, `ontology`,
+named at no level there: `title`, `modified`, `tags`, `aliases`, `ontology`,
 `entity`, `properties`, the six fields of the `provenance` core, a
 relationship's `strength` and `metadata`, and `documents`.
 
@@ -47,6 +47,16 @@ The table of §4.1 is incomplete as well. The schema defines `title`,
 `aliases`, `entity`, `documents`, and `properties` as concept properties, and
 the table has no row for any of them.
 
+The repository's `README.md` ("What a MIF memory can carry") does sort the
+top-level properties by level, on a reading of its own. It is not the
+normative text, but it is published beside it. It has `title`, `modified`,
+`tags`, `aliases`, `properties`, `ontology`, and `entity` at Level 2. It has
+the whole of `provenance` at Level 3, `sourceType` and `trustLevel` included,
+and `docs/GETTING-STARTED.md` shows the provenance core in its Level 3 example
+only. It has no row for `documents`. It lists `relationships` once, at
+Level 2, though §13.1 has the edge at Level 1. So the README and §13 already
+differ, and a tool author who reads one does not learn what the other says.
+
 ### Current Limitations
 
 1. **Ten parts have no level.**
@@ -56,6 +66,8 @@ the table has no row for any of them.
 4. **Nothing says what a tool does with a field above its level**, so a tool
    may drop it without a word.
 5. **Tools guess**, and their guesses differ.
+6. **Two published lists.** The README sorts fields by level where §13 names
+   none of them, and puts the provenance core at Level 3.
 
 ## Decision Drivers
 
@@ -112,17 +124,21 @@ the table has no row for any of them.
 ### Option 3: Place each by what §4.1 says of it (chosen)
 
 **Description**: Those that are RECOMMENDED, or that other Level 2 features
-need, go to Level 2, and the one that points outside the bundle to Level 3. A
-tool SHOULD keep or report a field above its level.
+need, go to Level 2, and the one that points outside the bundle to Level 3. In
+the 1.x line a tool that claims a level SHOULD support the fields placed
+there, and SHOULD keep or report a field above its level.
 
 **Advantages**:
 
-- Levels and field table agree.
+- Levels, field table, and README agree.
+- No tool that conforms today stops conforming.
 
 **Disadvantages**:
 
-- A tool that claims Level 2 and drops one of the fields placed there has to
-  change or to claim less.
+- In the 1.x line a claim of Level 2 says what a tool should keep, and not
+  what it must. A tool that claims Level 2 and drops one of the fields placed
+  there departs from a SHOULD, and has to change or to claim less only from
+  the next major version (see Option 6).
 
 **Risk Assessment**:
 
@@ -180,6 +196,33 @@ for conformance, and is not proposed.
 
 Not chosen.
 
+### Option 6: As Option 3, with the placements required from the minor release
+
+**Description**: The same placement. An implementation that claims a level
+MUST support every field placed at it, from the release that carries this
+decision.
+
+**Advantages**:
+
+- "Level 2" says what a tool keeps, at once.
+
+**Disadvantages**:
+
+- A tool that claims Level 2 by §13.2 as it stands, and drops `aliases` or
+  `properties`, conforms today. It would stop conforming with no change on its
+  side. This is the effect for which Option 4 is not chosen, and
+  `CONTRIBUTING.md` ("Backward Compatibility") allows it in a major version
+  only.
+
+**Risk Assessment**:
+
+- **Technical Risk**: Low.
+- **Schedule Risk**: High. It waits for a major version.
+- **Ecosystem Risk**: Medium.
+
+Not chosen for the 1.x line. The placements are a SHOULD here, and are
+proposed as requirements of each level for the next major version.
+
 ## Decision
 
 ### Fields that get a level
@@ -193,7 +236,7 @@ Not chosen.
 | `ontology` | 2 | RECOMMENDED in §4.1; gives relationship and entity types their meaning |
 | `entity` | 2 | The structured entity data of a concept with an ontology type, beside the entity references that are at Level 2 already |
 | `properties` | 2 | Plain literal values of the concept itself. The schema's description of the field speaks of Level 1, but §13.1 does not list it, and adding it there would be a new requirement for every Level 1 tool |
-| `provenance` core: `sourceType`, `confidence`, `trustLevel`, `sourceRef`, `agent`, `agentVersion` | 2 | All six fields of the core that §12 names. The optional layer at Level 3 builds on it |
+| `provenance` core: `sourceType`, `confidence`, `trustLevel`, `sourceRef`, `agent`, `agentVersion` | 2 | All six fields of the core that §12 names. §13.3 puts only the optional layer at Level 3, which builds on the core. The README has the core at Level 3; this decision moves it |
 | A relationship's `strength` and `metadata` | 2 | Part of a typed relationship in frontmatter, with relationship types |
 | `documents` | 3 | With citations, what points outside the bundle |
 
@@ -221,12 +264,29 @@ marked "new" are the ones above.
 | `extensions` | 3 | §13.3 |
 | `documents` | 3 | new |
 
-Four names in the schema are no fields of their own and get no level.
-`conceptType` is `type` under its name in the JSON-LD projection, and
+Four names in the schema are no fields of their own and get no level of their
+own. `conceptType` is `type` under its name in the JSON-LD projection, and
 `memoryType` is the deprecated name of `conceptType`. `timestamp` and
 `description` are mirrors that the projection derives from `modified` or
 `created` and from `summary` (§6.1); they are not stored in Markdown. `@context`,
-`@type`, and `@id` belong to the projection as such.
+`@type`, and `@id` belong to the projection as such. The README lists all
+seven names in its tables. Its rows for them describe the projection, and a
+tool carries each of them when it carries the field that it stands for.
+
+### Against the README
+
+| Part | README today | This decision |
+| --- | --- | --- |
+| `title`, `modified`, `tags`, `aliases`, `properties`, `ontology`, `entity` | Level 2 | Level 2 |
+| `provenance` core | Level 3, as part of the one row `provenance` | Level 2 |
+| `provenance`: `wasGeneratedBy`, `wasAttributedTo`, `wasDerivedFrom` | Level 3, in the same row | Level 3 |
+| `documents` | No row | Level 3 |
+| `relationships` | One row, at Level 2 | The edge at Level 1 (§13.1), the rest at Level 2 |
+| A relationship's `strength` and `metadata` | Not named | Level 2 |
+
+The README changes to match, and so does the Level 3 example of
+`docs/GETTING-STARTED.md`, which is where that guide introduces the
+provenance core.
 
 §13.2 and §13.3 divide `temporal` between "timestamps" and "the bi-temporal
 model" without naming the fields on each side. This decision does not draw
@@ -237,14 +297,21 @@ that line more finely.
 To support a field at a level means to read it, to keep it unchanged through a
 conversion, and to write it. It does not mean to act on it.
 
+In the 1.x line an implementation that claims a level SHOULD support every
+field that this decision places at that level or below: the rows marked "new".
+What §13 requires of a level today stays required as it is. The placements
+are proposed as requirements of each level for the next major version.
+
 An implementation SHOULD keep, or report, a field above its level. It SHOULD
 NOT drop one silently. The fields stay optional in a concept, and no level
 requires an author to write them.
 
+This decision adds no MUST.
+
 ### In Markdown
 
 ```yaml
-# Level 2: a tool that claims it keeps all of these
+# Level 2: a tool that claims it SHOULD keep all of these
 tags: [seeds, policy]
 aliases: ["Purity Rule"]
 ontology: {id: mif-docs, version: latest}
@@ -277,30 +344,38 @@ them.
 
 ### Positive
 
-1. "Level 2" says what a tool keeps.
-2. A field of its own level that a tool drops is a defect that can be
-   reported.
+1. Every field has a level, and "Level 2" says what a tool is expected to
+   keep.
+2. A field of its own level that a tool drops is a departure from the
+   specification that can be reported.
+3. The specification, the README, and the guide give one answer.
 
 ### Negative
 
-1. This is a change in what a claim of Level 2 or Level 3 means, not an
-   addition. An implementation that claims Level 2 and drops `title`,
-   `modified`, `tags`, `aliases`, `ontology`, `entity`, `properties`, core
-   `provenance`, or a relationship's `strength` or `metadata` has to keep them
-   or claim Level 1. One that claims Level 3 and drops `documents` has to keep
-   them or claim Level 2.
+1. In the 1.x line the placements are a SHOULD, so a claim of Level 2 or
+   Level 3 still does not guarantee what a tool keeps. An implementation that
+   claims Level 2 and drops `title`, `modified`, `tags`, `aliases`,
+   `ontology`, `entity`, `properties`, core `provenance`, or a relationship's
+   `strength` or `metadata` conforms and departs from a SHOULD. If the
+   placements become requirements in the next major version, as proposed, it
+   has to keep them or claim Level 1 then, and one that claims Level 3 and
+   drops `documents` has to keep them or claim Level 2.
 2. A tool below a field's level may still drop it, since the rule for that is a
    SHOULD until the next major version.
+3. A reader of the README today finds the provenance core at Level 3, and
+   after this decision at Level 2.
 
 ### Neutral
 
 1. No concept and no schema changes, so no document becomes invalid. The
-   text of today names none of these fields at any level, so no implementation
-   breaks a requirement that it was given. On that basis the change is proposed
-   for a minor version of the specification, with an entry under "Changed" in
-   `CHANGELOG.md` that names the fields at each level. Whether the changed
-   meaning of a level claim needs a major version instead is for the owner of
-   the specification to decide on acceptance.
+   decision adds no MUST: the placements and the rule for a field above a
+   level are SHOULD, so no implementation that conforms today stops
+   conforming. On that basis the change is proposed for a minor version of the
+   specification, with an entry under "Changed" in `CHANGELOG.md` that names
+   the fields at each level. It still changes what a reader expects of a level
+   claim. Whether that needs a major version instead (`CONTRIBUTING.md`,
+   "Backward Compatibility") is for the owner of the specification to decide
+   on acceptance.
 2. No schema file changes, so the release needs no schema change of its own.
    Released schema mirrors are not edited (ADR-016).
 
@@ -308,12 +383,19 @@ them.
 
 Not implemented. If accepted, the change touches:
 
-- `SPECIFICATION.md` §13.2 and §13.3: the fields named above, and the SHOULD
-  for a field above a tool's level
+- `SPECIFICATION.md` §13.2 and §13.3: the fields named above, as what a tool
+  that claims the level SHOULD support, and the SHOULD for a field above a
+  tool's level
 - `SPECIFICATION.md` §4.1: a column for the level, and the five rows that the
   table lacks: `title`, `aliases`, `entity`, `documents`, `properties`
+- `README.md`, "What a MIF memory can carry": the provenance core at Level 2
+  and the optional layer at Level 3, a row for `documents` at Level 3, the
+  edge of `relationships` at Level 1, and a relationship's `strength` and
+  `metadata` at Level 2
+- `docs/GETTING-STARTED.md`, "Conformance Levels": the provenance core, which
+  its Level 3 example introduces
 - `CHANGELOG.md`: an entry under "Changed"
-- The specification pages that are generated from it
+- The specification pages that are generated from `SPECIFICATION.md`
 
 ## Related Decisions
 
@@ -343,6 +425,12 @@ Not implemented. If accepted, the change touches:
 | Finding | Files | Reference | Assessment |
 |---------|-------|-----------|------------|
 | Levels 1 to 3 name none of the ten parts | `SPECIFICATION.md` | §13.1, §13.2, §13.3 | confirmed |
+| The README has `title`, `modified`, `tags`, `aliases`, `properties`, `ontology`, `entity`, and `relationships` at Level 2, and the mirrors `description` and `timestamp` there too | `README.md` | "What a MIF memory can carry", the table "Level 2 — Standard (recommended)" | confirmed |
+| The README has `provenance` as one row at Level 3, described as W3C PROV with `sourceType` and `trustLevel` | `README.md` | "What a MIF memory can carry", the table "Level 3 — Full (optional)" | confirmed |
+| The README's three tables have no row for `documents` | `README.md` | "What a MIF memory can carry" | confirmed |
+| The README lists `@context`, `@type`, `@id`, `conceptType`, and `memoryType` at Level 1 | `README.md` | "What a MIF memory can carry", the table "Level 1 — Core (required to conform)" | confirmed |
+| The guide shows `provenance` with `sourceType`, `agent`, `confidence`, and `trustLevel` in its Level 3 example, and not in its Level 2 example | `docs/GETTING-STARTED.md` | "Conformance Levels", "Level 2: Standard (Recommended)" and "Level 3: Full" | confirmed |
+| Level 1 names markdown-link relationship edges | `SPECIFICATION.md` | §13.1 | confirmed |
 | `ontology` and `modified` are RECOMMENDED; `tags` and `provenance` are OPTIONAL with no level, while `citations`, `summary`, and `compressedAt` state theirs | `SPECIFICATION.md` | §4.1, the property table | confirmed |
 | The table has no row for `title`, `aliases`, `entity`, `documents`, or `properties` | `SPECIFICATION.md` | §4.1, the property table | confirmed |
 | The schema defines those five as concept properties | `schema/mif.schema.json` | `properties.title`, `properties.aliases`, `properties.entity`, `properties.documents`, `properties.properties` | confirmed |

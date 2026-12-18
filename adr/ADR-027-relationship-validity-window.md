@@ -19,6 +19,7 @@ audience:
 related:
   - ADR-008-decay-model-rationale.md
   - ADR-023-relationship-inverse-and-weight.md
+  - ADR-025-conformance-level-of-every-field.md
 ---
 
 # ADR-027: Validity of a Relationship, in its `metadata`
@@ -112,6 +113,9 @@ The window is about the relationship alone.
 **Disadvantages**:
 
 - The schema can only check them in an object that stays open.
+- `metadata` is open today, so a relationship may already hold either key in
+  another form, such as a bare date. It is valid today and fails the new
+  schema.
 - In JSON-LD, `metadata` is a JSON literal, so the keys are not expanded to
   terms.
 - A relationship to a concept that has ended still holds unless it has a
@@ -197,6 +201,34 @@ and the concept schema as well.
 
 Not chosen.
 
+### Option 7: As Option 3, with the value form checked by a validator's report only
+
+**Description**: The two keys have the same meaning and the same value form.
+The schema does not constrain them. `scripts/okf_validate.py` reports a value
+in another form, and a consumer treats such a key as absent.
+
+**Advantages**:
+
+- Nothing that is valid today fails the schema, so the change is an addition
+  and nothing else.
+
+**Disadvantages**:
+
+- The schema accepts on a relationship a value that it refuses on the concept
+  beside it, which is the defect of Option 5 in a weaker form.
+- A consumer needs a rule for a value that it cannot read.
+
+**Risk Assessment**:
+
+- **Technical Risk**: Low.
+- **Schedule Risk**: Low.
+- **Ecosystem Risk**: Low to medium. Tools that validate by the schema alone
+  do not see a wrong value.
+
+Not chosen. It is the way to have the two keys in a minor version with no
+break at all, should the owner of the specification decide that the check of
+Option 3 needs a major version (Neutral 1).
+
 ## Decision
 
 The keys `validFrom` and `validUntil` in a relationship's `metadata` are
@@ -206,6 +238,9 @@ reserved. Each takes the values that a concept's `temporal.validFrom` and
 
 - The relationship holds from `validFrom`, inclusive, until `validUntil`,
   exclusive. An absent or null key is no limit on that side.
+- Where both keys are set, `validUntil` SHOULD be later than `validFrom`. A
+  window that does not end after it begins holds at no time, by the rule
+  above. A validator SHOULD report it.
 - §9.1 calls a concept's `validUntil` the time "when fact expires" and does not
   say whether that instant is still inside the window. This decision reads it
   as outside, and proposes the same sentence for §9.1, so that a concept and a
@@ -215,6 +250,8 @@ reserved. Each takes the values that a concept's `temporal.validFrom` and
   relationship holds. A relationship to a concept that has ended still holds,
   so `supersedes` and `derived-from` keep pointing at what was replaced or
   used.
+- The two keys are part of `metadata` and are carried with it. ADR-025, which
+  is proposed, places a relationship's `metadata` at Level 2.
 - A consumer that answers for a point in time SHOULD leave out relationships
   whose own window does not include that time. Whether it also leaves out
   concepts that do not hold then is a separate question, which §9 answers for
@@ -225,6 +262,7 @@ reserved. Each takes the values that a concept's `temporal.validFrom` and
   SHOULD report the declaration. A consumer takes the window from the two keys
   without a prefix only; a prefixed key of either name has no meaning under
   this decision.
+- This decision adds no MUST.
 
 ### In Markdown
 
@@ -268,7 +306,8 @@ No context term is added (see Option 6).
 ### Positive
 
 1. Past relationships can be kept and told from current ones.
-2. No validator in use refuses a concept that has them.
+2. A validator that uses a released schema accepts a concept that has them,
+   since `metadata` is open there.
 
 ### Negative
 
@@ -277,15 +316,24 @@ No context term is added (see Option 6).
 2. A consumer of the expanded JSON-LD does not find the window as a term. It
    has to read the `metadata` literal.
 3. `metadata` is open today, so a bundle may already hold a `validFrom` or
-   `validUntil` there in another form. Once the schema checks the two keys,
-   such a concept fails validation against the new schema. No example in this
-   repository has either key in a relationship's `metadata`.
+   `validUntil` there in another form, such as a bare date. Once the schema
+   checks the two keys, such a concept fails validation against the new
+   schema, with no change on its side. No example in this repository has
+   either key in a relationship's `metadata`. Bundles outside it were not
+   checked.
 
 ### Neutral
 
-1. The change adds two optional keys and one clarifying sentence, so the
-   specification's minor version rises, with a schema mirror of its own
-   (ADR-016). Released mirrors are not edited.
+1. The decision adds no MUST. It adds two optional keys and one clarifying
+   sentence, and a relationship that has neither key stays valid. On that
+   basis it is proposed for a minor version of the specification, with a
+   schema mirror of its own (ADR-016). Released mirrors are not edited. The
+   change is not only an addition: the schema begins to check two keys that
+   it leaves open today, and a concept that holds one in another form stops
+   being valid (Negative 3). Whether that needs a major version instead
+   (`CONTRIBUTING.md`, "Backward Compatibility") is for the owner of the
+   specification to decide on acceptance. Option 7 keeps the keys without the
+   check.
 
 ## Decision Outcome
 
@@ -295,14 +343,20 @@ Not implemented. If accepted, the change touches:
   with the two keys as `$defs.TemporalMetadata` has them (a string of
   `format: date-time`, or null). `metadata` stays open
 - `SPECIFICATION.md` §8.5, and one sentence in §9.1 on the end of a window
-- `scripts/okf_validate.py`: that the window ends after it begins, and a
-  report for a custom type that declares a property of either name
+- `scripts/okf_validate.py`: a report for a window that does not end after it
+  begins, and a report for a custom type that declares a property of either
+  name
+- `docs/SCHEMA-REFERENCE.md`: the table under "Relationships", which describes
+  `metadata` as additional properties only
+- `CHANGELOG.md`: an entry under "Added", and one under "Changed" for the two
+  keys that the schema begins to check
 - `schema/context.jsonld`: no change
 
 ## Related Decisions
 
 - [ADR-008: Decay Model Rationale (Configurable Temporal Freshness)](ADR-008-decay-model-rationale.md)
 - [ADR-023: `inverse` and `weight` on Relationship Definitions](ADR-023-relationship-inverse-and-weight.md)
+- [ADR-025: A Conformance Level for Every Concept Field](ADR-025-conformance-level-of-every-field.md): the level at which a relationship's `metadata` is carried.
 
 ## Links
 
@@ -311,7 +365,7 @@ Not implemented. If accepted, the change touches:
 ## More Information
 
 - **Date:** 2026-12-17
-- **Related ADRs:** ADR-008, ADR-023.
+- **Related ADRs:** ADR-008, ADR-023, ADR-025.
 
 ## Audit
 
@@ -332,6 +386,8 @@ Not implemented. If accepted, the change touches:
 | Both terms are in the context for a concept, and a relationship's `metadata` is a JSON literal | `schema/context.jsonld` | `validFrom`, `validUntil`; `relationships`, the scoped term `metadata` with `"@type": "@json"` | confirmed |
 | Properties of a custom type are carried with its prefix | `schema/relationship-types-config.schema.json` | `$defs.RelationshipTypeDeclaration.properties.properties.description` | confirmed |
 | The validator builds the key of a declared property as `<namespace>:<name>` | `scripts/okf_validate.py` | `_relationship_metadata_errors` | confirmed |
+| The schema reference describes a relationship's `metadata` as "Additional properties" | `docs/SCHEMA-REFERENCE.md` | "Relationships", the field table | confirmed |
+| Breaking changes require a major version | `CONTRIBUTING.md` | "Backward Compatibility" | confirmed |
 | No example has `validFrom` or `validUntil` in a relationship's `metadata` | `examples/`, `profiles/ai-memory/examples/`, `docs/examples/memories/` | every `relationships[].metadata` | confirmed |
 
 **Summary:** The findings describe the state that the proposal would change.

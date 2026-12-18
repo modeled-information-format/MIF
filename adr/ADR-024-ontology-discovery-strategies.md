@@ -54,9 +54,16 @@ The four published routes show what `follow` means in use:
 | `kiro-traceability` | `realized-by`, `derived-from` | `realized-by` twice in a row, and `derived-from` in reverse |
 | `ops-coordination` | `relates-to` | One step |
 
-No single reading as an ordered chain fits these, and none as steps from the
-start only. What fits all four is a set: the relationship types that a walk
+An ordered chain, each type followed from the concept that declares the
+relationship, fits `spec-chain` and `ops-coordination` and not the other two.
+Steps from the start only fit `decision-lineage` and `ops-coordination` and not
+the other two. What fits all four is a set: the relationship types that a walk
 from the start may cross, at any concept it reaches, from either end.
+
+This is about what `follow` means. Whether the relationship definitions of the
+ontology allow each step that a description names, by their `from` and `to`,
+is another question. Only the `discovery` block of the ontology was read for
+this record, so it is not answered here (see the Decision Outcome).
 
 ### Current Limitations
 
@@ -131,11 +138,15 @@ that declares the relationship to its target.
 
 **Disadvantages**:
 
-- Three of the four published routes would not do what their descriptions
-  say. `decision-lineage` would follow `supersedes` from a design
-  specification and not from the decision. `decision-lineage` and
-  `kiro-traceability` each need a relationship followed from its target. The
-  published ontology would have to be rewritten.
+- Two of the four published routes would not do what their descriptions say:
+  `decision-lineage` and `kiro-traceability`. `decision-lineage` would follow
+  `supersedes` from the concept that `realized-by` reached and not from the
+  decision, and its description needs `supersedes` followed from its target.
+  `kiro-traceability` needs `realized-by` twice in a row and `derived-from`
+  followed from its target. `spec-chain` and `ops-coordination` work as a
+  chain as they are written. The published ontology would have to be
+  rewritten for the other two, and a chain cannot say what
+  `decision-lineage` means at all: two types from the same start.
 
 **Risk Assessment**:
 
@@ -153,15 +164,17 @@ crossed from either end. An entry may state one direction.
 
 **Advantages**:
 
-- The published ontology is valid as it is, and each of its four routes does
-  what its description says.
-- Additive.
+- The `discovery` block of the published ontology is valid as it is, and the
+  set admits every step that its four descriptions name.
+- Additive for an ontology that has neither key, or has them in this shape.
 
 **Disadvantages**:
 
 - A plain name is broad: it also admits the direction that an author did not
   have in mind. The entry with a direction narrows it.
 - A route does not say how far to walk. The consumer decides.
+- An ontology that holds either key in another shape, which is valid today,
+  fails the new schema.
 
 **Risk Assessment**:
 
@@ -237,8 +250,13 @@ direction:
   it extends defines as an entity type, and a `follow` type that is neither
   defined so nor a core type. Where the type that it reports is a declared
   inverse, it SHOULD name the type to use with `direction: incoming`.
+- A route admits types and directions. It does not change what a relationship
+  definition allows as `from` and `to`. A step in a route's description that
+  no definition allows finds no relationship in a valid bundle, and is for the
+  ontology to correct.
 - `strategies` are hints. A consumer MAY ignore them, and `enabled` does not
   govern them, since it is about suggesting entity types.
+- This decision adds no MUST.
 
 ### In Markdown
 
@@ -306,11 +324,22 @@ for `supersedes`. This decision does not reconcile the two forms.
 2. A plain name in `follow` admits both directions. A consumer that walks a
    published route may reach concepts that the route's description does not
    mention, until the ontology states the directions.
+3. `discovery` accepts unknown keys today, so an ontology may hold
+   `strategies` or `description` there in another shape and be valid. Once the
+   schema defines the two keys, such an ontology fails validation. `mif-docs`
+   at `301d240`, the use that this decision was read from, has the shape of
+   this decision. No other ontology was checked for either key.
 
 ### Neutral
 
-1. The change is additive, so the specification's minor version rises, with a
-   schema mirror of its own (ADR-016). Released mirrors are not edited.
+1. The decision adds no MUST, and an ontology that has neither key, or has
+   them in the shape in use, stays valid. On that basis it is proposed for a
+   minor version of the specification, with a schema mirror of its own
+   (ADR-016). Released mirrors are not edited. The change is not only an
+   addition: the schema begins to check two keys that it leaves open today
+   (Negative 3). Whether that needs a major version instead
+   (`CONTRIBUTING.md`, "Backward Compatibility") is for the owner of the
+   specification to decide on acceptance.
 
 ## Decision Outcome
 
@@ -324,8 +353,23 @@ Not implemented. If accepted, the change touches:
 - `SPECIFICATION.md` §10.8.4
 - `scripts/yaml2jsonld.py`: the `discovery` part of `yaml_to_jsonld`, which
   copies `enabled`, `confidence_threshold`, and `patterns` only
-- The `ontologies` repository: its projections, generated again. Its routes
-  need no change. It MAY state directions on them
+- `scripts/validate-ontologies.py`: the reports for `start` and for a `follow`
+  type
+- `docs/SCHEMA-REFERENCE.md`: the "Ontology Schema" part, which describes
+  `discovery` by "Discovery Pattern" only
+- `VERSION.json`: `schemas.ontology`, and the list under "Schema Evolution" in
+  `schema/ontology/README.md`, which asks for both on a change of the ontology
+  schema
+- `CHANGELOG.md`: an entry under "Added", and one under "Changed" for the two
+  keys that the schema begins to check
+- The `ontologies` repository: its projections, generated again. The
+  `discovery` block of `mif-docs` is valid under this decision as it is
+  written, and MAY state directions. One step that its descriptions name is
+  not allowed by its own definitions: `kiro-traceability` follows `realized-by`
+  from a `design-spec` to a `task-plan`, and the `from` of `realized-by` does
+  not list `design-spec`. Every other step that the four descriptions name is
+  allowed, or is of a core type, which has no `from` or `to`. The ontology
+  changes that `from` or the description of that route
 
 ## Related Decisions
 
@@ -359,10 +403,15 @@ Not implemented. If accepted, the change touches:
 | The context has no term for strategies, and has `name` and `description` | `schema/ontology/ontology.context.jsonld` | `@context` | confirmed |
 | A published ontology uses both fields | `ontologies` repository, `ontologies/mif-docs.ontology.yaml` at `301d240` | `discovery.description`, `discovery.strategies` | confirmed |
 | Its four routes write `follow` as plain names, and their descriptions follow two types from the start, one type from a reached concept, one type twice, and two types from the target | `ontologies` repository, `ontologies/mif-docs.ontology.yaml` at `301d240` | `discovery.strategies`: `decision-lineage`, `spec-chain`, `kiro-traceability`, `ops-coordination` | confirmed |
+| Read as a chain of types, each followed from the concept that declares the relationship, `spec-chain` and `ops-coordination` do what their descriptions say; `decision-lineage` and `kiro-traceability` do not | `ontologies` repository, `ontologies/mif-docs.ontology.yaml` at `301d240` | `discovery.strategies`, each `follow` against its `description` | confirmed |
+| The ontology defines two relationship types, `realized-by` and `depends-on`. Their `from` and `to` allow every step that the four descriptions name but one: `realized-by` from a `design-spec`, the second step of `kiro-traceability` | `ontologies` repository, `ontologies/mif-docs.ontology.yaml` at `301d240` | `relationships`, the `from` and `to` of each definition | confirmed |
 | Its projection holds `enabled` and `confidence_threshold` only | `ontologies` repository, `ontologies/mif-docs.ontology.jsonld` at `301d240` | `discovery` | confirmed |
 | The projection script copies `enabled`, `confidence_threshold`, and `patterns` of `discovery`, and no other key | `scripts/yaml2jsonld.py` | `yaml_to_jsonld`, the `discovery` part | confirmed |
 | The projection script writes a relationship as `mif:relationship/<name>` and an entity type as `mif:entityType/<name>` | `scripts/yaml2jsonld.py` | `transform_relationship`, `transform_entity_type` | confirmed |
 | The concept context maps `supersedes` to `mif:Supersedes` | `schema/context.jsonld` | `relationships`, the scoped context of `type` | confirmed |
+| The schema reference describes `discovery` by its patterns only | `docs/SCHEMA-REFERENCE.md` | "Discovery Pattern" | confirmed |
+| A change of the ontology schema asks for a new `schemas.ontology` in `VERSION.json` and an entry in `CHANGELOG.md` | `schema/ontology/README.md` | "Schema Evolution" | confirmed |
+| Breaking changes require a major version | `CONTRIBUTING.md` | "Backward Compatibility" | confirmed |
 
 **Summary:** The findings describe the state that the proposal would change.
 None of the proposal is implemented.

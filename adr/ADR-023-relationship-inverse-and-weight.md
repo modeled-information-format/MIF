@@ -1,6 +1,6 @@
 ---
 title: "`inverse` and `weight` on Relationship Definitions"
-description: "An ontology relationship definition and a bundle's relationship-type declaration may state the name of the inverse relationship and a default weight for following it. Both are optional. A type with no declared weight has the weight 1."
+description: "An ontology relationship definition and a bundle's relationship-type declaration may state the name of the inverse relationship and a default weight for following it. Both are optional. A type with no declared weight has the weight 1. One order says which declaration of symmetric, inverse, and weight holds."
 type: adr
 category: architecture
 tags:
@@ -65,6 +65,10 @@ can be declared.
    key with no prefix. Nothing says when the two are the same type.
 5. **No stated value for a type without a weight**, so tools differ even when
    nothing is declared.
+6. **No order between the declarations.** A bundle declaration and an ontology
+   definition can both state `symmetric`, and under this proposal `inverse` and
+   `weight` too. An ontology can extend several others (`extends` is a list),
+   which can define the same key. Nothing says which statement holds.
 
 ## Decision Drivers
 
@@ -72,10 +76,16 @@ can be declared.
 
 1. **One meaning for both declaration forms.** A type says the same things
    wherever it is declared.
-2. **Backward compatibility.** Every definition that is valid today stays valid,
-   with the same meaning.
-3. **A defined result when nothing is declared.** Two tools that read the same
-   bundle and ontology arrive at the same weights.
+2. **Backward compatibility.** A definition or declaration that is valid today
+   and has neither new field stays valid, with the same meaning. The decision
+   does not meet this driver in full: the Consequences name two cases in
+   which validity or meaning changes (Negative 4, Neutral 1).
+3. **A defined result.** Two tools that read the same bundle and ontology
+   arrive at the same weights and the same inverse names, when nothing is
+   declared and when declarations disagree.
+4. **No implementation that conforms today stops conforming in the 1.x line.**
+   A rule about something that exists today is a SHOULD (`CONTRIBUTING.md`,
+   "Backward Compatibility").
 
 ### Secondary Decision Drivers
 
@@ -132,8 +142,9 @@ when they give the same type token (§8.1.1).
 **Advantages**:
 
 - The ontology author says it once, and a bundle can still override it.
-- Additive. With nothing declared, every type weighs the same, which is what
-  the specification says today by saying nothing.
+- Additive for an ontology and a bundle that have neither field. With nothing
+  declared, every type weighs the same, which is what the specification says
+  today by saying nothing.
 
 **Disadvantages**:
 
@@ -234,14 +245,45 @@ same type when they give the same type token:
   `inverse` is mapped by §8.1.1 rule 3, and the ontology's is a token already.
 
 **Which declaration holds.** For one relationship in a concept, a consumer
-takes `inverse` and `weight`, each on its own, from the first of these that
-states the field:
+takes `symmetric`, `inverse`, and `weight`, each on its own, from the first of
+these that states the field. A field is stated where it is written. The
+default of `false` that both schemas give `symmetric` is not a statement.
 
 1. The bundle declaration of the same type.
 2. The definition of the same type in the ontology that the concept references
-   (§4.3), or in an ontology that this one extends.
-3. For `inverse` of a core type: the table in §8.2.
-4. Otherwise the type has no inverse name, and its weight is 1.
+   (§4.3), and then in the ontologies that it extends, as "Extended
+   ontologies" below orders them.
+3. For `symmetric` and `inverse` of a core type: the table in §8.2.
+4. Otherwise the type is not symmetric, it has no inverse name, and its weight
+   is 1.
+
+`symmetric` is settled first. A type that is symmetric by this order is its
+own inverse (§8.1.1, rule 3): its inverse name is its own token, whatever any
+declaration states as `inverse`. So an ontology type with `symmetric: true`
+and no `inverse` has itself as its inverse, also where a bundle declaration of
+the same type states only a `weight`.
+
+**Extended ontologies.** `extends` is a list, and an extended ontology may
+extend others. For one field of one key, step 2 looks at every ontology that
+states it: the referenced ontology and all that it extends, directly or
+through others.
+
+- A statement in an ontology comes before a statement in an ontology that it
+  extends, directly or through others. This leaves the statements that no
+  other statement comes before.
+- Where one is left, or all that are left give the same value, that value
+  holds.
+- Where they give different values, the field is in conflict. A validator
+  SHOULD report it. A consumer treats the field as not stated in step 2 and
+  goes on to step 3. This is the rule of §10.8.6 for a field that two
+  independent traits define: an error to report, and no silent choice.
+- The order of the `extends` list has no meaning here.
+
+`scripts/validate-ontologies.py` resolves an entity type across `extends` in
+another way: the ontology's own definition first, and among the extended
+ontologies the one that is listed last, with no report. This decision does not
+copy that for relationship fields, because two tools would have to agree on a
+list order that the schema gives no meaning.
 
 **Rules.**
 
@@ -251,15 +293,24 @@ states the field:
   weights, and SHOULD NOT replace a declared weight with a table of its own
   unless its user asks for that.
 - `weight` is about the type and `strength` about one relationship. A consumer
-  that uses both SHOULD multiply them. `weight` MUST NOT be read as confidence.
+  that uses both SHOULD multiply them. `weight` is no confidence, and a
+  consumer SHOULD NOT read it as one.
 - `symmetric: true` and an `inverse` other than the type itself contradict each
-  other. A validator SHOULD report it, and a consumer MUST follow `symmetric`.
+  other, in one declaration or between the two that hold for one type. A
+  validator SHOULD report it. A consumer SHOULD follow `symmetric`, as the
+  order above has it.
 - An `inverse` is a name for display and for reading a relationship from its
-  target. It need not be defined as a type. A consumer MUST NOT write an
+  target. It need not be defined as a type. A consumer SHOULD NOT write an
   inverse relationship into a concept. It is derived from the one that is
   authored.
 - To follow a relationship from its target, a discovery strategy states a
   direction (ADR-024). It does not name the inverse.
+- This decision adds no MUST. `symmetric` and a bundle's `inverse` exist
+  today, and today's text puts no requirement on a consumer that shows a
+  declared inverse for a symmetric type, or that writes inverse relationships.
+  A MUST would make such a consumer stop conforming in a minor version. The
+  rules on following `symmetric` and on writing an inverse are proposed as a
+  MUST and a MUST NOT for the next major version.
 
 ### In Markdown
 
@@ -335,11 +386,25 @@ bundle declaration appears in Markdown tooling only.
 3. The bundle declaration refuses unknown fields. A validator that uses a
    released copy of `relationship-types-config.schema.json` refuses a
    configuration that has `weight`, until it takes the new schema.
+4. An ontology relationship definition accepts unknown keys today, so an
+   ontology may already hold an `inverse` or a `weight` there in another form,
+   such as a weight above 1, and be valid. Once the schema defines the two
+   keys, such an ontology fails validation, with no change on its side. No
+   ontology was checked for either key.
 
 ### Neutral
 
-1. The change is additive, so the specification's minor version rises, with a
-   schema mirror of its own (ADR-016). Released mirrors are not edited.
+1. The decision adds no MUST, and a definition or declaration that has
+   neither new field stays valid, with the meaning it has. On that basis it
+   is proposed for a minor version of the specification, with a schema mirror
+   of its own (ADR-016). Released mirrors are not edited. The change is not
+   only an addition, in two ways. The ontology schema begins to check two keys
+   that it leaves open today (Negative 4). And a bundle declaration without a
+   `namespace` whose token is no core type has no effect today, while under
+   this decision it names the ontology-defined type of that token and
+   overrides its `symmetric`, `inverse`, and `weight`. Whether that needs a
+   major version instead (`CONTRIBUTING.md`, "Backward Compatibility") is for
+   the owner of the specification to decide on acceptance.
 
 ## Decision Outcome
 
@@ -353,8 +418,21 @@ Not implemented. If accepted, the change touches:
   declaration without a `namespace` documents a core type
 - `scripts/yaml2jsonld.py`: `transform_relationship`, which copies a fixed list
   of fields and would drop the two new ones
+- `scripts/validate-ontologies.py`: the report for `symmetric: true` with
+  another `inverse`, and the report for a field in conflict between extended
+  ontologies
+- `scripts/okf_validate.py`: the report for `symmetric: true` with another
+  `inverse` in a bundle declaration, which it does not check today
 - `SPECIFICATION.md` §8.1, §8.1.1 (the rule for the same type), §8.2 (the
-  default weight of 1), and §10.8
+  default weight of 1, and the order of declarations), and §10.8 (the order
+  among extended ontologies)
+- `docs/SCHEMA-REFERENCE.md`: the table under "Relationship Definition", which
+  lists four fields
+- `VERSION.json`: `schemas.ontology`, and the list under "Schema Evolution" in
+  `schema/ontology/README.md`, which asks for both on a change of the ontology
+  schema
+- `CHANGELOG.md`: an entry under "Added", and one under "Changed" for the two
+  keys that the ontology schema begins to check
 
 ## Related Decisions
 
@@ -385,13 +463,22 @@ Not implemented. If accepted, the change touches:
 | Finding | Files | Reference | Assessment |
 |---------|-------|-----------|------------|
 | An ontology relationship definition has `description`, `from`, `to`, and `symmetric`, and no `inverse` or `weight` | `schema/ontology/ontology.schema.json` | `$defs.relationship.properties` | confirmed |
+| An ontology relationship definition does not refuse unknown keys | `schema/ontology/ontology.schema.json` | `$defs.relationship`, which has no `additionalProperties` | confirmed |
 | A bundle declaration has `inverse` and no `weight`, and refuses unknown fields | `schema/relationship-types-config.schema.json` | `$defs.RelationshipTypeDeclaration` | confirmed |
 | A declaration with a `namespace` is a custom type with the token `namespace:name`; one without documents a core type | `schema/relationship-types-config.schema.json` | `$defs.RelationshipTypeDeclaration.description` | confirmed |
 | The validator registers only declarations that have a `namespace`, and skips the others | `scripts/okf_validate.py` | `_custom_relationship_type_registry` | confirmed |
-| The nine core types and their inverses are listed, with no weight | `SPECIFICATION.md` | §8.2, the table | confirmed |
+| The nine core types are listed with their inverses and with whether each is symmetric, and with no weight | `SPECIFICATION.md` | §8.2, the table | confirmed |
+| A symmetric type is its own inverse | `SPECIFICATION.md` | §8.1.1, rule 3, the last sentence | confirmed |
+| `symmetric` has the default `false` in both declaration forms | `schema/ontology/ontology.schema.json`; `schema/relationship-types-config.schema.json` | `$defs.relationship.properties.symmetric`; `$defs.RelationshipTypeDeclaration.properties.symmetric` | confirmed |
 | `BreedsWith` in namespace `farm` is declared with `symmetric: false` | `SPECIFICATION.md` | §8.1 and §8.3, the examples | confirmed |
 | The projection script copies `description`, `from`, `to`, and `symmetric` of a relationship, and no other field | `scripts/yaml2jsonld.py` | `transform_relationship` | confirmed |
-| An ontology may extend others | `schema/ontology/ontology.schema.json` | `properties.ontology.properties.extends` | confirmed |
+| An ontology may extend others: `extends` is an array, described as inheriting traits and relationships, with no order stated | `schema/ontology/ontology.schema.json` | `properties.ontology.properties.extends` | confirmed |
+| The ontology validator resolves entity types across `extends` with the ontology's own definition first and, among extended ontologies, the one listed last; it reports no conflict | `scripts/validate-ontologies.py` | `visible_types` | confirmed |
+| A field that two independent traits define is an error at composition time | `SPECIFICATION.md` | §10.8.6, "Conflict Resolution Strategy" | confirmed |
+| The bundle validator does not enforce `inverse` or `symmetric` | `scripts/okf_validate.py` | the module docstring, item 8 | confirmed |
+| The schema reference lists `description`, `from`, `to`, and `symmetric` for a relationship definition | `docs/SCHEMA-REFERENCE.md` | "Relationship Definition" | confirmed |
+| A change of the ontology schema asks for a new `schemas.ontology` in `VERSION.json` and an entry in `CHANGELOG.md` | `schema/ontology/README.md` | "Schema Evolution" | confirmed |
+| Breaking changes require a major version | `CONTRIBUTING.md` | "Backward Compatibility" | confirmed |
 | The mapping of an inverse to a token is specified | `SPECIFICATION.md` | §8.1.1, rule 3 | confirmed |
 | A relationship's own `strength` is from 0 to 1 | `schema/mif.schema.json` | `$defs.Relationship.properties.strength` | confirmed |
 

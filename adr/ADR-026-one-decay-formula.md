@@ -19,6 +19,8 @@ audience:
   - architects
 related:
   - ADR-008-decay-model-rationale.md
+  - ADR-012-okf-conformance-tested-invariant.md
+  - ADR-025-conformance-level-of-every-field.md
 ---
 
 # ADR-026: One Formula for Exponential Decay
@@ -63,6 +65,12 @@ of a relationship's strength, which is another thing.
    field holds, the specification has none, and one tool uses the stored
    strength.
 4. **Two names for one value**, with no rule for a concept that holds both.
+5. **"Reset or slow."** §9.3 and ADR-008 say that an access can reset decay or
+   slow it, and no formula says how it would slow. Two tools that slow it in
+   ways of their own compute two strengths.
+6. **Two places for the time of a reinforcement**: `decay.lastReinforced`, and
+   the `timestamp` of each entry of `reinforcementHistory`. Nothing says
+   whether the second moves `t`.
 
 ## Decision Drivers
 
@@ -74,6 +82,10 @@ of a relationship's strength, which is another thing.
 ### Secondary Decision Drivers
 
 1. **No concept becomes invalid.**
+2. **No new MUST in the 1.x line.** A rule beside the formula is a SHOULD, so
+   that it does not make a tool that conforms today stop conforming
+   (`CONTRIBUTING.md`, "Backward Compatibility"). The formula itself cannot
+   be softened so; see Neutral 1.
 
 ## Considered Options
 
@@ -133,10 +145,13 @@ result and no input. The alias is deprecated and still read.
 
 - A tool that implements today's text computes a higher strength after the
   change.
-- `mnemonic` has to change: it multiplies by the stored strength.
+- `mnemonic` has to change to give the same number: it multiplies by the
+  stored strength.
 - A reinforcement cannot leave a concept at less than full strength. A
   `strengthDelta` in `reinforcementHistory` stays a record that the formula
-  does not use.
+  does not use, and so does the `timestamp` beside it.
+- An access that is recorded resets decay. It cannot slow it instead, as §9.3
+  and ADR-008 allow in words today.
 
 **Risk Assessment**:
 
@@ -187,20 +202,51 @@ strength = 0.5 ^ (t / halfLife)
 `recordedAt`, and `created`, and is never below 0. `halfLife` is an ISO 8601
 duration greater than 0, in which a year is 365 days and a month 30.
 
-The formula has no starting strength. Strength is 1 at `t = 0`, as in §9.2
-today, and an access or a reinforcement sets `t` back to 0 (ADR-008,
-"Reinforcement"). The `initialStrength` in ADR-008's implementation note is 1.
+These four are the only times that move `t`. `reinforcementHistory` is a
+record of what a tool did: the formula uses neither the `timestamp` nor the
+`strengthDelta` of an entry. The schema describes the history as events that
+"strengthened or weakened" the concept, so an entry is not always a return to
+full strength, and its time cannot stand for one. A tool that reinforces a
+concept writes `decay.lastReinforced`. It may add an entry to the history as
+well. A concept that has an entry in the history and no `lastReinforced` is
+counted from the other three times.
 
-- A consumer MUST NOT multiply the factor by a stored `currentStrength`.
-- `reinforcementHistory[].strengthDelta` is a record of what a tool did. The
-  formula does not use it.
+The formula has no starting strength. Strength is 1 at `t = 0`, as in §9.2
+today, and an access or a reinforcement that is recorded in one of the four
+times sets `t` back to 0 (ADR-008, "Reinforcement"). The `initialStrength` in
+ADR-008's implementation note is 1.
+
+**Reset, not slow.** §9.3 says that each access "can reset or slow" the
+decay, and ADR-008 says the same in two places. Under this decision a recorded
+access resets. Decay is slower only where the concept has a longer
+`halfLife`, which the formula then uses; a tool that wants frequently used
+knowledge to decay more slowly writes a longer `halfLife` into the concept. A
+tool SHOULD NOT slow decay in any way that the concept does not hold, such as
+a factor of its own, because no other tool can then compute the same strength.
+The words "or slow" change in §9.3, in ADR-008, and in the profile, as the
+Decision Outcome lists.
+
+- A consumer SHOULD NOT multiply the factor by a stored `currentStrength`.
 
 `decay.strength` is deprecated:
 
-- A reader MUST accept it as `currentStrength`. Where both are there,
-  `currentStrength` holds.
-- A writer MUST write `currentStrength` and SHOULD NOT write `strength`.
+- A reader SHOULD accept it as `currentStrength`, as the schema's description
+  of the alias has it today. Where both are there, `currentStrength` holds.
+- A tool that computes a strength and stores it SHOULD write it as
+  `currentStrength`, and SHOULD NOT write `strength`. Where the concept holds
+  `strength`, the tool replaces it with `currentStrength` in the same write,
+  so that the concept does not keep two values.
+- A tool that carries a concept through without computing a new value, such as
+  a converter or a round-trip, keeps the key that it found, unchanged.
+  Renaming it there would break the lossless round-trip that ADR-012 makes a
+  gating check, and what ADR-025 calls support of a field: to keep it
+  unchanged through a conversion.
 - The alias is removed no earlier than the next major version.
+
+These rules are SHOULD in the 1.x line. A tool that writes `decay.strength`,
+as the examples of the specification do today, conforms today and goes on
+conforming. They are proposed as MUST for the next major version, and this
+decision adds no MUST.
 
 `currentStrength` is a record of what some tool computed at some time. A
 consumer that has `halfLife` SHOULD compute the strength and SHOULD NOT take
@@ -249,25 +295,37 @@ temporal:
 1. This is a change of behaviour and not an addition. A tool that follows
    today's text must change, and reports a higher strength afterwards: 0.50
    where it reported 0.37. None is known in the organization.
-2. `mnemonic` must change in three ways: it multiplies the factor by the
-   stored strength, it counts `t` from `last_accessed` or `created` and does
-   not read `decay.lastReinforced`, `lastAccessed`, or `recordedAt`, and it
-   writes `strength` where a concept has that key.
+2. `mnemonic` departs from this decision in three ways: it multiplies the
+   factor by the stored strength, it counts `t` from `last_accessed` or
+   `created` and does not read `decay.lastReinforced`, `lastAccessed`, or
+   `recordedAt`, and it writes `strength` where a concept has that key. The
+   second gives another number than the formula. The first and the third are
+   against a SHOULD.
 3. Whatever acts on a threshold of strength, such as the archival threshold
    of ADR-008 or the compression criterion of §5.6.2, acts later for a tool
    that moves from the old formula.
+4. A tool that slows decay on access in a way of its own, which the words of
+   §9.3 allow today, departs from a SHOULD. The one way that stays is a longer
+   `halfLife`.
+5. A tool that keeps only `reinforcementHistory` and no `lastReinforced` gets
+   no reset from its entries.
+6. `decay.strength` stays in concepts that tools only carry through, so both
+   keys are met until the alias is removed.
 
 ### Neutral
 
 1. No concept becomes invalid, and the schema change is one annotation. The
+   rules beside the formula are SHOULD, and the decision adds no MUST. The
    computed value changes, so the release notes cannot call the change
-   additive. It is proposed for a minor version as the correction of a
-   contradiction between the formula and the name `halfLife`, which the
-   accepted ADR-008 already resolves this way, with an entry under "Changed" in
-   `CHANGELOG.md` that gives both formulas and the table above. Whether a
-   changed normative formula needs a major version instead (`CONTRIBUTING.md`,
-   "Backward Compatibility") is for the owner of the specification to decide on
-   acceptance.
+   additive: a tool that follows the formula of today's text conforms today,
+   and computes another number than the specification after the change. It is
+   proposed for a minor version as the correction of a contradiction between
+   the formula and the name `halfLife`, which the accepted ADR-008 already
+   resolves this way, with an entry under "Changed" in `CHANGELOG.md` that
+   gives both formulas and the table above. Whether a changed normative
+   formula, and with it the end of "slow" as a reading of §9.3, needs a major
+   version instead (`CONTRIBUTING.md`, "Backward Compatibility") is for the
+   owner of the specification to decide on acceptance.
 2. The schema gets a mirror of its own for the release (ADR-016). Released
    mirrors are not edited.
 
@@ -275,16 +333,21 @@ temporal:
 
 Not implemented. If accepted, the change touches:
 
-- `SPECIFICATION.md` §9.2 and §9.3 (the formula), and the examples that write
-  `decay.strength` in §5.2, §9.4, and Appendix A
+- `SPECIFICATION.md` §9.2 (the formula, and what `t` counts from), §9.3 (the
+  formula, and the two sentences on access: that frequently accessed knowledge
+  "can reinforce slower decay", and that each access "can reset or slow" the
+  decay), and the examples that write `decay.strength` in §5.2, §9.4, and
+  Appendix A
 - `profiles/ai-memory/SPECIFICATION.md`: the sentence in §3 that the formulas
   are identical, the formula in §3.1 and its relation to the curve
-  `R = e^(-t / S)` beside it, and the example in §3.3, which writes
-  `decay.strength`
+  `R = e^(-t / S)` beside it, the item "Access reinforces" in §3.2, which says
+  that a recall "MAY reset or slow decay", and the example in §3.3, which
+  writes `decay.strength`
 - `docs/GETTING-STARTED.md`: the decay example, which writes
   `decay.strength`
 - `docs/SCHEMA-REFERENCE.md`: the row for `decay.currentStrength`, which
-  offers `strength` as an alias
+  offers `strength` as an alias, and the rows for `reinforcementHistory`,
+  which do not say that the formula leaves the history aside
 - `profiles/ai-memory/examples/level-3-citations.md`: `decay.strength`
 - `schema/mif.schema.json`: `deprecated: true` on `decay.strength`
 - `CHANGELOG.md`: an entry under "Changed"
@@ -292,7 +355,9 @@ Not implemented. If accepted, the change touches:
 - ADR-008: an Amendment section, as `adr/README.md` describes for an amended
   decision. It amends the text of the decision itself and does not only point
   here: the curve `e^(-t/halfLife)` under "Technical Characteristics" and in
-  "Decision Outcome", and the `initialStrength` in "Decay Calculation". The
+  "Decision Outcome", the `initialStrength` in "Decay Calculation", and the
+  words "reset or slow" in its second secondary driver and "slow or reset" in
+  its "Decision Outcome". The
   row of its audit that records `e^(-t/halfLife)` in the specification is a
   dated record and stays; the amendment gets an audit entry of its own
 - The `mnemonic` repository: `skills/custodian/lib/decay.py`, as the Negative
@@ -301,6 +366,8 @@ Not implemented. If accepted, the change touches:
 ## Related Decisions
 
 - [ADR-008: Decay Model Rationale (Configurable Temporal Freshness)](ADR-008-decay-model-rationale.md)
+- [ADR-012: OKF Conformance Enforced as a Tested CI Invariant](ADR-012-okf-conformance-tested-invariant.md): the lossless round-trip, which a carried `decay.strength` must pass unchanged.
+- [ADR-025: A Conformance Level for Every Concept Field](ADR-025-conformance-level-of-every-field.md): to support a field is to keep it unchanged through a conversion.
 
 ## Links
 
@@ -309,7 +376,7 @@ Not implemented. If accepted, the change touches:
 ## More Information
 
 - **Date:** 2026-12-17
-- **Related ADRs:** ADR-008.
+- **Related ADRs:** ADR-008, ADR-012, ADR-025.
 
 ## Audit
 
@@ -330,6 +397,11 @@ Not implemented. If accepted, the change touches:
 | ADR-008 writes the calculation with an `initialStrength` factor | `adr/ADR-008-decay-model-rationale.md` | "Decay Calculation", the formula | confirmed |
 | ADR-008 gives `e^(-t/halfLife)` as the curve of its decision | `adr/ADR-008-decay-model-rationale.md` | "Technical Characteristics" of Option 3; "Decision Outcome" | confirmed |
 | ADR-008 says that an access or a reinforcement resets decay | `adr/ADR-008-decay-model-rationale.md` | "Reinforcement" | confirmed |
+| ADR-008 also says that reinforcement can "reset or slow" decay, and "slow or reset" it | `adr/ADR-008-decay-model-rationale.md` | "Secondary Decision Drivers", item 2; "Decision Outcome", the second mitigation | confirmed |
+| The specification says that frequent access "can reinforce slower decay" and that each access "can reset or slow" the decay | `SPECIFICATION.md` | §9.3, the list after "Why These Specific Values?" and the sentence after it | confirmed |
+| The profile says that each recall "MAY reset or slow decay" | `profiles/ai-memory/SPECIFICATION.md` | §3.2, "Access reinforces" | confirmed |
+| Each entry of `reinforcementHistory` requires a `timestamp`; `strengthDelta` is optional; the history is described as events that "strengthened or weakened" the concept; `decay.lastReinforced` is optional | `schema/mif.schema.json` | `$defs.TemporalMetadata.properties.reinforcementHistory`; `$defs.TemporalMetadata.properties.decay.properties.lastReinforced` | confirmed |
+| The lossless round-trip from Markdown to JSON-LD and back is a gating check | `adr/ADR-012-okf-conformance-tested-invariant.md` | "Decision", item 1, `okf-conformance` | confirmed |
 | No field holds an initial strength or the time of the stored strength | `schema/mif.schema.json` | `$defs.TemporalMetadata.properties.decay.properties` | confirmed |
 | The profile repeats the formula, and says that its formulas and the core's are identical | `profiles/ai-memory/SPECIFICATION.md` | §3, the first paragraph; §3.1 | confirmed |
 | The alias is written in the specification's examples | `SPECIFICATION.md` | §5.2; §9.4; Appendix A | confirmed |
