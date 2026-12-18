@@ -150,6 +150,8 @@ export default defineConfig({
             { label: "mif-docs plugin", link: "https://modeled-information-format.github.io/mif-docs-plugin/" },
             { label: "Plugin Marketplace", link: "https://modeled-information-format.github.io/claude-code-plugins/" },
             { label: "mif-rs", link: "https://modeled-information-format.github.io/mif-rs/" },
+            { label: "mif-release", link: "https://modeled-information-format.github.io/mif-release/" },
+            { label: "mif-retrieval", link: "https://modeled-information-format.github.io/mif-retrieval/" },
             { label: "Structured MADR", link: "https://smadr.dev/" },
           ],
         },
