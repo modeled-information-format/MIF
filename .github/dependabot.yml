@@ -3,7 +3,11 @@ version: 2
 # left out of the groups on purpose: each arrives alone and waits for a person.
 # Patch and minor are separate groups because auto-merge holds a 0.x minor
 # (0.43 to 0.44) as a breaking change; in a shared group it would hold the
-# patches too.
+# patches too. For the same reason each ecosystem's 0.x dependencies have
+# their own minor group (`*-0x`), so they do not hold the other minors: add a
+# dependency there while its version starts with 0.
+# open-pull-requests-limit is raised so held PRs cannot use up the default
+# limit of 5 and stop the auto-merged groups from being opened.
 updates:
   - package-ecosystem: "github-actions"
     directory: "/"
@@ -15,6 +19,7 @@ updates:
       - "area/ci"
     commit-message:
       prefix: "ci"
+    open-pull-requests-limit: 10
     groups:
       # init, analyze and upload-sarif must move together, majors included.
       # The first matching group wins, so this one comes first.
@@ -24,6 +29,11 @@ updates:
       org-pins:
         patterns:
           - "modeled-information-format/*"
+      actions-0x:
+        patterns:
+          - "anchore/sbom-action"
+        update-types:
+          - "minor"
       actions-patch:
         patterns:
           - "*"
@@ -36,6 +46,7 @@ updates:
           - "*"
         exclude-patterns:
           - "modeled-information-format/*"
+          - "anchore/sbom-action"
         update-types:
           - "minor"
 
@@ -48,7 +59,14 @@ updates:
       - "type/chore"
     commit-message:
       prefix: "deps"
+    open-pull-requests-limit: 10
     groups:
+      npm-0x:
+        patterns:
+          - "@astrojs/starlight"
+          - "starlight-llms-txt"
+        update-types:
+          - "minor"
       npm-patch:
         patterns:
           - "*"
@@ -57,5 +75,8 @@ updates:
       npm-minor:
         patterns:
           - "*"
+        exclude-patterns:
+          - "@astrojs/starlight"
+          - "starlight-llms-txt"
         update-types:
           - "minor"
