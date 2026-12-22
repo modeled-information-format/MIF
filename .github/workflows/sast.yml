@@ -24,7 +24,7 @@ jobs:
       contents: read
       actions: read
       packages: read
-    uses: modeled-information-format/.github/.github/workflows/reusable-sast-codeql.yml@4954d7bebd66f1aa14059882129f37683822a75c
+    uses: modeled-information-format/.github/.github/workflows/reusable-sast-codeql.yml@ce770d2dcd206a73a4a75dcf29d2ba31c1881acc
     with:
       languages: "python,javascript-typescript"
 
@@ -34,6 +34,6 @@ jobs:
       contents: read
       security-events: write
       actions: read
-    uses: modeled-information-format/.github/.github/workflows/reusable-semgrep.yml@0d1d922afecafee20f87cd6784ed708c58c82c29
+    uses: modeled-information-format/.github/.github/workflows/reusable-semgrep.yml@ce770d2dcd206a73a4a75dcf29d2ba31c1881acc
     with:
       directory: .
