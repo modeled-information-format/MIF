@@ -22,7 +22,7 @@
   },
   "overrides": {
     "starlight-llms-txt": {
-      "astro": "7.5.2"
+      "astro": "$astro"
     },
     "fast-json-patch": "^3.1.1",
     "js-yaml": "^4.1.0",
