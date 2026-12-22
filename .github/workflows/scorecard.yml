@@ -25,7 +25,7 @@ jobs:
       actions: read
     # Held at f29366f: later revisions add a job-level env block, which the
     # OpenSSF API rejects on publish ("scorecard job contains env vars").
-    uses: modeled-information-format/.github/.github/workflows/reusable-scorecard.yml@0d1d922afecafee20f87cd6784ed708c58c82c29
+    uses: modeled-information-format/.github/.github/workflows/reusable-scorecard.yml@ce770d2dcd206a73a4a75dcf29d2ba31c1881acc
     with:
       publish-results: true
     secrets:

@@ -19,13 +19,13 @@ jobs:
     name: actionlint
     permissions:
       contents: read
-    uses: modeled-information-format/.github/.github/workflows/reusable-actionlint.yml@c72b3fae829318990ba3da9b9d5ea0671ac5151f
+    uses: modeled-information-format/.github/.github/workflows/reusable-actionlint.yml@ce770d2dcd206a73a4a75dcf29d2ba31c1881acc
 
   pin-check:
     name: pin-check
     permissions:
       contents: read
-    uses: modeled-information-format/.github/.github/workflows/pin-check.yml@0d1d922afecafee20f87cd6784ed708c58c82c29
+    uses: modeled-information-format/.github/.github/workflows/pin-check.yml@ce770d2dcd206a73a4a75dcf29d2ba31c1881acc
     with:
       scan-dir: .github
 
@@ -36,7 +36,7 @@ jobs:
       contents: read
       security-events: write
       pull-requests: write
-    uses: modeled-information-format/.github/.github/workflows/reusable-sca-osv.yml@0d1d922afecafee20f87cd6784ed708c58c82c29
+    uses: modeled-information-format/.github/.github/workflows/reusable-sca-osv.yml@ce770d2dcd206a73a4a75dcf29d2ba31c1881acc
     with:
       fail-on-severity: high
 
@@ -47,7 +47,7 @@ jobs:
       security-events: write
       actions: read
       packages: read
-    uses: modeled-information-format/.github/.github/workflows/reusable-trivy.yml@0d1d922afecafee20f87cd6784ed708c58c82c29
+    uses: modeled-information-format/.github/.github/workflows/reusable-trivy.yml@ce770d2dcd206a73a4a75dcf29d2ba31c1881acc
     with:
       scan-iac: true
 
@@ -57,7 +57,7 @@ jobs:
       contents: read
       security-events: write
       actions: read
-    uses: modeled-information-format/.github/.github/workflows/reusable-checkov.yml@4954d7bebd66f1aa14059882129f37683822a75c
+    uses: modeled-information-format/.github/.github/workflows/reusable-checkov.yml@ce770d2dcd206a73a4a75dcf29d2ba31c1881acc
     with:
       directory: .
       framework: github_actions
@@ -68,7 +68,7 @@ jobs:
       contents: read
       security-events: write
       actions: read
-    uses: modeled-information-format/.github/.github/workflows/reusable-secrets.yml@c72b3fae829318990ba3da9b9d5ea0671ac5151f
+    uses: modeled-information-format/.github/.github/workflows/reusable-secrets.yml@ce770d2dcd206a73a4a75dcf29d2ba31c1881acc
     with:
       fail-on-verified: true
 
@@ -77,6 +77,6 @@ jobs:
     permissions:
       contents: read
       security-events: write
-    uses: modeled-information-format/.github/.github/workflows/reusable-shellcheck.yml@0d1d922afecafee20f87cd6784ed708c58c82c29
+    uses: modeled-information-format/.github/.github/workflows/reusable-shellcheck.yml@ce770d2dcd206a73a4a75dcf29d2ba31c1881acc
     with:
       strict-on-push: false
