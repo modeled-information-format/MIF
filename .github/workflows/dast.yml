@@ -19,7 +19,7 @@ jobs:
     name: dast
     permissions:
       contents: read
-    uses: modeled-information-format/.github/.github/workflows/reusable-zap.yml@4954d7bebd66f1aa14059882129f37683822a75c
+    uses: modeled-information-format/.github/.github/workflows/reusable-zap.yml@a3adc33ab363cb153693639a4129d2d294a57e4d
     with:
       target: https://mif-spec.dev
       fail-action: false
