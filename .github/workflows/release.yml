@@ -49,7 +49,7 @@ jobs:
   # its version. On a workflow_dispatch re-attest, gate the supplied tag; with no
   # tag it skips cleanly.
   changelog-check:
-    uses: modeled-information-format/.github/.github/workflows/reusable-changelog-check.yml@4954d7bebd66f1aa14059882129f37683822a75c
+    uses: modeled-information-format/.github/.github/workflows/reusable-changelog-check.yml@0d1d922afecafee20f87cd6784ed708c58c82c29
     with:
       version: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
 
