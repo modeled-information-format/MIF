@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **[Docs]**: the AI Memory profile maps MemPalace to MIF at Level 1 (§6.6),
+  with three examples in `profiles/ai-memory/examples/`.
+
 ## [1.5.0] - 2026-12-12
 
 ### Added

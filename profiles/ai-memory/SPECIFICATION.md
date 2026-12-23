@@ -370,6 +370,44 @@ The auth timeout was caused by JWT clock skew producing 401s.
 Standalone `[observation]` lines map to `observation` entities under
 `_semantic/observations`, with the note recorded as their `derived_from_session`.
 
+### 6.6 From MemPalace
+
+[MemPalace](https://github.com/MemPalace/mempalace) keeps verbatim text in
+*drawers*, filed by *wing* (a person or project), *room* (a topic) and
+sometimes *hall* (a kind of memory), and a knowledge graph of *entities* and
+*triples* whose facts have a validity window. This is a Level 1 mapping, checked against MemPalace 3.12.0.
+
+| MemPalace | MIF |
+|-----------|-----|
+| drawer | `episodic` concept in `_episodic/sessions/<wing>`; the text is the body |
+| drawer `filed_at` | `created` |
+| drawer `room` and `hall` | `tags` |
+| drawer `parent_drawer_id` | `part-of` relationship to the parent drawer |
+| entity | `semantic` concept in `_semantic/entities/<type>`; `name` is the `title` |
+| entity `created_at` | `created` |
+| triple | relationship from the subject to the object; the predicate is the type, as in `mempalace:works-on` |
+| triple `confidence` | relationship `strength` |
+| triple `valid_from`, `valid_to` | `validFrom`, `validUntil` in the relationship's `metadata`, as [ADR-027](../../adr/ADR-027-relationship-validity-window.md) proposes |
+| triple `source_drawer_id` | `derived-from` relationship from the subject to the drawer |
+| the source fields as stored | `extensions.mempalace`; for a triple, `mempalace` in the relationship's `metadata` |
+
+- **`id`**: MemPalace ids are not UUIDs. Use a UUIDv5, so that a second export
+  gives the same ids. The namespace is `b7df7f72-3631-5a73-a4f2-b085a4a3b173`.
+  The name is the drawer id for a drawer, and `entity:` plus the entity id for
+  an entity, as in `entity:alice_chen`.
+- **Predicates**: write the predicate in kebab-case, so `works_on` becomes
+  `works-on`. If that is a core type (core spec §8.2), use it as it is.
+  Otherwise add the `mempalace:` prefix (core spec §8.1.1).
+- **Dates**: MIF fields take ISO 8601 date-times; the copies under `mempalace`
+  stay as stored. A time without a zone is UTC. A date without a time becomes
+  00:00:00Z of that day, except that a `valid_to` date becomes a `validUntil` of
+  23:59:59Z, because MemPalace counts the whole day.
+- **`procedural`**: MemPalace has no construct for skills, so nothing maps here.
+
+Examples: [drawer](./examples/mempalace-drawer.md),
+[person](./examples/mempalace-person.md) and
+[project](./examples/mempalace-project.md).
+
 ---
 
 ## 7. Conformance
