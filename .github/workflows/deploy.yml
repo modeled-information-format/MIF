@@ -10,10 +10,11 @@ name: Deploy to GitHub Pages
 # previously-published Pages site stays live (keep-last-good).
 #
 # The spec is also composed into the org site
-# (modeled-information-format.github.io) at the same paths. This workflow
-# still builds and deploys mif-spec.dev by itself; the notify-org-site job
-# below only asks the org site to rebuild as well. See that job for which
-# runs send the request.
+# (modeled-information-format.github.io). This workflow builds and deploys
+# mif-spec.dev only; it never notifies the org site. That is
+# notify-org-site.yml, which runs on a push to main and on nothing else, so a
+# scheduled or manual run here, or a run started by an ontology release,
+# leaves the org site as it is.
 
 "on":
   push:
@@ -45,7 +46,7 @@ jobs:
 
       - name: Mint a token for the cross-repo ontologies read (ci app)
         id: ci-token
-        # v3.2.0
+        # v3.5.0
         uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e
         with:
           client-id: ${{ vars.CI_CLIENT_APP_ID }}
@@ -54,10 +55,18 @@ jobs:
           repositories: ontologies
 
       - name: Vendor the ontology corpus (ADR-019)
+        # The release ref arrives in the dispatch payload. It is passed
+        # through the environment, never pasted into the script, and anything
+        # other than empty (take the latest release) or vX.Y.Z is refused.
         env:
           GH_TOKEN: ${{ steps.ci-token.outputs.token }}
+          ONTOLOGY_REF: ${{ github.event.client_payload.ref }}
         run: |
-          python3 scripts/vendor-ontologies.py "${{ github.event.client_payload.ref }}"
+          if [[ -n "$ONTOLOGY_REF" && ! "$ONTOLOGY_REF" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::refusing ontology release ref: not empty and not vX.Y.Z"
+            exit 1
+          fi
+          python3 scripts/vendor-ontologies.py "$ONTOLOGY_REF"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
@@ -79,60 +88,3 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
-
-  # Ask the org site to rebuild. It checks out this repo's main branch and
-  # builds the spec itself, so the request carries no build output.
-  #
-  # Sent after a successful build on main when the run was caused by:
-  #   - a push to main, or
-  #   - the `ontology-corpus-released` dispatch from the ontologies repo
-  #     (nothing sends that event to the org site directly).
-  # NOT sent for the daily schedule or a manual run. An org-site deploy also
-  # publishes whatever is merged in `.github` and `doc-site`, and those are
-  # published by hand, by standing decision; a daily request would publish
-  # them every day. So a corpus release that the dispatch missed reaches
-  # mif-spec.dev through the schedule, and the org site at its next rebuild
-  # for any other reason.
-  #
-  # It needs `build` only, not `deploy`: the org site does not use this
-  # repo's Pages deployment.
-  #
-  # The event type is always `mif-spec-updated`, and no value from the
-  # incoming dispatch payload is passed on. The org site therefore vendors
-  # the latest ontology release, which is the one just released.
-  #
-  # Token: the org `pages` app (ADR-011), scoped to the one target repo and
-  # narrowed to contents:write, the permission GitHub requires for
-  # POST /repos/{owner}/{repo}/dispatches.
-  notify-org-site:
-    name: Notify the org site (spec updated)
-    needs: build
-    if: >-
-      github.ref == 'refs/heads/main' &&
-      (github.event_name == 'push' ||
-       (github.event_name == 'repository_dispatch' &&
-        github.event.action == 'ontology-corpus-released'))
-    runs-on: ubuntu-latest
-    # This job uses only the app token minted below, never GITHUB_TOKEN.
-    permissions: {}
-    steps:
-      - name: Mint a token scoped to the org Pages repo (pages app)
-        id: app-token
-        # v3.2.0
-        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e
-        with:
-          client-id: ${{ vars.PAGES_CLIENT_APP_ID }}
-          private-key: ${{ secrets.PAGES_CLIENT_APP_PRIVATE_KEY }}
-          owner: ${{ github.repository_owner }}
-          repositories: modeled-information-format.github.io
-          permission-contents: write
-
-      - name: Send mif-spec-updated to the org Pages repo
-        env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          TARGET: ${{ github.repository_owner }}/modeled-information-format.github.io
-        run: |
-          gh api --method POST "repos/${TARGET}/dispatches" \
-            -f event_type=mif-spec-updated \
-            -f "client_payload[sha]=${GITHUB_SHA}" \
-            -f "client_payload[reason]=${GITHUB_EVENT_NAME}"

@@ -2,22 +2,16 @@
 title: "Introduction"
 description: "MIF — the Modeled Information Format specification: a vendor-neutral data model for portable AI memory."
 template: splash
-# This page and /introduction/ show the same text. /introduction/ is the
-# address that lasts: when the spec is served as part of the one org site, the
-# org landing page takes "/" and this page is no longer published. So this
-# page names /introduction/ as its canonical address and stays out of the
-# search index; the text itself lives in introduction.mdx only.
+# This page and /introduction/ show the same text, which lives in
+# introduction.mdx only. This page stays out of the search index so the text
+# is found once. When the spec is served as part of the one org site, the org
+# landing page takes "/" and this page is no longer published.
 pagefind: false
 # The sidebar names /introduction/, not this page, so the "Next" link this page
 # has always shown is stated here.
 next:
   link: /specification/overview/
   label: Overview
-head:
-  - tag: link
-    attrs:
-      rel: canonical
-      href: https://mif-spec.dev/introduction/
 hero:
   tagline: One document, read losslessly two ways — human Markdown, machine JSON-LD. No translation, no drift.
   image:

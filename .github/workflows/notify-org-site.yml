@@ -1,0 +1,71 @@
+---
+name: Notify the org site
+
+# The specification is composed into the org site
+# (modeled-information-format.github.io), which checks out this repo's main
+# branch and builds the spec itself. This workflow asks that site to rebuild
+# by sending it a `mif-spec-updated` repository_dispatch event.
+#
+# Each merge to main, Dependabot merges included, therefore rebuilds and
+# publishes the WHOLE org site: the spec, and also any landing page (`.github`)
+# and docs (`doc-site`) changes that are merged there and not yet published.
+# That is the owner's decision of 2026-12-24.
+#
+# It runs on a push to main and on nothing else. A scheduled or manual run of
+# this repo's own deploy (deploy.yml), or one started by an ontology release,
+# does not notify the org site. To publish the org site without a merge here,
+# run its "Deploy Pages site" workflow by hand:
+#   gh workflow run "Deploy Pages site" \
+#     --repo modeled-information-format/modeled-information-format.github.io
+# The same is the recovery if a run of this workflow fails.
+#
+# It is separate from deploy.yml on purpose. It does not wait for this repo's
+# build: the org site builds the spec itself and publishes nothing if that
+# build fails. And it has its own concurrency group, so a deploy run replaced
+# while pending in the `pages` group cannot take the notification with it.
+#
+# Token: the org `pages` app (ADR-011), scoped to the one target repo and
+# narrowed to contents:write, the permission GitHub requires for
+# POST /repos/{owner}/{repo}/dispatches. The payload carries this commit's SHA
+# only, taken from the runner's environment.
+
+"on":
+  push:
+    branches: [main]
+
+# The job uses only the app token minted below, never GITHUB_TOKEN.
+permissions: {}
+
+# One request per push. A newer push does not cancel an older request: each is
+# a single API call, and the org site queues its own deploys.
+concurrency:
+  group: notify-org-site-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  notify-org-site:
+    name: Notify the org site (spec updated)
+    # Not from a fork or a copy of this repo.
+    if: github.repository == 'modeled-information-format/MIF'
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Mint a token scoped to the org Pages repo (pages app)
+        id: app-token
+        # v3.5.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e
+        with:
+          client-id: ${{ vars.PAGES_CLIENT_APP_ID }}
+          private-key: ${{ secrets.PAGES_CLIENT_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: modeled-information-format.github.io
+          permission-contents: write
+
+      - name: Send mif-spec-updated to the org Pages repo
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          TARGET: ${{ github.repository_owner }}/modeled-information-format.github.io
+        run: |
+          gh api --method POST "repos/${TARGET}/dispatches" \
+            -f event_type=mif-spec-updated \
+            -f "client_payload[sha]=${GITHUB_SHA}"

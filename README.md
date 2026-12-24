@@ -261,18 +261,31 @@ on every push to `main`, when the
 repository publishes a corpus release, once a day, and on a manual run.
 
 The same specification is also composed into the organization site,
-<https://modeled-information-format.github.io>, at the same paths. After a
-successful build caused by a push to `main` or by a corpus release,
-`deploy.yml` sends that site's repository a `mif-spec-updated`
-`repository_dispatch` event, asking it to rebuild. The daily run and manual
-runs do not send it: a rebuild of the organization site also publishes
-changes from other repositories that are published by hand.
+<https://modeled-information-format.github.io>, at the same paths. That site
+builds the spec itself from this repository's `main` branch.
+[`.github/workflows/notify-org-site.yml`](./.github/workflows/notify-org-site.yml)
+asks it to rebuild by sending its repository a `mif-spec-updated`
+`repository_dispatch` event on every push to `main`.
+
+Each merge to `main`, Dependabot merges included, therefore rebuilds and
+publishes the whole organization site. That includes landing page and docs
+changes merged in the `.github` and `doc-site` repositories and not yet
+published. This is the owner's decision of 2026-12-24.
+
+A scheduled or manual run of this repository's own deploy, or one started by a
+corpus release, does not notify the organization site. To publish that site
+without a merge here, or after a failed notification, run its "Deploy Pages
+site" workflow by hand:
+
+```bash
+gh workflow run "Deploy Pages site" \
+  --repo modeled-information-format/modeled-information-format.github.io
+```
 
 The page at `/` and the page at
 [`/introduction/`](https://mif-spec.dev/introduction/) show the same text,
 which is kept in `src/content/docs/introduction.mdx` only; `index.mdx` imports
-it. `/introduction/` is the canonical address, the one in the sidebar and the
-search index.
+it. `/introduction/` is the one in the sidebar and the search index.
 
 ## Contributing
 
