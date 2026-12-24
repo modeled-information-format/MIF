@@ -13,6 +13,10 @@ export default defineConfig({
           projectName: "Modeled Information Format (MIF)",
           description:
             "Modeled Information Format (MIF): an open standard for portable AI memory",
+          // The splash home page repeats /introduction/; keep one copy in
+          // llms-small.txt. (llms-full.txt has no exclude option and carries
+          // both until the home page is retired.)
+          exclude: ["index"],
         }),
       ],
       title: "MIF",
@@ -69,7 +73,10 @@ export default defineConfig({
       sidebar: [
         {
           label: "Overview",
-          items: [{ label: "Introduction", slug: "index" }],
+          // The splash home page (index.mdx) shows the same text and has no
+          // sidebar; /introduction/ is the page that stays when the org landing
+          // page takes "/".
+          items: [{ label: "Introduction", slug: "introduction" }],
         },
         {
           label: "Specification",

@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **[Site]**: the Introduction is also served at `/introduction/`, as a page
+  with the sidebar, and the sidebar's "Introduction" entry links there. The
+  home page at `/` is unchanged to a reader: it imports the same text from
+  `src/content/docs/introduction.mdx`. The home page is left out of the search
+  index and `llms-small.txt`, so the text is found once there; `llms-full.txt`
+  and the sitemap carry both pages.
+- **[CI]**: a new workflow, `notify-org-site.yml`, runs on every push to
+  `main` and sends a `mif-spec-updated` `repository_dispatch` event to
+  `modeled-information-format/modeled-information-format.github.io`, which
+  composes the specification into the organization site. Each merge to `main`,
+  Dependabot merges included, therefore rebuilds and publishes that whole
+  site, including landing page and docs changes merged elsewhere and not yet
+  published (owner's decision, 2026-12-24). A scheduled or manual run of
+  `deploy.yml`, or one started by an ontology release, does not notify it. The
+  token comes from the org `pages` app, scoped to that one repository and
+  narrowed to `contents: write`. Publishing of `mif-spec.dev` from this
+  repository is unchanged.
+
 ### Changed
 
 - **[Docs]**: the decision records moved from `adr/` to `docs/adr/`, the
@@ -22,6 +42,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   brand variables and follows the light theme; Astro 7.5.3 and Starlight
   0.43.4 are pinned exactly.
 - **[CI]**: the org `style-gate` check runs on pull requests.
+
+### Fixed
+
+- **[CI]**: `deploy.yml` no longer pastes the ontology release ref from the
+  `ontology-corpus-released` dispatch payload into its shell script. The ref
+  is passed through the environment, and a value that is not empty and not
+  `vX.Y.Z` fails the run before anything is fetched.
+- **[CI]**: the version comment on the `actions/create-github-app-token` pin
+  in `deploy.yml` said v3.2.0; the pinned commit is v3.5.0.
 
 ## [1.5.0] - 2026-12-12
 
