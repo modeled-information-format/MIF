@@ -105,6 +105,12 @@ The derived JSON-LD projection is regenerated, never hand-edited:
 python scripts/mif_convert.py emit-jsonld examples --out-dir jsonld
 ```
 
+The converter carries MIF's own fields and everything under `extensions`. A
+top-level key that is not a MIF field is not carried: `to-jsonld`,
+`to-markdown` and `emit-jsonld` print a warning on standard error that names
+it. Add `--strict` to make them exit 1 and write nothing instead. Put data
+that MIF does not define under `extensions`.
+
 ## Key Features
 
 | Feature | Description |

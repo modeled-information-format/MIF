@@ -99,6 +99,9 @@ jobs:
       - name: Ontology reference version is semver or latest regression suite
         run: python -m pytest scripts/test_ontology_reference_version.py -q
 
+      - name: Converter reports an unknown top-level key regression suite
+        run: python -m pytest scripts/test_convert_unknown_keys.py -q
+
   schema-validation:
     name: Validate JSON-LD Projection Against Schema
     runs-on: ubuntu-latest

@@ -51,6 +51,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`mif_convert` no longer drops an unknown top-level key silently** (#391).
+  `to-jsonld`, `to-markdown` and `emit-jsonld` print a warning on standard
+  error that names each top-level key that is not a MIF field and tells the
+  author to put it under `extensions`. A new `--strict` flag on the three
+  commands makes them exit 1 and write nothing instead. `roundtrip` names the
+  keys in its failure message. The converted output is unchanged.
+
 - **[CI]**: `deploy.yml` no longer pastes the ontology release ref from the
   `ontology-corpus-released` dispatch payload into its shell script. The ref
   is passed through the environment, and a value that is not empty and not
