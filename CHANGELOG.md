@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **[Docs]**: the AI Memory profile maps MemPalace to MIF (§6.6; needs a Level 3
+  implementation), with three examples in `profiles/ai-memory/examples/`.
 - **[Site]**: the Introduction is also served at `/introduction/`, as a page
   with the sidebar, and the sidebar's "Introduction" entry links there. The
   home page at `/` is unchanged to a reader: it imports the same text from

@@ -18,6 +18,7 @@ MIF supports migration from:
 | [Subcog](#subcog) | Low | None |
 | [Basic Memory](#basic-memory) | Low | Minimal |
 | [LangMem](#langmem) | Medium | Minimal |
+| [MemPalace](../profiles/ai-memory/SPECIFICATION.md#66-from-mempalace) | Medium | Minimal |
 
 ## Memory Type Mapping
 

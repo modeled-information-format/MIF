@@ -370,6 +370,121 @@ The auth timeout was caused by JWT clock skew producing 401s.
 Standalone `[observation]` lines map to `observation` entities under
 `_semantic/observations`, with the note recorded as their `derived_from_session`.
 
+### 6.6 From MemPalace
+
+[MemPalace](https://github.com/MemPalace/mempalace) keeps verbatim text in
+*drawers*, filed by *wing* (a person or project), *room* (a topic) and
+sometimes *hall* (a kind of memory), and a knowledge graph of *entities* and
+*triples* whose facts have a validity window. This mapping was checked against
+MemPalace 3.12.0.
+
+It needs a Level 3 implementation (core spec §13), because it relies on
+`extensions` and on the bi-temporal `recordedAt`. A Level 1 tool keeps only
+`id`, `type`, `created`, the body and the relationship links. It may drop the
+namespace, tags, title, `strength`, relationship `metadata`, `temporal` and
+`extensions`, and with them wings, rooms, confidence, validity windows and the
+stored source fields.
+
+```python
+# MemPalace drawer (ChromaDB backend: one row of the drawer collection)
+{
+    "id": "drawer_phoenix_incidents_9b9df81540ca2a93952b09d0",  # drawer_<wing>_<room>_<hash>
+    "document": "Debug session on a request rate spike in Project Phoenix. ...",
+    "metadata": {
+        "wing": "phoenix", "room": "incidents", "hall": "technical",
+        "authored_at": "2026-11-18T16:05:00.000Z",       # when it was said
+        "filed_at": "2026-11-20T10:30:00.000000+00:00"   # when it was mined
+    }
+}
+
+# MemPalace knowledge graph: two entity rows and one triple row
+{"id": "alice_chen", "name": "Alice Chen", "type": "person", "created_at": "2026-11-20 10:35:00"}
+{"id": "project_phoenix", "name": "Project Phoenix", "type": "project", "created_at": "2026-11-20 10:35:00"}
+{
+    "id": "t_alice_chen_works_on_project_phoenix_9a6e24216889",
+    "subject": "alice_chen", "predicate": "works_on", "object": "project_phoenix",
+    "valid_from": "2026-11-05", "valid_to": "2027-03-31", "confidence": 0.9,
+    "source_drawer_id": "drawer_phoenix_incidents_9b9df81540ca2a93952b09d0"
+}
+```
+
+These become the [drawer](./examples/drawer-e30b584b-2d87-5b22-9c08-f4cb6a0a7ddf.md), [person](./examples/alice-chen-162f8b35.md) and
+[project](./examples/project-phoenix-c0507c5d.md) examples, with the relationship type declared in
+[`examples/.mif/config.yaml`](./examples/.mif/config.yaml).
+
+| MemPalace | MIF |
+|-----------|-----|
+| drawer | `episodic` concept in `_episodic/sessions/<wing>`; the text is the body |
+| drawer `authored_at` or content date | `created` (see Dates) |
+| drawer `filed_at` | `temporal.recordedAt` |
+| drawer `room` and `hall` | `tags` |
+| entity | `semantic` concept in `_semantic/entities/<type>`; `name` is the `title` and the body |
+| entity `created_at` | `created` |
+| triple | relationship from the subject to the object; the predicate gives the type |
+| triple `confidence` | relationship `strength`, omitted if empty or outside 0 to 1 |
+| triple `valid_from`, `valid_to` | `validFrom`, `validUntil` in the relationship's `metadata`, as [ADR-027](../../docs/adr/ADR-027-relationship-validity-window.md) proposes |
+| triple `source_drawer_id` | kept in `mempalace.source_drawer_id` in the relationship's `metadata`; no relationship of its own |
+| the source fields as stored | `extensions.mempalace`; for a triple, `mempalace` in the relationship's `metadata` |
+
+- **Chunked drawers**: MemPalace splits a long drawer or diary entry written
+  through its tools into rows that share `parent_drawer_id` (older palaces:
+  `parent_entry_id`), with no row under that id. Each group is one concept:
+  join the texts in `chunk_index` order with nothing between them, use the
+  parent id as the drawer id, and take the other fields from the first chunk.
+  Rows without a parent id, including the chunks of a mined file, stay separate
+  concepts.
+- **`id`**: MemPalace ids are not UUIDs. Use UUIDv5 in the shared MIF namespace,
+  `uuid5(NAMESPACE_URL, "https://mif-spec.dev")` (`MIF_NAMESPACE` in
+  `scripts/migrate_0_1_to_1_0.py`), so that a second export gives the same ids.
+  The name is the drawer id for a drawer, and `mempalace:entity:` plus the
+  entity id for an entity, as in `mempalace:entity:alice_chen`. Two palaces
+  that hold the same entity id therefore give the same UUID.
+- **Slugs**: to make a slug, lowercase the name, replace each run of characters
+  other than `a-z` and `0-9` with one hyphen, and trim hyphens from both ends.
+  If nothing is left, use `u-` and the first 8 hex digits of the SHA-256 of the
+  UTF-8 name. Use slugs for the wing and entity type in `namespace`. The
+  original names stay under `mempalace`, so two names with one slug lose
+  nothing.
+- **Predicates**: take the slug, so `works_on` becomes `works-on`. If that is a
+  core type (core spec §8.2), use it as it is. Otherwise, so that the type can
+  be declared (§8.1.1), put `p-` before a slug that starts with a digit, then
+  remove every hyphen that comes before a digit (`phase_2` becomes `phase2`),
+  and add the `mempalace:` prefix.
+- **Declaring types**: the bundle's `.mif/config.yaml` maps the `mempalace`
+  prefix to `https://mif-spec.dev/ns/mempalace/` under `namespaces`, and lists
+  each `mempalace:` type once under `relationship_types`. The `name` is the
+  token's words capitalized and joined: `works-on` is `WorksOn`.
+- **Files and links**: name a drawer's file `drawer-<id>.md` and an entity's
+  file `<slug of name>-<first 8 characters of id>.md`, cutting the slug at 60
+  characters. A relationship `target` is the object's bundle-relative path
+  (core spec §5.3). The link text is the object's name with `[`, `]`, `(`, `)`
+  and line breaks replaced by spaces, or the file name if nothing is left.
+  Write one relationship and one mirror line for each triple, even when two
+  triples differ only in their validity windows.
+- **Body**: a `## Relationships` heading in drawer text or a name would be read
+  as the mirror section, even inside a code fence. On export, add one backslash
+  before any line that, ignoring leading spaces and existing backslashes, is
+  that heading (in any letter case); on import, remove one. The exporter's own
+  mirror section is the last section of the body. Drawer concepts have no
+  relationships, so no mirror section.
+- **Dates**: MIF fields take ISO 8601 date-times; the copies under `mempalace`
+  stay as stored. A drawer's `created` is the first of: `authored_at`;
+  `content_date`, a date MemPalace infers from the file name, text or file
+  time; for an imported diary file (`source_session` is `daily_diary`), its
+  `date`; and `filed_at`. A time with `Z` or an offset is used as it is. A time
+  without one depends on the field:
+  - drawer `filed_at` and `authored_at`: local wall-clock time of the machine
+    that wrote it, which is how MemPalace 3.12.0 reads them. The exporter
+    converts from that zone, by default its own, and should let the user set it.
+  - entity `created_at` and triple `extracted_at`: UTC.
+  - triple `valid_from` and `valid_to`: UTC.
+
+  A date without a time becomes 00:00:00Z of that day, except that a `valid_to`
+  date becomes a `validUntil` of 23:59:59Z, because MemPalace counts the whole
+  day. Omit an optional field whose value does not parse. If no value gives
+  `created`, use the export time.
+- **`procedural`**: MemPalace has no construct for skills, so nothing maps here.
+
 ---
 
 ## 7. Conformance

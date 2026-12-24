@@ -233,7 +233,7 @@ instead.
 
 Memory-specific material — forgetting-curve decay tuning, episodic *session*
 framing, recall-oriented embeddings, and migration guides for Mem0, Zep, Letta,
-Subcog, and Basic-Memory — lives in the AI Memory profile:
+Subcog, Basic-Memory, and MemPalace — lives in the AI Memory profile:
 [profiles/ai-memory/](./profiles/ai-memory/).
 
 ## Migration
