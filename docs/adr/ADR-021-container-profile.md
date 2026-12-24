@@ -645,7 +645,7 @@ below.
 ## More Information
 
 - **Date:** 2026-07-10
-- **Source of the constraints this ADR resolves:** `SPECIFICATION.md` §4 (fact/event via namespace), §5.2 (`extensions:` field, provider-namespaced), §8.2 (Supersedes/SupersededBy), §12.3 (PROV provenance shape), §13.4 (`mif_version` in `.mif/config.yaml`); `adr/ADR-014-document-reference-not-embed.md`; `schema/mif.schema.json` (`conceptType` required, `$defs.DocumentReference`, `extensions` with `additionalProperties: true`); `schema/context.jsonld`'s per-unit `extensions` term (its `@container: @index` mapping was the pattern this ADR's corpus-level `extensions` deliberately did not reuse — see Decision point 8; the per-unit term's own instance of that bug was independently fixed as issue #224, see the Neutral consequences above).
+- **Source of the constraints this ADR resolves:** `SPECIFICATION.md` §4 (fact/event via namespace), §5.2 (`extensions:` field, provider-namespaced), §8.2 (Supersedes/SupersededBy), §12.3 (PROV provenance shape), §13.4 (`mif_version` in `.mif/config.yaml`); `docs/adr/ADR-014-document-reference-not-embed.md`; `schema/mif.schema.json` (`conceptType` required, `$defs.DocumentReference`, `extensions` with `additionalProperties: true`); `schema/context.jsonld`'s per-unit `extensions` term (its `@container: @index` mapping was the pattern this ADR's corpus-level `extensions` deliberately did not reuse — see Decision point 8; the per-unit term's own instance of that bug was independently fixed as issue #224, see the Neutral consequences above).
 - **Verification performed before drafting:** live `ajv` schema validation and `pyld.jsonld.expand()`/`compact()` against real schema and context files, including empirically confirming the `ajv-cli` `$defs`-fragment limitation and the `@container: @index` content-loss defect this ADR's Decision points 8-9 resolve.
 - **Related ADRs:** ADR-006, ADR-009, ADR-010, ADR-011, ADR-013, ADR-014.
 
@@ -758,7 +758,7 @@ re-audit and move `Status` to `Accepted`.
 | Finding | Files | Reference | Assessment |
 |---------|-------|-----------|------------|
 | Implementation complete, xhigh review findings addressed (JSON-LD content-loss fixes for document-payload `hash` and provenance ProvNode forms, ajv batch fail-closed hardening, gate coverage extensions), all local gates green | `schema/container-context.jsonld`, `scripts/_ajv_common.py`, `scripts/validate_container.py`, `scripts/check_container_context_drift.py`, `scripts/test_container_context_fidelity.py`, `scripts/test_ajv_batch.py` | commit `11d92a3` | compliant |
-| Status moved `Proposed` → `Accepted` by maintainer decision, merged together with the implementation | `adr/ADR-021-container-profile.md`, `adr/README.md`, `docs/CONTAINER-PROFILE.md`, `CHANGELOG.md`, `SPECIFICATION.md`, `src/content/docs/specification/overview.mdx` | frontmatter `status:`, `## Status`, and each file's Container Profile status reference | compliant |
+| Status moved `Proposed` → `Accepted` by maintainer decision, merged together with the implementation | `docs/adr/ADR-021-container-profile.md`, `docs/adr/README.md`, `docs/CONTAINER-PROFILE.md`, `CHANGELOG.md`, `SPECIFICATION.md`, `src/content/docs/specification/overview.mdx` | frontmatter `status:`, `## Status`, and each file's Container Profile status reference | compliant |
 
 **Summary:** The maintainer accepted this ADR on 2026-07-11, directing that
 acceptance ride the implementation merge rather than remain gated on

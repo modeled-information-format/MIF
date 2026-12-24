@@ -2,7 +2,7 @@
 
 # Container Profile
 
-**Accepted and implemented — see [ADR-021](../adr/ADR-021-container-profile.md).**
+**Accepted and implemented — see [ADR-021](adr/ADR-021-container-profile.md).**
 
 The Container Profile is an OPTIONAL, single-file JSON artifact
 (`*.corpus.json`) that serializes a Bundle — or a subset of one — into one
@@ -61,7 +61,7 @@ Every entry is `{ "kind": "memory" | "document", "payload": {...} }`.
   container.
 - **`kind: "document"`** payloads MUST be a `DocumentReference`
   (`schema/mif.schema.json#/$defs/DocumentReference`, see
-  [ADR-014](../adr/ADR-014-document-reference-not-embed.md)) — a pointer
+  [ADR-014](adr/ADR-014-document-reference-not-embed.md)) — a pointer
   (`url` or `id`, plus `hash`/`contentType`/`byteLength`), never an embedded
   vendor document schema.
 

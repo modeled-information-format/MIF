@@ -311,7 +311,7 @@ requires, as one atomic change:
   implementation; see the 2026-07-01 implementation audit entry below) — the
   committed-snapshot generator whose commit step this decision retires, and
   whose enrichment/HTML-generation logic was ported into
-  [`scripts/vendor-ontologies.py`](../scripts/vendor-ontologies.py).
+  [`scripts/vendor-ontologies.py`](../../scripts/vendor-ontologies.py).
 
 ## More Information
 
@@ -331,7 +331,7 @@ other ADR in this repo's audit-citation retrofit. That's exactly why the
 diff-scoped guardrail (`scripts/check_adr_audit_citations.py`, added by
 #243/#244) never flagged this file: its raw-line pattern only matches
 `\bL\d+(?:-L\d+)?\b`. Converted below to the same durable-anchor convention
-ADR-012 established and `adr/README.md`'s "Creating New ADRs" section
+ADR-012 established and `docs/adr/README.md`'s "Creating New ADRs" section
 documents.
 
 ### 2026-06-30
@@ -351,7 +351,7 @@ introduction commit.
 | Served surface is still built from a committed, hand-vendored snapshot | `scripts/snapshot-ontology-version.py` | module docstring, "Run it as a release-prep step BEFORE tagging and commit the result." | confirmed: instructs running the script and committing the result before tagging |
 | `public/ontologies/index.json` is a committed file, not build output | `public/ontologies/index.json` | tracked in the git tree at this revision; no `.gitignore` entry for `public/ontologies/` existed yet | confirmed present as committed source |
 | Deploy has no `repository_dispatch` trigger for `ontologies` releases | `.github/workflows/deploy.yml` | the `"on":` trigger's `push`/`workflow_dispatch` keys | confirmed: only `push`/`workflow_dispatch` triggers exist |
-| ADR-018's named PR-propagation follow-up was never built | `adr/ADR-018-ontology-corpus-dedicated-repository-and-serving.md` | the `## Implementation` section's "Follow-up" bullet | confirmed absent; no propagation workflow exists anywhere under `.github/workflows/` |
+| ADR-018's named PR-propagation follow-up was never built | `docs/adr/ADR-018-ontology-corpus-dedicated-repository-and-serving.md` | the `## Implementation` section's "Follow-up" bullet | confirmed absent; no propagation workflow exists anywhere under `.github/workflows/` |
 
 **Summary:** This ADR captures the design agreed in cross-repo ideation and
 amends ADR-018's unbuilt propagation follow-up. The fetch/verify/untar job,
@@ -503,9 +503,9 @@ the live site, not a static read.
 | `public/ontologies/` stays gitignored and untracked, not committed | `.gitignore` | the "Ontology corpus (ADR-019)" comment block's `public/ontologies/` entry | compliant — confirmed empty `git ls-tree` and no directory present on disk |
 | `deploy.yml` still fetches/verifies/untars via a `repository_dispatch` receiver plus a scheduled backstop, ahead of the Astro build | `.github/workflows/deploy.yml` | the `"on":` trigger's `repository_dispatch: types: [ontology-corpus-released]` and `schedule:` keys; step "Vendor the ontology corpus (ADR-019)" | compliant |
 | `validate.yml`'s "Validate Ontology Files" required check still runs only `test_subtype_of.py`, no corpus-content or namespace validation | `.github/workflows/validate.yml` | job `validate-ontologies`, step "Test subtype_of integrity" | compliant — cross-checked against ADR-012's own 2026-07-11 audit entry (same finding, independently re-verified here, not copied) |
-| ADR-018 ↔ ADR-019 cross-reference is bidirectional | `adr/ADR-018-ontology-corpus-dedicated-repository-and-serving.md`, `adr/ADR-019-deploy-time-attested-ontology-vendoring.md` | ADR-018 frontmatter `related:` list + `## Amendment` section; ADR-019 frontmatter `related:` list + `## Related Decisions` | compliant — the link exists in both directions |
-| ADR-018's own body text (not just its `related:`/Amendment section) accurately describes the current mechanism | `adr/ADR-018-ontology-corpus-dedicated-repository-and-serving.md` | `## Status` line; `### Propagation`; `## Implementation`; `## Links` | **was a discrepancy — fixed in this same PR** (see note) |
-| `adr/README.md` index rows for ADR-018 and ADR-019 reflect current status | `adr/README.md` | the ADR-018 and ADR-019 table rows | compliant |
+| ADR-018 ↔ ADR-019 cross-reference is bidirectional | `docs/adr/ADR-018-ontology-corpus-dedicated-repository-and-serving.md`, `docs/adr/ADR-019-deploy-time-attested-ontology-vendoring.md` | ADR-018 frontmatter `related:` list + `## Amendment` section; ADR-019 frontmatter `related:` list + `## Related Decisions` | compliant — the link exists in both directions |
+| ADR-018's own body text (not just its `related:`/Amendment section) accurately describes the current mechanism | `docs/adr/ADR-018-ontology-corpus-dedicated-repository-and-serving.md` | `## Status` line; `### Propagation`; `## Implementation`; `## Links` | **was a discrepancy — fixed in this same PR** (see note) |
+| `docs/adr/README.md` index rows for ADR-018 and ADR-019 reflect current status | `docs/adr/README.md` | the ADR-018 and ADR-019 table rows | compliant |
 | Companion `ontologies` repo ADR-0004 still exists and matches | `modeled-information-format/ontologies` repo, `docs/decisions/0004-build-time-attested-ontology-vendoring.md` | file present, `## Status` heading | compliant |
 
 **Note on the ADR-018 discrepancy:** measured against this repo's own
@@ -542,7 +542,7 @@ retrofit exists to eliminate from the ADRs themselves.
 **Summary:** The vendoring mechanism, its `deploy.yml` wiring, and
 `validate.yml`'s narrowed `validate-ontologies` job are all unchanged from
 what the 2026-07-01/07-02 entries recorded and remain exactly as this
-ADR's Decision and Implementation sections describe. `adr/README.md`'s
+ADR's Decision and Implementation sections describe. `docs/adr/README.md`'s
 index rows for both ADR-018 and ADR-019 are accurate. The one real
 discrepancy found — ADR-018's own body text lagging its Amendment section
 — is fixed in this same PR, not deferred.

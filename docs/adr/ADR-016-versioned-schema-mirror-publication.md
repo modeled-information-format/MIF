@@ -359,9 +359,9 @@ records of what existed at that release.
 
 ## Links
 
-- [`public/schema/VERSIONING.md`](../public/schema/VERSIONING.md) -- the prose description of the mirror model this ADR formalizes.
-- [`public/schema/index.json`](../public/schema/index.json) -- the machine-readable schema catalog.
-- [`scripts/snapshot-schema-version.py`](../scripts/snapshot-schema-version.py) -- the release-prep tool.
+- [`public/schema/VERSIONING.md`](../../public/schema/VERSIONING.md) -- the prose description of the mirror model this ADR formalizes.
+- [`public/schema/index.json`](../../public/schema/index.json) -- the machine-readable schema catalog.
+- [`scripts/snapshot-schema-version.py`](../../scripts/snapshot-schema-version.py) -- the release-prep tool.
 
 ## More Information
 

@@ -1,0 +1,19 @@
+name: style-gate
+
+# The org style check (STYLE-GUIDE.md in the .github repository), via the
+# org's central reusable workflow (SHA-pinned). It checks the stylesheet copy,
+# hard-coded hex colors, banned words, decision record location, docs folder
+# names and the required root files.
+
+"on":
+  pull_request:
+
+permissions: {}
+
+jobs:
+  style-gate:
+    name: style-gate
+    permissions:
+      contents: read
+      actions: read
+    uses: modeled-information-format/.github/.github/workflows/reusable-style-gate.yml@4e461d4b51b0c81b3f81e803cc97c26ea3431aff
