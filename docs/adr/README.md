@@ -73,6 +73,13 @@ ADRs follow the **Structured MADR** format — an extension of [MADR](https://ad
 2. Use sequential numbering: `ADR-NNN-short-title.md`
 3. Fill in all sections: frontmatter, Status, Context, Decision Drivers, Considered Options (with risk assessments), Decision, Consequences (Positive/Negative/Neutral), Decision Outcome, Related Decisions, Links, More Information, and Audit
 4. In the **Audit** section, cite an anchor you have opened and confirmed; if a finding cannot be confirmed, set the audit `Status: Pending` rather than inventing a citation. Prefer a durable anchor (job id, step `name:`, heading text, field name — something `grep -n` still finds after the file changes) over a raw `file:line` range into a file that churns, such as a CI workflow: raw line numbers silently drift as steps are added/removed, and a citation that no longer points at what it claims defeats the point of auditing (see ADR-012's Audit section for the pattern, and #241 for the existing ADRs still on raw line numbers). Also record the **audited revision** (commit SHA) for each dated Audit entry: an anchor persisting across commits doesn't guarantee what it *does* hasn't changed underneath it — pin the commit so a future reader can `git show <sha>:<file>` and verify the citation against exactly what was true at audit time, not just against whatever currently has a matching anchor
+
+   The records moved from `adr/` to `docs/adr/` in December 2026. An Audit entry
+   dated before the move cites `adr/` paths, because that is where the files
+   were at its audited revision: `git show <sha>:adr/<file>` resolves there and
+   `git show <sha>:docs/adr/<file>` does not. Do not rewrite those paths. An
+   entry audited after the move cites `docs/adr/`.
+
 5. Update this index and link related ADRs bidirectionally via the `related` frontmatter
 
 ## Status Values

@@ -311,7 +311,7 @@ requires, as one atomic change:
   implementation; see the 2026-07-01 implementation audit entry below) — the
   committed-snapshot generator whose commit step this decision retires, and
   whose enrichment/HTML-generation logic was ported into
-  [`scripts/vendor-ontologies.py`](../scripts/vendor-ontologies.py).
+  [`scripts/vendor-ontologies.py`](../../scripts/vendor-ontologies.py).
 
 ## More Information
 
@@ -331,7 +331,7 @@ other ADR in this repo's audit-citation retrofit. That's exactly why the
 diff-scoped guardrail (`scripts/check_adr_audit_citations.py`, added by
 #243/#244) never flagged this file: its raw-line pattern only matches
 `\bL\d+(?:-L\d+)?\b`. Converted below to the same durable-anchor convention
-ADR-012 established and `adr/README.md`'s "Creating New ADRs" section
+ADR-012 established and `docs/adr/README.md`'s "Creating New ADRs" section
 documents.
 
 ### 2026-06-30

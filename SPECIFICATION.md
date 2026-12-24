@@ -62,7 +62,7 @@ question OKF leaves open.
 
 ### Invariants
 
-SPECIFICATION.md, `adr/`, `MIGRATION.md`, and `docs/okf-conformance.md` all
+SPECIFICATION.md, `docs/adr/`, `MIGRATION.md`, and `docs/okf-conformance.md` all
 cite specific "Invariant N" numbers in prose. This is the canonical
 enumerated list they refer back to.
 

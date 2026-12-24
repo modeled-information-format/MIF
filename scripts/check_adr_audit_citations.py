@@ -7,7 +7,7 @@
 line number into a file that keeps changing (a CI workflow, a schema, a
 script) silently drifts as the file is edited -- the citation stops
 pointing at what it claims to, while still reading as authoritative.
-`adr/README.md` documents the durable-anchor convention as the standard
+`docs/adr/README.md` documents the durable-anchor convention as the standard
 going forward (see its "Creating New ADRs" section).
 
 This script is deliberately NOT a repo-wide check of every ADR's existing
@@ -44,14 +44,24 @@ HUNK_HEADER = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@")
 
 
 def run_diff(base: str, head: str) -> str:
-    # Two pathspecs, not one: 'adr/*.md' alone misses nothing today (ADRs are
-    # flat), but 'adr/**/*.md' alone matches ZERO files against that same flat
-    # layout (git's `**` requires at least one directory level) -- confirmed
-    # via `git ls-files`. Passing both covers flat files today and any future
-    # adr/<subdir>/*.md without silently going blind either way.
+    # Two pathspecs per folder, not one: 'docs/adr/*.md' alone misses nothing
+    # today (ADRs are flat), but 'docs/adr/**/*.md' alone matches ZERO files
+    # against that same flat layout (git's `**` requires at least one directory
+    # level) -- confirmed via `git ls-files`. Passing both covers flat files
+    # today and any future docs/adr/<subdir>/*.md without silently going blind
+    # either way.
+    #
+    # The former root `adr/` folder stays in the pathspec, with `-M`: the
+    # records moved from `adr/` to `docs/adr/`, and git pairs a renamed file
+    # only when both its old and its new path are inside the pathspec. Without
+    # the old path a diff that spans the move shows every record as a new file
+    # and reports every citation the records already held.
     try:
         result = subprocess.run(
-            ["git", "diff", "--unified=0", f"{base}...{head}", "--", "adr/*.md", "adr/**/*.md"],
+            [
+                "git", "diff", "-M", "--unified=0", f"{base}...{head}", "--",
+                "docs/adr/*.md", "docs/adr/**/*.md", "adr/*.md", "adr/**/*.md",
+            ],
             cwd=ROOT,
             capture_output=True,
             text=True,
@@ -67,7 +77,7 @@ def run_diff(base: str, head: str) -> str:
 
 def find_violations(diff_text: str) -> list[tuple[str, int, str]]:
     """Returns (file, new_line_number, line_content) for every added line in
-    an adr/*.md file that is a table row containing a raw L\\d+ citation."""
+    a docs/adr/*.md file that is a table row containing a raw L\\d+ citation."""
     violations: list[tuple[str, int, str]] = []
     current_file = None
     next_line = None
@@ -109,19 +119,19 @@ def main() -> int:
     violations = find_violations(diff_text)
 
     if not violations:
-        print(f"No new raw line-number citations added to adr/*.md Audit tables ({args.base}...{args.head}).")
+        print(f"No new raw line-number citations added to docs/adr/*.md Audit tables ({args.base}...{args.head}).")
         return 0
 
     print(
         f"FAIL: {len(violations)} newly-added raw line-number citation(s) in "
-        f"adr/*.md Audit table(s) ({args.base}...{args.head}):\n"
+        f"docs/adr/*.md Audit table(s) ({args.base}...{args.head}):\n"
     )
     for file, line_no, content in violations:
         print(f"  {file}:{line_no}: {content}")
     print(
         "\nCite a durable anchor instead (job id, step `name:`, heading text, "
         "field name -- something `grep -n` still finds after the file "
-        "changes), per adr/README.md's Audit-citation guidance. Raw line "
+        "changes), per docs/adr/README.md's Audit-citation guidance. Raw line "
         "numbers into a file that keeps changing silently drift; see #238 "
         "and #241 for why this is enforced."
     )
