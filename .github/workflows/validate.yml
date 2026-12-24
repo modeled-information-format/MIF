@@ -12,7 +12,7 @@ name: Validate MIF Bundles and Schemas
       - 'test/**'
       - 'docs/**'
       - 'src/content/docs/**'
-      - 'adr/**'
+      - 'docs/adr/**'
       - 'SPECIFICATION.md'
       - 'VERSION.json'
       - 'CITATION.cff'
@@ -247,8 +247,8 @@ jobs:
 
   adr-audit-citation-lint:
     # Diff-scoped guardrail against the #241 bug class: flags a NEWLY ADDED
-    # raw L\d+ line-number citation in an adr/*.md Audit table (#238's
-    # durable-anchor convention, documented in adr/README.md). Deliberately
+    # raw L\d+ line-number citation in a docs/adr/*.md Audit table (#238's
+    # durable-anchor convention, documented in docs/adr/README.md). Deliberately
     # does not check the 11 ADRs #241 catalogued as already using raw line
     # numbers -- retrofitting those is separate, tracked work (#241), not
     # something this check demands overnight.

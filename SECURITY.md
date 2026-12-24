@@ -16,7 +16,7 @@ before public disclosure.
 The specification and schemas are versioned by git tag (for example `v1.0.0`).
 The newest released major line receives fixes. Each release publishes immutable,
 version-pathed schema mirrors (see [public/schema/VERSIONING.md](public/schema/VERSIONING.md)
-and [ADR-016](adr/ADR-016-versioned-schema-mirror-publication.md)).
+and [ADR-016](docs/adr/ADR-016-versioned-schema-mirror-publication.md)).
 
 ## Verifying Release Artifacts
 
@@ -62,4 +62,4 @@ trusted attestation; do not use it.
   OSV (SCA), Trivy (IaC/license), Checkov (IaC policy), Gitleaks and TruffleHog
   (secrets), ShellCheck, and OpenSSF Scorecard (posture). DAST (OWASP ZAP)
   against the published site runs on demand and on a weekly schedule. See
-  [ADR-015](adr/ADR-015-attested-release-orchestration.md).
+  [ADR-015](docs/adr/ADR-015-attested-release-orchestration.md).

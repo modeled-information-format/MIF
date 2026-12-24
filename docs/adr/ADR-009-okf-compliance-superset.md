@@ -158,7 +158,7 @@ specification with its own identity model and governance.
 
 MIF takes **no normative dependency** on OKF's evolving draft. It pins OKF v0.1's
 conformance criteria in `docs/okf-conformance.md`, which is **normative within
-MIF** ([SPECIFICATION.md, Invariant 5](../SPECIFICATION.md#invariants) — "No
+MIF** ([SPECIFICATION.md, Invariant 5](../../SPECIFICATION.md#invariants) — "No
 floating dependency on OKF"). A future MIF revision MAY replace that pinned
 section with newer upstream text, but only as a deliberate, reviewed act.
 
@@ -198,7 +198,7 @@ The superset-with-pinned-v0.1 approach achieves the primary drivers:
 determinism (frozen criteria), interoperability (generic OKF legibility), and
 independence (own governance). Mitigations:
 
-- The "no floating dependency" rule ([Invariant 5](../SPECIFICATION.md#invariants))
+- The "no floating dependency" rule ([Invariant 5](../../SPECIFICATION.md#invariants))
   is documented at the top of `docs/okf-conformance.md` and in
   SPECIFICATION.md's Abstract.
 - The relationship is enforced mechanically by `scripts/okf_validate.py` and the
@@ -214,7 +214,7 @@ independence (own governance). Mitigations:
 
 ## Links
 
-- [`docs/okf-conformance.md`](../docs/okf-conformance.md) — the pinned OKF v0.1 conformance criteria, normative within MIF (the authoritative source; upstream OKF wording is reconstructed/frozen here per that document's provenance note).
+- [`docs/okf-conformance.md`](../okf-conformance.md) — the pinned OKF v0.1 conformance criteria, normative within MIF (the authoritative source; upstream OKF wording is reconstructed/frozen here per that document's provenance note).
 
 ## More Information
 

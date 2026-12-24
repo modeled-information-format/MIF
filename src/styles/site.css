@@ -1,0 +1,20 @@
+/* Site-specific rules for mif-spec.dev. The brand itself is in mif-brand.css,
+   a copy that is never edited here. Every value below is a brand or Starlight
+   custom property, so the home page art follows the theme. */
+
+/* The home page hero art: the parts the shared .mif-hero classes do not cover. */
+.mif-hero .field-start { stop-color: var(--sl-color-black); }
+.mif-hero .field-end { stop-color: var(--sl-color-bg); }
+.mif-hero .panel { fill: var(--sl-color-bg); stroke: var(--sl-color-gray-5); }
+.mif-hero .human-band { fill: color-mix(in srgb, var(--mif-human) 14%, var(--sl-color-black)); }
+.mif-hero .machine-band { fill: var(--sl-color-accent-low); }
+.mif-hero .human-fill { fill: var(--mif-human); }
+.mif-hero .machine-fill { fill: var(--mif-machine); }
+.mif-hero .bar-strong { fill: var(--sl-color-gray-4); }
+.mif-hero .bar { fill: var(--sl-color-gray-5); }
+.mif-hero .link { stroke: var(--sl-color-gray-3); }
+.mif-hero .valid-band {
+  fill: color-mix(in srgb, var(--mif-valid) 14%, var(--sl-color-black));
+  stroke: var(--mif-valid);
+}
+.mif-hero .valid-fill { fill: var(--mif-valid); }

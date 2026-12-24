@@ -424,7 +424,7 @@ Not implemented. If accepted, the change touches:
 - `schema/mif.schema.json`: `deprecated: true` on `decay.strength`
 - `CHANGELOG.md`: an entry under "Changed"
 - The specification pages that are generated from `SPECIFICATION.md`
-- ADR-008: an Amendment section, as `adr/README.md` describes for an amended
+- ADR-008: an Amendment section, as `docs/adr/README.md` describes for an amended
   decision. It amends the text of the decision itself and does not only point
   here: the curve `e^(-t/halfLife)` under "Technical Characteristics" and in
   "Decision Outcome", the `initialStrength` in "Decay Calculation", and the
