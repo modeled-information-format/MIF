@@ -29,6 +29,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **This repository no longer deploys a Pages site of its own.** `mif-spec.dev`
+  is now the organization site, which builds the specification from this
+  repository's `main` branch on every merge. The deploy workflow and the `CNAME`
+  file are removed. Every specification, schema and ontology address is
+  unchanged. The copy of the site at `mif-spec.dev/MIF/` goes away.
+
 - **[Docs]**: the decision records moved from `adr/` to `docs/adr/`, the
   folder the org style guide names. Every record keeps its number and file
   name. Links, the `validate.yml` path filter and
