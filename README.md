@@ -251,6 +251,29 @@ and the [Schema Reference](./docs/SCHEMA-REFERENCE.md) for a per-field reference
 the top-level properties. The authoritative, machine-checkable definition of every
 property is [`schema/mif.schema.json`](./schema/mif.schema.json).
 
+### How the specification site is published
+
+<https://mif-spec.dev> is built from this repository (`astro.config.mjs`,
+`src/content/docs/`, `public/`) and deployed to GitHub Pages by
+[`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml). It rebuilds
+on every push to `main`, when the
+[`ontologies`](https://github.com/modeled-information-format/ontologies)
+repository publishes a corpus release, once a day, and on a manual run.
+
+The same specification is also composed into the organization site,
+<https://modeled-information-format.github.io>, at the same paths. After a
+successful build caused by a push to `main` or by a corpus release,
+`deploy.yml` sends that site's repository a `mif-spec-updated`
+`repository_dispatch` event, asking it to rebuild. The daily run and manual
+runs do not send it: a rebuild of the organization site also publishes
+changes from other repositories that are published by hand.
+
+The page at `/` and the page at
+[`/introduction/`](https://mif-spec.dev/introduction/) show the same text,
+which is kept in `src/content/docs/introduction.mdx` only; `index.mdx` imports
+it. `/introduction/` is the canonical address, the one in the sidebar and the
+search index.
+
 ## Contributing
 
 This specification is open source. Contributions welcome:

@@ -2,6 +2,22 @@
 title: "Introduction"
 description: "MIF — the Modeled Information Format specification: a vendor-neutral data model for portable AI memory."
 template: splash
+# This page and /introduction/ show the same text. /introduction/ is the
+# address that lasts: when the spec is served as part of the one org site, the
+# org landing page takes "/" and this page is no longer published. So this
+# page names /introduction/ as its canonical address and stays out of the
+# search index; the text itself lives in introduction.mdx only.
+pagefind: false
+# The sidebar names /introduction/, not this page, so the "Next" link this page
+# has always shown is stated here.
+next:
+  link: /specification/overview/
+  label: Overview
+head:
+  - tag: link
+    attrs:
+      rel: canonical
+      href: https://mif-spec.dev/introduction/
 hero:
   tagline: One document, read losslessly two ways — human Markdown, machine JSON-LD. No translation, no drift.
   image:
@@ -68,34 +84,6 @@ hero:
       variant: minimal
 ---
 
-This site is the **normative specification** for MIF (Modeled Information
-Format). It defines the data model, the two on-disk formats, the type system,
-and the conformance rules, and it serves the canonical JSON Schemas.
+import Introduction from "./introduction.mdx";
 
-## Read the specification
-
-Start with the [Specification Overview](/specification/overview/), then work
-through the core model, the Markdown and JSON-LD formats, the data types, and
-the reference sections (conformance, conversion, security, appendices) from the
-sidebar.
-
-## Schemas
-
-The canonical JSON Schemas are served under
-[`/schema/`](https://mif-spec.dev/schema/index.json):
-
-- `https://mif-spec.dev/schema/mif.schema.json`
-- `https://mif-spec.dev/schema/citation.schema.json`
-- `https://mif-spec.dev/schema/ontology/ontology.schema.json`
-- `https://mif-spec.dev/schema/definitions/entity-reference.schema.json`
-
-`$id` values are stable and unversioned; immutable per-release mirrors are
-available at `/schema/<version>/…`. See the
-[schema catalog](https://mif-spec.dev/schema/index.json) and
-[versioning notes](https://mif-spec.dev/schema/VERSIONING.md).
-
-## Guides, tutorials, and design records
-
-Task-oriented guides, tutorials, API references, and the Architecture Decision
-Records live in the ecosystem documentation at
-[modeled-information-format.github.io](https://modeled-information-format.github.io/).
+<Introduction />

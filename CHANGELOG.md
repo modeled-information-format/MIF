@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **[Site]**: the Introduction is also served at `/introduction/`, as a page
+  with the sidebar, and the sidebar's "Introduction" entry links there. The
+  home page at `/` is unchanged to a reader: it imports the same text from
+  `src/content/docs/introduction.mdx`. The home page now names
+  `/introduction/` as its canonical address and is left out of the search
+  index and `llms-small.txt`, so the text is listed once; `llms-full.txt`
+  carries it twice.
+- **[CI]**: `deploy.yml` gains a `notify-org-site` job. After a successful
+  build on `main` caused by a push or by an `ontology-corpus-released`
+  dispatch, it sends a `mif-spec-updated` `repository_dispatch` event to
+  `modeled-information-format/modeled-information-format.github.io`, which
+  composes the specification into the organization site. The daily scheduled
+  run and manual runs do not send it. The token comes from the org `pages`
+  app, scoped to that one repository and narrowed to `contents: write`.
+  Publishing of `mif-spec.dev` from this repository is unchanged.
+
 ### Changed
 
 - **[Docs]**: the decision records moved from `adr/` to `docs/adr/`, the
