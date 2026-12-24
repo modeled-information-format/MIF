@@ -162,12 +162,14 @@ All four must be green before proceeding. Do not tag a failing tree.
 MIF releases are coordinated: each tool below pins one MIF release and checks
 its vendored schemas against that release's immutable mirror,
 `https://mif-spec.dev/schema/X.Y.Z/`. That mirror only exists once the
-release-prep PR is merged and `deploy.yml` has published it. Merging also moves
+release-prep PR is merged and the org site's deploy (the "Deploy Pages site"
+workflow of the `modeled-information-format.github.io` repository) has
+published it. Merging also moves
 mif-spec.dev's `latest`/`vN` aliases to X.Y.Z before the tag exists, so do it
 only when the release is going ahead. The order is:
 
 1. Run the dry-run (section 2) on the release-prep branch, then merge the
-   release-prep PR and confirm `deploy.yml` publishes `/schema/X.Y.Z/` (the
+   release-prep PR and confirm the org site's deploy publishes `/schema/X.Y.Z/` (the
    `curl` checks in section 7 apply as soon as it deploys).
 2. In each downstream repo, open (or rebase) a PR that moves its pin to
    `X.Y.Z`, re-vendoring files if the schemas changed, and adapts to any rule
@@ -228,8 +230,8 @@ that `Verify attestations (fail-closed, before publish)` passed.
 ### 3a. v1.0.0 cutover: merge develop/v1.0.0 into main
 
 For the `v1.0.0` release the normative branch is `develop/v1.0.0`. The deployed
-branch is `main` -- `deploy.yml` publishes `mif-spec.dev` on every push to
-`main`. Before publishing the GitHub Release, land the bump on main:
+branch is `main` -- the org site's deploy publishes `mif-spec.dev` on every
+push to `main`. Before publishing the GitHub Release, land the bump on main:
 
 1. Open a PR from `develop/v1.0.0` targeting `main`.
 2. Confirm all required CI checks pass on the PR.
@@ -375,8 +377,8 @@ gh workflow run dast.yml --field target-url=https://mif-spec.dev
 
 ## 7. Post-release checks
 
-Run these mirror checks as soon as `deploy.yml` deploys the merged release-prep
-PR (1f step 1), and again after `release.yml` completes:
+Run these mirror checks as soon as the org site's deploy publishes the merged
+release-prep PR (1f step 1), and again after `release.yml` completes:
 
 ```bash
 # Exact version mirror (immutable)

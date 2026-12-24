@@ -11,18 +11,15 @@ name: Notify the org site
 # and docs (`doc-site`) changes that are merged there and not yet published.
 # That is the owner's decision of 2026-12-24.
 #
-# It runs on a push to main and on nothing else. A scheduled or manual run of
-# this repo's own deploy (deploy.yml), or one started by an ontology release,
-# does not notify the org site. To publish the org site without a merge here,
-# run its "Deploy Pages site" workflow by hand:
+# It runs on a push to main and on nothing else. This repo has no Pages deploy
+# of its own: the org site is the only publisher of the spec. To publish the
+# org site without a merge here, run its "Deploy Pages site" workflow by hand:
 #   gh workflow run "Deploy Pages site" \
 #     --repo modeled-information-format/modeled-information-format.github.io
 # The same is the recovery if a run of this workflow fails.
 #
-# It is separate from deploy.yml on purpose. It does not wait for this repo's
-# build: the org site builds the spec itself and publishes nothing if that
-# build fails. And it has its own concurrency group, so a deploy run replaced
-# while pending in the `pages` group cannot take the notification with it.
+# It does not build the spec: the org site builds it and publishes nothing if
+# that build fails.
 #
 # Token: the org `pages` app (ADR-011), scoped to the one target repo and
 # narrowed to contents:write, the permission GitHub requires for
