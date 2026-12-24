@@ -14,6 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   name. Links, the `validate.yml` path filter and
   `scripts/check_adr_audit_citations.py` follow the move. A link from another
   repository to `adr/ADR-NNN-*.md` must change to `docs/adr/ADR-NNN-*.md`.
+  Audit entries dated before the move still cite `adr/` paths, since that is
+  where the files were at each entry's audited revision; `docs/adr/README.md`
+  says so.
 - **[Site]**: the site loads the org's canonical `mif-brand.css`, recorded in
   `src/styles/mif-brand.css.lock`; the home page art takes its colors from the
   brand variables and follows the light theme; Astro 7.5.3 and Starlight

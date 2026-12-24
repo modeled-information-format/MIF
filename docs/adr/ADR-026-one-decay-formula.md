@@ -466,17 +466,17 @@ Not implemented. If accepted, the change touches:
 | Finding | Files | Reference | Assessment |
 |---------|-------|-----------|------------|
 | The normative formula is `e^(-t/halfLife)` | `SPECIFICATION.md` | §9.2, row `exponential`; §9.3 | confirmed |
-| ADR-008 calls `0.5^(t/halfLife)` canonical | `docs/adr/ADR-008-decay-model-rationale.md` | "Decay Calculation", the note | confirmed |
+| ADR-008 calls `0.5^(t/halfLife)` canonical | `adr/ADR-008-decay-model-rationale.md` | "Decay Calculation", the note | confirmed |
 | Authors are told that strength halves | `docs/GETTING-STARTED.md` | "Decay Values" | confirmed |
 | `strength` is an alias for `currentStrength` | `schema/mif.schema.json` | `$defs.TemporalMetadata.properties.decay.properties.strength.description` | confirmed |
-| ADR-008 writes the calculation with an `initialStrength` factor | `docs/adr/ADR-008-decay-model-rationale.md` | "Decay Calculation", the formula | confirmed |
-| ADR-008 gives `e^(-t/halfLife)` as the curve of its decision | `docs/adr/ADR-008-decay-model-rationale.md` | "Technical Characteristics" of Option 3; "Decision Outcome" | confirmed |
-| ADR-008 says that an access or a reinforcement resets decay | `docs/adr/ADR-008-decay-model-rationale.md` | "Reinforcement" | confirmed |
-| ADR-008 also says that reinforcement can "reset or slow" decay, and "slow or reset" it | `docs/adr/ADR-008-decay-model-rationale.md` | "Secondary Decision Drivers", item 2; "Decision Outcome", the second mitigation | confirmed |
+| ADR-008 writes the calculation with an `initialStrength` factor | `adr/ADR-008-decay-model-rationale.md` | "Decay Calculation", the formula | confirmed |
+| ADR-008 gives `e^(-t/halfLife)` as the curve of its decision | `adr/ADR-008-decay-model-rationale.md` | "Technical Characteristics" of Option 3; "Decision Outcome" | confirmed |
+| ADR-008 says that an access or a reinforcement resets decay | `adr/ADR-008-decay-model-rationale.md` | "Reinforcement" | confirmed |
+| ADR-008 also says that reinforcement can "reset or slow" decay, and "slow or reset" it | `adr/ADR-008-decay-model-rationale.md` | "Secondary Decision Drivers", item 2; "Decision Outcome", the second mitigation | confirmed |
 | The specification says that frequent access "can reinforce slower decay" and that each access "can reset or slow" the decay | `SPECIFICATION.md` | §9.3, the list after "Why These Specific Values?" and the sentence after it | confirmed |
 | The profile says that each recall "MAY reset or slow decay" | `profiles/ai-memory/SPECIFICATION.md` | §3.2, "Access reinforces" | confirmed |
 | Each entry of `reinforcementHistory` requires a `timestamp`; `strengthDelta` is optional; the history is described as events that "strengthened or weakened" the concept; `decay.lastReinforced` is optional | `schema/mif.schema.json` | `$defs.TemporalMetadata.properties.reinforcementHistory`; `$defs.TemporalMetadata.properties.decay.properties.lastReinforced` | confirmed |
-| The lossless round-trip from Markdown to JSON-LD and back is a gating check | `docs/adr/ADR-012-okf-conformance-tested-invariant.md` | "Decision", item 1, `okf-conformance` | confirmed |
+| The lossless round-trip from Markdown to JSON-LD and back is a gating check | `adr/ADR-012-okf-conformance-tested-invariant.md` | "Decision", item 1, `okf-conformance` | confirmed |
 | No field holds an initial strength or the time of the stored strength | `schema/mif.schema.json` | `$defs.TemporalMetadata.properties.decay.properties` | confirmed |
 | The profile repeats the formula, and says that its formulas and the core's are identical | `profiles/ai-memory/SPECIFICATION.md` | §3, the first paragraph; §3.1 | confirmed |
 | The alias is written in the specification's examples | `SPECIFICATION.md` | §5.2; §9.4; Appendix A | confirmed |

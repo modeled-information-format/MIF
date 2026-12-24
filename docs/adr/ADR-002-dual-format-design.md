@@ -399,7 +399,7 @@ touches this ADR's own Findings-table claims:
    "Obsidian-compatible" to "plain CommonMark". ADR-002's `related:`
    frontmatter also doesn't list ADR-017, even though ADR-017's `related:`
    list does list ADR-002 (a one-way link, not the bidirectional link
-   `docs/adr/README.md` point 5 asks for).
+   `adr/README.md` point 5 asks for).
 
 Filed as [#251](https://github.com/modeled-information-format/MIF/issues/251)
 rather than fixed inline here, since correcting ADR-002's own body prose and
@@ -423,8 +423,8 @@ document; update this ADR's Related Decisions bullet for ADR-003 and its
 | Finding | Files | Reference | Assessment |
 |---------|-------|-----------|------------|
 | `SPECIFICATION.md` §2.1's prose reconciled with the ADR-011 canonical/derived framing already used in the Abstract and §6 | `SPECIFICATION.md` | heading `### 2.1 Dual Representation` | compliant |
-| `related:` frontmatter now includes ADR-017, making the ADR-002↔ADR-017 cross-reference bidirectional (ADR-017's own `related:` already listed ADR-002) | `docs/adr/ADR-002-dual-format-design.md` | frontmatter `related:` list | compliant |
-| Related Decisions / Links / More Information all updated to reflect ADR-003's supersession by ADR-017, rather than citing ADR-003 as a live Obsidian-compatibility commitment | `docs/adr/ADR-002-dual-format-design.md` | `## Related Decisions`, `## Links`, `## More Information` sections | compliant |
+| `related:` frontmatter now includes ADR-017, making the ADR-002↔ADR-017 cross-reference bidirectional (ADR-017's own `related:` already listed ADR-002) | `adr/ADR-002-dual-format-design.md` | frontmatter `related:` list | compliant |
+| Related Decisions / Links / More Information all updated to reflect ADR-003's supersession by ADR-017, rather than citing ADR-003 as a live Obsidian-compatibility commitment | `adr/ADR-002-dual-format-design.md` | `## Related Decisions`, `## Links`, `## More Information` sections | compliant |
 
 **Summary:** Both documentation-drift findings from the 2026-07-11 audit
 above are fixed: §2.1 now reads "MIF defines two representations, related as
@@ -446,7 +446,7 @@ ADR-005's stale references also fixed as part of the same issue).
 
 | Finding | Files | Reference | Assessment |
 |---------|-------|-----------|------------|
-| The JSON-LD snapshot's `@id` used `urn:mif:memory:uuid`, a URN form no concept `@id` takes; it now uses the `urn:mif:<uuid>` form SPECIFICATION.md defines for concepts | `docs/adr/ADR-002-dual-format-design.md` | `### JSON-LD Format` snapshot block | compliant |
+| The JSON-LD snapshot's `@id` used `urn:mif:memory:uuid`, a URN form no concept `@id` takes; it now uses the `urn:mif:<uuid>` form SPECIFICATION.md defines for concepts | `adr/ADR-002-dual-format-design.md` | `### JSON-LD Format` snapshot block | compliant |
 
 **Summary:** SPECIFICATION.md now states normatively that a concept URN is
 `urn:mif:<uuid>` and reserves `urn:mif:entity:`, `agent:`, `activity:`,

@@ -310,7 +310,7 @@ is a gap in what the citation points at, not in this ADR.
 
 | Finding | Files | Reference | Assessment |
 |---------|-------|-----------|------------|
-| Canonical enumerated Invariants list now exists; this ADR's Invariant 5 citations link to it | `SPECIFICATION.md`, `docs/adr/ADR-009-okf-compliance-superset.md` | `SPECIFICATION.md`'s `### Invariants` section; the two Invariant 5 citations in this ADR's Decision Outcome and Consequences/Negative sections | compliant |
+| Canonical enumerated Invariants list now exists; this ADR's Invariant 5 citations link to it | `SPECIFICATION.md`, `adr/ADR-009-okf-compliance-superset.md` | `SPECIFICATION.md`'s `### Invariants` section; the two Invariant 5 citations in this ADR's Decision Outcome and Consequences/Negative sections | compliant |
 
 **Summary:** #252 is fixed: `SPECIFICATION.md` now has a `### Invariants`
 section enumerating Invariants 2-6 (no citation anywhere in the repo names

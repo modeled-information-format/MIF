@@ -275,12 +275,12 @@ that ADR-009 builds on. Mitigations:
 | AI-memory profile exists as a normative overlay on `mif-base` | `profiles/ai-memory/SPECIFICATION.md` | L1-L19 | compliant |
 | v1.0.0 changelog records the reposition and the memory-to-profile demotion | `CHANGELOG.md` | L10-L12 | compliant |
 | Migration guide states MIF is repositioned and AI memory is now a profile, not its identity | `MIGRATION.md` | L5-L6 | compliant |
-| ADR index names the project "Modeled Information Format (MIF)" (remediated 2026-06-18; previously stale) | `docs/adr/README.md` | the opening sentence under `# Architecture Decision Records` | compliant |
+| ADR index names the project "Modeled Information Format (MIF)" (remediated 2026-06-18; previously stale) | `adr/README.md` | L7 | compliant |
 
 **Summary:** The repositioning to "Modeled Information Format" and the demotion of
 AI memory to MIF's first domain profile are stated normatively across the
 specification, the AI-memory profile, the changelog, and the migration guide. The
-ADR index (`docs/adr/README.md`, the opening sentence), which previously still named the current project
+ADR index (`adr/README.md` L7), which previously still named the current project
 "Memory Interchange Format (MIF)", was corrected to "Modeled Information Format
 (MIF)" during this same change set. (The historical `CHANGELOG.md` 0.1.0-draft
 entries that name "Memory Interchange Format" are correct in their historical

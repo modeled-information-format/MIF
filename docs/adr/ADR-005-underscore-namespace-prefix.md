@@ -327,7 +327,7 @@ Two related-decision linkage issues were found during this audit and are
 fixed in this same PR, not deferred: this ADR's `related:` frontmatter and
 Related Decisions section were missing a backlink to ADR-018 (which lists
 this ADR as related — "the corpus model the layout serves" — a one-way
-link `docs/adr/README.md` requires be bidirectional), added above. Separately,
+link `adr/README.md` requires be bidirectional), added above. Separately,
 this ADR's Context and Decision sections both cited ADR-003 as a live
 Obsidian-compatibility guarantee, stale since ADR-017 superseded ADR-003 —
 filed as [#251](https://github.com/modeled-information-format/MIF/issues/251)
@@ -347,8 +347,8 @@ ADR-003/ADR-017 prose correction.
 
 | Finding | Files | Reference | Assessment |
 |---------|-------|-----------|------------|
-| Context's Obsidian-compatibility reference no longer cites ADR-003 as a live guarantee | `docs/adr/ADR-005-underscore-namespace-prefix.md` | the bullet "Work cleanly with existing tooling and every common file browser or IDE..." in `## Context` | compliant |
-| Decision's Obsidian-compatibility reference no longer cites ADR-003 as a live guarantee | `docs/adr/ADR-005-underscore-namespace-prefix.md` | the sentence following "This convention is applied uniformly across MIF tooling..." in `## Decision` | compliant |
+| Context's Obsidian-compatibility reference no longer cites ADR-003 as a live guarantee | `adr/ADR-005-underscore-namespace-prefix.md` | the bullet "Work cleanly with existing tooling and every common file browser or IDE..." in `## Context` | compliant |
+| Decision's Obsidian-compatibility reference no longer cites ADR-003 as a live guarantee | `adr/ADR-005-underscore-namespace-prefix.md` | the sentence following "This convention is applied uniformly across MIF tooling..." in `## Decision` | compliant |
 
 **Summary:** Both stale ADR-003 references identified in the prior audit
 entry are fixed: each now states the underlying fact directly (the

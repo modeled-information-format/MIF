@@ -315,7 +315,7 @@ or namespace consistency in this repo the way this ADR's own Decision section
 (item 4) *at the time this audit entry was written* still described. That
 narrowing is already ratified by ADR-018/019; this ADR's Decision text just
 hadn't been updated to reflect it. Filed as #240 rather than amended in this
-same PR, since a formal `## Amendment` (per this repo's `docs/adr/README.md`
+same PR, since a formal `## Amendment` (per this repo's `adr/README.md`
 Status-Values convention) is a real editorial decision about scope and
 wording, not a mechanical fix.
 

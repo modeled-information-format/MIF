@@ -758,7 +758,7 @@ re-audit and move `Status` to `Accepted`.
 | Finding | Files | Reference | Assessment |
 |---------|-------|-----------|------------|
 | Implementation complete, xhigh review findings addressed (JSON-LD content-loss fixes for document-payload `hash` and provenance ProvNode forms, ajv batch fail-closed hardening, gate coverage extensions), all local gates green | `schema/container-context.jsonld`, `scripts/_ajv_common.py`, `scripts/validate_container.py`, `scripts/check_container_context_drift.py`, `scripts/test_container_context_fidelity.py`, `scripts/test_ajv_batch.py` | commit `11d92a3` | compliant |
-| Status moved `Proposed` → `Accepted` by maintainer decision, merged together with the implementation | `docs/adr/ADR-021-container-profile.md`, `docs/adr/README.md`, `docs/CONTAINER-PROFILE.md`, `CHANGELOG.md`, `SPECIFICATION.md`, `src/content/docs/specification/overview.mdx` | frontmatter `status:`, `## Status`, and each file's Container Profile status reference | compliant |
+| Status moved `Proposed` → `Accepted` by maintainer decision, merged together with the implementation | `adr/ADR-021-container-profile.md`, `adr/README.md`, `docs/CONTAINER-PROFILE.md`, `CHANGELOG.md`, `SPECIFICATION.md`, `src/content/docs/specification/overview.mdx` | frontmatter `status:`, `## Status`, and each file's Container Profile status reference | compliant |
 
 **Summary:** The maintainer accepted this ADR on 2026-07-11, directing that
 acceptance ride the implementation merge rather than remain gated on
