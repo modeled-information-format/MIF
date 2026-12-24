@@ -1,7 +1,7 @@
 ---
-id: 44cbf36f-c556-5cac-b994-6401c657619b
+id: c0507c5d-d179-5b9a-988e-af7b171619a9
 type: semantic
-created: '2026-01-15T10:35:00Z'
+created: '2026-11-20T10:35:00Z'
 namespace: _semantic/entities/project
 title: Project Phoenix
 extensions:
@@ -9,7 +9,7 @@ extensions:
     id: project_phoenix
     name: Project Phoenix
     type: project
-    created_at: '2026-01-15 10:35:00'
+    created_at: '2026-11-20 10:35:00'
 ---
 
 Project Phoenix
