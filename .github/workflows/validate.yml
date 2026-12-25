@@ -105,6 +105,9 @@ jobs:
       - name: Converter reports an unknown top-level key regression suite
         run: python -m pytest scripts/test_convert_unknown_keys.py -q
 
+      - name: Provenance revision terms (wasRevisionOf, invalidatedAtTime) regression suite
+        run: python -m pytest scripts/test_provenance_revision.py -q
+
   schema-validation:
     name: Validate JSON-LD Projection Against Schema
     runs-on: ubuntu-latest

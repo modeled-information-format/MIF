@@ -8,7 +8,7 @@
 # MIF — Modeled Information Format
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Spec Version](https://img.shields.io/badge/spec-v1.5.0-blue.svg)](./SPECIFICATION.md)
+[![Spec Version](https://img.shields.io/badge/spec-v1.6.0-blue.svg)](./SPECIFICATION.md)
 [![OKF Compliant](https://img.shields.io/badge/OKF-v0.1%20compliant-5c4a32.svg)](./docs/okf-conformance.md)
 [![Docs](https://img.shields.io/badge/docs-mif--spec.dev-5c4a32.svg)](https://mif-spec.dev)
 [![CI](https://github.com/modeled-information-format/MIF/actions/workflows/validate.yml/badge.svg)](https://github.com/modeled-information-format/MIF/actions/workflows/validate.yml)
@@ -252,7 +252,7 @@ python scripts/migrate_0_1_to_1_0.py <old-bundle> <new-bundle>
 
 ## Specification
 
-See [SPECIFICATION.md](./SPECIFICATION.md) for the complete v1.5.0 specification,
+See [SPECIFICATION.md](./SPECIFICATION.md) for the complete v1.6.0 specification,
 and the [Schema Reference](./docs/SCHEMA-REFERENCE.md) for a per-field reference to
 the top-level properties. The authoritative, machine-checkable definition of every
 property is [`schema/mif.schema.json`](./schema/mif.schema.json).
@@ -315,8 +315,8 @@ If you use MIF in your research or projects, please cite it:
 @software{allen_mif_2026,
   author       = {Allen, Robert},
   title        = {{MIF: Modeled Information Format}},
-  version      = {1.5.0},
-  date         = {2026-12-12},
+  version      = {1.6.0},
+  date         = {2026-12-24},
   url          = {https://mif-spec.dev},
   license      = {MIT}
 }

@@ -50,6 +50,8 @@ provenance:
     '@id': urn:mif:entity:person:jane-doe
   wasDerivedFrom:
     '@id': urn:mif:conversation:conv-2026-01-15-001
+  wasRevisionOf:
+    '@id': urn:mif:3c1d2e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f
 embedding:
   '@type': EmbeddingReference
   model: text-embedding-3-small

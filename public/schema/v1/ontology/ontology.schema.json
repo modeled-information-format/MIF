@@ -31,7 +31,7 @@
         },
         "extends": {
           "type": "array",
-          "description": "List of ontology IDs this ontology extends (inherits traits and relationships)",
+          "description": "List of ontology IDs this ontology extends. It inherits their entity types, traits and relationships, across the whole chain (SPECIFICATION.md 10.8.7)",
           "items": {
             "type": "string",
             "pattern": "^[a-z][a-z0-9-]*$"
