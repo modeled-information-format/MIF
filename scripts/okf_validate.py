@@ -56,6 +56,7 @@ Usage::
 
 from __future__ import annotations
 
+import difflib
 import json
 import os
 import re
@@ -300,24 +301,82 @@ def _linked_bundle_errors(config: dict | None) -> list[str]:
     return errors
 
 
+def _same_folder(a: Path, b: Path) -> bool:
+    """Whether two resolved paths are one folder. Path text first; then the
+    file system's own identifiers, which also recognize another spelling
+    (other letter case where the file system ignores case). A folder that
+    cannot be examined, or a file system that reports no identifiers (some
+    network shares give 0), is no match: the text comparison has then
+    already said all that can be known."""
+    if a == b:
+        return True
+    try:
+        stat_a, stat_b = os.stat(a), os.stat(b)
+    except OSError:
+        return False
+    if stat_a.st_ino == 0 or stat_b.st_ino == 0:
+        return False
+    return (stat_a.st_dev, stat_a.st_ino) == (stat_b.st_dev, stat_b.st_ino)
+
+
 def _is_bundle_or_holds_it(root: Path, bundle: Path) -> bool:
-    """True when `root` is the bundle's own folder or one that holds it.
-    Compared as files, not as path text, so that another spelling of the same
-    folder (a symlink, or other letter case on a file system that ignores
-    case) is recognized."""
-    resolved = bundle.resolve()
-    return any(os.path.samefile(root, folder) for folder in (resolved, *resolved.parents))
+    """True when `root` is the bundle's own folder or one that holds it."""
+    resolved_root, resolved = root.resolve(), bundle.resolve()
+    return any(_same_folder(resolved_root, folder) for folder in (resolved, *resolved.parents))
 
 
-def _concept_ids(bundle: Path) -> dict[str, Path]:
+def _unlistable_folders(root: Path) -> int:
+    """How many folders at or under `root` cannot be listed."""
+    failed: list[OSError] = []
+    for _ in os.walk(root, onerror=failed.append):
+        pass
+    return len(failed)
+
+
+CONFIG_KEYS = ("relationship_types", "namespaces", "linked_bundles")
+
+
+def _config_key_warnings(config: dict | None) -> list[str]:
+    """A top-level key of .mif/config.yaml that is close to one this validator
+    reads, and is not it. The config may hold other keys, so an unknown key
+    is not an error; one that looks like a misspelling of a known key would
+    otherwise be passed over in silence, with its check turned off."""
+
+    def plain(key: str) -> str:
+        return "".join(ch for ch in key.lower() if ch.isalnum())
+
+    warnings = []
+    known = {plain(key): key for key in CONFIG_KEYS}
+    for key in config or {}:
+        if not isinstance(key, str) or key in CONFIG_KEYS:
+            continue
+        close = difflib.get_close_matches(plain(key), list(known), n=1, cutoff=0.85)
+        if close:
+            warnings.append(
+                f".mif/config.yaml: key '{key}' is not read; did you mean "
+                f"'{known[close[0]]}'?"
+            )
+    return warnings
+
+
+def _concept_ids(bundle: Path, unread: list[Path] | None = None) -> dict[str, Path]:
     """Map each concept's frontmatter id, in lower case, to its file. A file
     that does not parse, or has no id, is left out: reporting it is the job of
-    validating that bundle, not of resolving a link into it."""
+    validating that bundle, not of resolving a link into it. A file that
+    cannot be read at all is added to `unread`, when the caller gives one."""
     ids: dict[str, Path] = {}
     for md_path in mif_convert.iter_concepts(bundle):
         try:
-            frontmatter, _ = mif_convert.parse_markdown(md_path.read_text())
-        except (ValueError, OSError, yaml.YAMLError):
+            text = md_path.read_text()
+        except OSError:
+            if unread is not None:
+                unread.append(md_path)
+            continue
+        except ValueError:  # not UTF-8 text
+            continue
+        try:
+            frontmatter, _ = mif_convert.parse_markdown(text)
+        except (ValueError, yaml.YAMLError):
             continue
         if not isinstance(frontmatter, dict):  # a list or a plain string
             continue
@@ -373,9 +432,16 @@ def _linked_bundle_ids(
                 )
                 linked.append((name, {}))
                 continue
-            with os.scandir(root) as entries:  # raises when the folder cannot be listed
-                next(entries, None)
-            ids = _concept_ids(root.resolve())
+            resolved_root = root.resolve()
+            unread: list[Path] = []
+            ids = _concept_ids(resolved_root, unread)
+            not_read = len(unread) + _unlistable_folders(resolved_root)
+            if not_read:
+                warnings.append(
+                    f"linked bundle '{name}': location {location} cannot be read in "
+                    f"full ({not_read} file(s) or folder(s) refused); a link to a "
+                    f"concept in one of them is reported as unresolved"
+                )
         except OSError as exc:
             warnings.append(
                 f"linked bundle '{name}': location {location} cannot be read "
@@ -537,6 +603,7 @@ def validate_bundle(
 
     # (9) linked bundles (SPECIFICATION.md 5.3.1).
     errors.extend(_linked_bundle_errors(rel_types_config))
+    warnings.extend(_config_key_warnings(rel_types_config))
     own_ids: dict[str, Path] = {}
     linked: list[tuple[str, dict[str, Path]]] = []
     if resolve_links:

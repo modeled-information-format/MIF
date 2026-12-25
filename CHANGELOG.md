@@ -101,16 +101,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `--resolve-links` stopped with a traceback when a declared `location`
     could not be examined: a parent folder without permission, or a name too
     long for the file system. It now reports that bundle by name and goes on.
-    A folder that exists and cannot be listed is reported too; it was passed
-    over in silence.
+    A linked bundle with a file or folder that cannot be read is reported
+    too; it was passed over in silence.
   - A `.mif/config.yaml` that declares only `linked_bundles` turned on the
     check of namespaced relationship types, so a bundle that passed with no
     file failed once it declared a linked bundle. The check now needs the
     file to declare `relationship_types`, as `docs/okf-conformance.md` said.
+    A top-level key that looks like a misspelling of one the validator reads
+    (`relationship-types`, `linkedBundles`) is reported as a warning, so the
+    check is not turned off by a typing mistake unseen.
   - The guard that keeps a location from being the bundle or a folder that
-    holds it compared path text. It now compares the folders themselves, so
-    another spelling of one (other letter case on a file system that ignores
-    case) is refused as well.
+    holds it compared path text only. It now also compares the file
+    system's identifiers for the folders, so another spelling of one (other
+    letter case on a file system that ignores case) is refused as well.
 
 - **`mif_convert` no longer drops an unknown top-level key silently** (#391).
   `to-jsonld`, `to-markdown` and `emit-jsonld` print a warning on standard
