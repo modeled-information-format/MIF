@@ -26,6 +26,7 @@ related:
   - ADR-009-okf-compliance-superset.md
   - ADR-011-markdown-canonical-derived-jsonld.md
   - ADR-002-dual-format-design.md
+  - ADR-028-links-between-bundles.md
 ---
 
 # ADR-012: OKF Conformance Enforced as a Tested CI Invariant
@@ -172,6 +173,7 @@ v1.0.0 development branch are not silently un-gated.
 - [ADR-009: OKF Compliance as a Superset](ADR-009-okf-compliance-superset.md) — the conformance contract this workflow enforces.
 - [ADR-011: Markdown-Canonical with Derived JSON-LD](ADR-011-markdown-canonical-derived-jsonld.md) — the lossless round-trip job verifies its core invariant.
 - [ADR-002: Dual Format Design](ADR-002-dual-format-design.md) — format parity is what the round-trip and schema jobs protect.
+- [ADR-028: Links Between Bundles](ADR-028-links-between-bundles.md): adds an opt-in check to the same validator.
 
 ## Links
 

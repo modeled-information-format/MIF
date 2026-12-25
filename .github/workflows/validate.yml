@@ -75,6 +75,9 @@ jobs:
       - name: Custom relationship_types registry (.mif/config.yaml)
         run: python scripts/test_relationship_types_config.py
 
+      - name: Links to another bundle (linked_bundles, urn:mif targets)
+        run: python scripts/test_linked_bundles.py
+
       - name: Temporal consistency + properties construct regression suite
         run: python -m pytest scripts/test_temporal_and_properties.py -q
 

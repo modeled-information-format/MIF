@@ -66,6 +66,7 @@ ADRs follow the **Structured MADR** format — an extension of [MADR](https://ad
 | [ADR-025](ADR-025-conformance-level-of-every-field.md) | A Conformance Level for Every Concept Field | Proposed | States the conformance level of `title`, `modified`, `tags`, `aliases`, `ontology`, `entity`, `properties`, core `provenance`, a relationship's `strength` and `metadata`, and `documents`, which had none in the specification, as a SHOULD in the 1.x line, and lists the level of every concept field. Places the frontmatter edge of a relationship at Level 1 |
 | [ADR-026](ADR-026-one-decay-formula.md) | One Formula for Exponential Decay | Proposed | Exponential decay is `0.5^(t/halfLife)`, a true half-life as ADR-008 notes, counted from a strength of 1 at the last reinforcement; the `strength` alias of `decay.currentStrength` is deprecated |
 | [ADR-027](ADR-027-relationship-validity-window.md) | Validity of a Relationship, in its `metadata` | Proposed | A relationship may say when it holds: `validFrom` and `validUntil` in its `metadata`, with the values that a concept's keys take; the window is about the relationship alone |
+| [ADR-028](ADR-028-links-between-bundles.md) | Links Between Bundles: Declared Bundles and One Resolution Rule | Accepted | A bundle names the bundles it links to in `.mif/config.yaml` (`linked_bundles`); a `urn:mif:<uuid>` target resolves by concept `id` against the bundle itself, then those bundles in the order declared; a target that does not resolve is kept and reported, and never makes a concept invalid |
 
 ## Creating New ADRs
 

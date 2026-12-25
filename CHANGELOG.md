@@ -9,6 +9,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Links to another bundle resolve** (ADR-028). A bundle MAY declare the
+  bundles it links to, as `linked_bundles` in `.mif/config.yaml`, each with a
+  `name` and a `location`. A `urn:mif:<uuid>` relationship target resolves by
+  concept `id` against the bundle itself, then against each declared bundle in
+  the order declared, and no further. A target that does not resolve is kept,
+  and never makes a concept invalid. The specification allowed such a target
+  before and gave no rule for finding it (new §5.3.1, §18.4; §3.3 defines the
+  root of a bundle). Resolving is optional for a tool.
+- **`okf_validate.py --resolve-links`** resolves those targets and reports, as
+  warnings, a target that resolves nowhere or is not a concept identifier, a
+  linked bundle it cannot read, and a UUID that more than one linked bundle
+  holds. It reads only declared locations that are folders on the machine,
+  and never one that is the bundle itself or a folder that holds it. Without the flag the validator
+  behaves as before, except for the check named under "Changed".
+- `schema/relationship-types-config.schema.json` describes `linked_bundles`.
+
 - **[Site]**: the Introduction is also served at `/introduction/`, as a page
   with the sidebar, and the sidebar's "Introduction" entry links there. The
   home page at `/` is unchanged to a reader: it imports the same text from
@@ -28,6 +44,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   repository is unchanged.
 
 ### Changed
+
+- **`.mif/config.yaml` is now checked for `linked_bundles`.** The file was open
+  to any other key, so a bundle that already has a `linked_bundles` key in
+  another form (an entry without `name` or `location`, a name that is not
+  kebab-case, a name used twice) now fails `okf_validate.py`. No bundle in
+  this repository has the key.
 
 - **This repository no longer deploys a Pages site of its own.** `mif-spec.dev`
   is now the organization site, which builds the specification from this

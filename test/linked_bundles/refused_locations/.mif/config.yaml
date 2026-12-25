@@ -1,0 +1,11 @@
+linked_bundles:
+  - name: parent
+    location: ..
+  - name: itself
+    location: .
+  - name: disk
+    location: /
+  - name: tilde
+    location: ~nobody-by-this-name/universe
+  - name: universe
+    location: ../universe

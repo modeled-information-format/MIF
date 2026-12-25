@@ -252,6 +252,10 @@ independent of the frontmatter `namespace`: `semantic/rate-limit-policy.md` may
 declare `namespace: _semantic/policies`. A bundle has no `memories/` root and
 contains no `.jsonld` concept files.
 
+The **root** of a bundle is the folder that holds its `.mif/` folder. A
+bundle without a `.mif/` folder has the folder that holds its concept folders
+as its root. Bundle-relative paths start there.
+
 Keys in `.mif/` configuration files (`config.yaml`, namespace and entity
 definition files) use snake_case, e.g. `relationship_types`, `default_ttl`,
 `conformance_level`. Concept frontmatter fields use camelCase, e.g.
@@ -597,6 +601,58 @@ link that OKF consumers and Markdown tools can follow
 ([Invariant 3](#invariants)). `urn:mif:` targets SHOULD be reserved for
 concepts outside the bundle. The frontmatter entry and its body line carry the
 same target, so this choice is made once, in frontmatter.
+
+#### 5.3.1 Links to Another Bundle
+
+A bundle MAY declare the bundles it links to, in `.mif/config.yaml`:
+
+```yaml
+# .mif/config.yaml
+linked_bundles:
+  - name: universe
+    location: ../universe
+  - name: house-style
+    location: https://example.org/bundles/house-style/
+```
+
+| Key | Required | Description |
+| --- | --- | --- |
+| `name` | Yes | Kebab-case token, unique in the list. A tool names the bundle by it in a report |
+| `location` | Yes | The root of the linked bundle (§3.3): a path, or an absolute URI. A relative path is relative to the root of the bundle that declares it |
+
+A `urn:mif:<uuid>` relationship target names the concept whose frontmatter
+`id` is that UUID. The two are compared without regard to letter case. A tool
+that resolves such a target:
+
+1. looks for the concept in the bundle that holds the relationship;
+2. then looks in each bundle of `linked_bundles`, in the order declared, and
+   takes the first that holds the concept;
+3. looks nowhere else. The `linked_bundles` of a linked bundle are not
+   followed.
+
+A target that does not resolve is kept as written, and the concept that holds
+it stays valid. A tool MUST NOT refuse a concept, or drop a relationship,
+because a `urn:mif:` target did not resolve. A validator SHOULD report the
+target, as it reports a broken path link.
+
+A tool that cannot read a `location` (the folder is not there, or the tool
+does not read that URI scheme) treats that bundle as holding nothing, and
+SHOULD report the bundle by `name`. A `location` that is the root of the
+declaring bundle, or a folder that holds it, is not another bundle: a tool
+SHOULD NOT read it, and SHOULD report it in the same way. When more than one linked bundle holds the
+UUID, the first in the order declared is the answer, and a validator SHOULD
+report the others.
+
+Resolving is OPTIONAL. A tool that does not resolve links to another bundle
+leaves each `urn:mif:` target as it is. A tool that says it resolves them MUST
+follow the steps above.
+
+The frontmatter entry and its body line keep the `urn:mif:<uuid>` target
+whether or not it resolves. A tool MAY show a resolved target as a link to the
+concept's file.
+
+The reserved sub-namespaces of `urn:mif:` (§6.1) never name a concept, and
+this rule does not apply to them.
 
 ### 5.4 Citations (Level 3)
 
@@ -1340,7 +1396,7 @@ Relationships are mirrored in the body as standard markdown links under a `## Re
 
 Each line is `- <type> [Text](<target>)`. The type is a kebab-case token derived from the configured type name (§8.1.1); the target is a bundle-relative path to the target concept or a `urn:mif:` identifier. The frontmatter `relationships[]` array is authoritative; the body links are its OKF-legible mirror.
 
-Same-bundle targets SHOULD be bundle-relative paths, with `urn:mif:` targets reserved for out-of-bundle concepts (§5.3).
+Same-bundle targets SHOULD be bundle-relative paths, with `urn:mif:` targets reserved for out-of-bundle concepts (§5.3). §5.3.1 says how a tool finds such a concept.
 
 The matching frontmatter (one entry per body link):
 
@@ -1383,7 +1439,7 @@ is a `urn:mif:<uuid>`:
 | Property | Type | Required | Description |
 | --- | --- | --- | --- |
 | `type` | String | Yes | Type identifier (kebab-case; optional `ns:` prefix) |
-| `target` | String | Yes | Bundle-relative path to the target concept, or a `urn:mif:` identifier |
+| `target` | String | Yes | Bundle-relative path to the target concept, or a `urn:mif:` identifier (resolved as §5.3.1 says) |
 | `strength` | Decimal | No | Relationship strength (0.0-1.0) |
 | `metadata` | Object | No | Additional relationship metadata |
 
@@ -2249,6 +2305,14 @@ see [`profiles/ai-memory/SPECIFICATION.md`](profiles/ai-memory/SPECIFICATION.md)
 - `provenance.trustLevel` indicates data reliability
 - Implementations SHOULD NOT elevate trust levels on import
 - External sources SHOULD be marked as `external_import`
+
+### 18.4 Linked Bundles
+
+- A `location` in `linked_bundles` (§5.3.1) is written by the bundle's author. A tool that resolves links reads it
+- A tool MUST NOT read a location that the bundle does not declare in order to resolve a target
+- A tool SHOULD NOT read a network location unless its user has allowed that
+- A tool SHOULD NOT read a location that is the declaring bundle's root or a folder that holds it, such as `..` or `/`
+- A concept found in a linked bundle is content from another source. A tool SHOULD NOT give it more trust than the bundle it came from has
 
 ---
 

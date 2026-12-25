@@ -1,0 +1,5 @@
+linked_bundles:
+  - name: universe
+    location: ../universe
+  - name: universe
+    location: ../second
