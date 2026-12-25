@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The specification says what an ontology inherits through `extends`**
+  (ADR-029, new §10.8.7): the entity types, traits and relationships of every
+  ontology in its chain. The chain is read parents first, and a later
+  definition of a name replaces an earlier one whole. The ontology schema
+  described `extends` as inheriting traits and relationships only, while
+  `validate-ontologies.py` and `mif-rs` already inherited entity types; the
+  schema's description follows with the 1.6.0 schema release. No tool changes
+  behavior and no valid ontology becomes invalid.
+
 - **Links to another bundle resolve** (ADR-028). A bundle MAY declare the
   bundles it links to, as `linked_bundles` in `.mif/config.yaml`, each with a
   `name` and a `location`. A `urn:mif:<uuid>` relationship target resolves by

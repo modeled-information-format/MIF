@@ -1,0 +1,12 @@
+# Invented fixture for scripts/test_extends_entity_types.py.
+ontology:
+  id: ext-cycle-b
+  version: "0.1.0"
+  extends: [ext-cycle-a]
+entity_types:
+  - name: beta
+    base: semantic
+    schema:
+      required: [name]
+      properties:
+        name: { type: string }

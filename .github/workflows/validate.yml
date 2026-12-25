@@ -251,6 +251,9 @@ jobs:
       - name: Test subtype_of integrity
         run: python scripts/test_subtype_of.py
 
+      - name: Test what an ontology inherits through extends
+        run: python scripts/test_extends_entity_types.py
+
   adr-audit-citation-lint:
     # Diff-scoped guardrail against the #241 bug class: flags a NEWLY ADDED
     # raw L\d+ line-number citation in a docs/adr/*.md Audit table (#238's

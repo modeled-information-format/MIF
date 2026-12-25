@@ -67,6 +67,7 @@ ADRs follow the **Structured MADR** format — an extension of [MADR](https://ad
 | [ADR-026](ADR-026-one-decay-formula.md) | One Formula for Exponential Decay | Proposed | Exponential decay is `0.5^(t/halfLife)`, a true half-life as ADR-008 notes, counted from a strength of 1 at the last reinforcement; the `strength` alias of `decay.currentStrength` is deprecated |
 | [ADR-027](ADR-027-relationship-validity-window.md) | Validity of a Relationship, in its `metadata` | Proposed | A relationship may say when it holds: `validFrom` and `validUntil` in its `metadata`, with the values that a concept's keys take; the window is about the relationship alone |
 | [ADR-028](ADR-028-links-between-bundles.md) | Links Between Bundles: Declared Bundles and One Resolution Rule | Accepted | A bundle names the bundles it links to in `.mif/config.yaml` (`linked_bundles`); a `urn:mif:<uuid>` target resolves by concept `id` against the bundle itself, then those bundles in the order declared; a target that does not resolve is kept and reported, and never makes a concept invalid |
+| [ADR-029](ADR-029-ontology-extends-inherits-entity-types.md) | An Ontology Inherits Entity Types Through `extends` | Accepted | An ontology inherits the entity types, traits and relationships of every ontology in its `extends` chain; the chain is read parents first, and a later definition of a name replaces an earlier one whole |
 
 ## Creating New ADRs
 

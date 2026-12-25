@@ -24,6 +24,7 @@ related:
   - ADR-001-cognitive-triad-taxonomy.md
   - ADR-018-ontology-corpus-dedicated-repository-and-serving.md
   - ADR-019-deploy-time-attested-ontology-vendoring.md
+  - ADR-029-ontology-extends-inherits-entity-types.md
 ---
 
 # ADR-004: Three-Tier Trait Inheritance
@@ -270,6 +271,7 @@ driver of reasoning simplicity intact. Mitigations:
 - [ADR-001: Cognitive Triad Taxonomy](ADR-001-cognitive-triad-taxonomy.md) — the base knowledge types that traits extend and enrich.
 - [ADR-018: Ontology Corpus: Dedicated Repository, Flat Layout, and Versioned Serving](ADR-018-ontology-corpus-dedicated-repository-and-serving.md) — relocated `mif-base`/`shared-traits` and every domain ontology this ADR's traits live in to the dedicated `ontologies` repo as sole source of record.
 - [ADR-019: Deploy-Time, Attestation-Verified Ontology Vendoring](ADR-019-deploy-time-attested-ontology-vendoring.md) — the mechanism by which this repo consumes the relocated ontology content at deploy time.
+- [ADR-029: An Ontology Inherits Entity Types Through `extends`](ADR-029-ontology-extends-inherits-entity-types.md): what an ontology inherits, and the order in which its chain is read.
 
 ## Links
 
