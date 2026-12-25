@@ -96,6 +96,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`okf_validate.py`: three faults in the links between bundles added by
+  ADR-028**, found in review after the change merged:
+  - `--resolve-links` stopped with a traceback when a declared `location`
+    could not be examined: a parent folder without permission, or a name too
+    long for the file system. It now reports that bundle by name and goes on.
+    A folder that exists and cannot be listed is reported too; it was passed
+    over in silence.
+  - A `.mif/config.yaml` that declares only `linked_bundles` turned on the
+    check of namespaced relationship types, so a bundle that passed with no
+    file failed once it declared a linked bundle. The check now needs the
+    file to declare `relationship_types`, as `docs/okf-conformance.md` said.
+  - The guard that keeps a location from being the bundle or a folder that
+    holds it compared path text. It now compares the folders themselves, so
+    another spelling of one (other letter case on a file system that ignores
+    case) is refused as well.
+
 - **`mif_convert` no longer drops an unknown top-level key silently** (#391).
   `to-jsonld`, `to-markdown` and `emit-jsonld` print a warning on standard
   error that names each top-level key that is not a MIF field and tells the

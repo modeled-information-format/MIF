@@ -20,8 +20,10 @@ concept the validator enforces:
    promotes it to a hard error so a known-clean corpus can enforce it in CI.
 7. every namespaced (custom) relationship type used in the bundle is declared
    in ``.mif/config.yaml``'s ``relationship_types`` (SPECIFICATION.md 8.1/8.3),
-   once a bundle has that file -- opt-in: bundles without ``.mif/config.yaml``
-   keep the fully-lenient behavior of (5)/(6) unchanged. Bare/core types (no
+   once that file declares ``relationship_types`` -- opt-in: a bundle without
+   ``.mif/config.yaml``, or whose file has no ``relationship_types`` key (it
+   may be there for ``linked_bundles`` alone), keeps the fully-lenient
+   behavior of (5)/(6) unchanged. Bare/core types (no
    ``namespace:`` prefix) are never gated by this check.
 8. a declared custom type's relationship metadata values conform to that
    type's declared ``properties[]`` (type/enum/range), when present -- e.g. a
@@ -41,7 +43,8 @@ concept the validator enforces:
    a ``urn:mif:`` target that is neither ``urn:mif:<uuid>`` nor in a reserved
    sub-namespace. Only the declared locations are read, and only when they
    are folders on this machine; a URI location is reported as not read, and
-   so is a location that is the bundle itself or a folder that holds it.
+   so is a location that is the bundle itself or a folder that holds it, or
+   one that cannot be examined or listed.
 
 Exit code 0 means every concept in every bundle conforms.
 
@@ -54,6 +57,7 @@ Usage::
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
 from datetime import datetime, timezone
@@ -296,6 +300,15 @@ def _linked_bundle_errors(config: dict | None) -> list[str]:
     return errors
 
 
+def _is_bundle_or_holds_it(root: Path, bundle: Path) -> bool:
+    """True when `root` is the bundle's own folder or one that holds it.
+    Compared as files, not as path text, so that another spelling of the same
+    folder (a symlink, or other letter case on a file system that ignores
+    case) is recognized."""
+    resolved = bundle.resolve()
+    return any(os.path.samefile(root, folder) for folder in (resolved, *resolved.parents))
+
+
 def _concept_ids(bundle: Path) -> dict[str, Path]:
     """Map each concept's frontmatter id, in lower case, to its file. A file
     that does not parse, or has no id, is left out: reporting it is the job of
@@ -342,21 +355,35 @@ def _linked_bundle_ids(
         # A location that is this bundle, or a folder that holds it ("..",
         # "/"), is not another bundle. Reading it would walk this bundle's
         # surroundings, up to the whole disk.
-        if root.is_dir() and bundle.resolve().is_relative_to(root.resolve()):
+        # Examining or listing a location can fail (no permission on a parent
+        # folder, a name too long for the file system). That is a bundle that
+        # cannot be read, reported by name, and never a crash.
+        try:
+            if not root.is_dir():
+                warnings.append(
+                    f"linked bundle '{name}': location {location} is not a folder; "
+                    f"its concepts are not resolved"
+                )
+                linked.append((name, {}))
+                continue
+            if _is_bundle_or_holds_it(root, bundle):
+                warnings.append(
+                    f"linked bundle '{name}': location {location} is this bundle or a "
+                    f"folder that holds it; it is not read"
+                )
+                linked.append((name, {}))
+                continue
+            with os.scandir(root) as entries:  # raises when the folder cannot be listed
+                next(entries, None)
+            ids = _concept_ids(root.resolve())
+        except OSError as exc:
             warnings.append(
-                f"linked bundle '{name}': location {location} is this bundle or a "
-                f"folder that holds it; it is not read"
+                f"linked bundle '{name}': location {location} cannot be read "
+                f"({exc.strerror or exc}); its concepts are not resolved"
             )
             linked.append((name, {}))
             continue
-        if not root.is_dir():
-            warnings.append(
-                f"linked bundle '{name}': location {location} is not a folder; "
-                f"its concepts are not resolved"
-            )
-            linked.append((name, {}))
-            continue
-        linked.append((name, _concept_ids(root.resolve())))
+        linked.append((name, ids))
     return linked, warnings
 
 
@@ -498,6 +525,10 @@ def validate_bundle(
     # this only activates once a bundle opts in by creating the file.
     rel_types_config, config_errors = _load_relationship_types_config(bundle)
     errors.extend(config_errors)
+    # The opt-in is declaring relationship_types, not having the file: a
+    # bundle may have .mif/config.yaml for another reason, such as
+    # linked_bundles, and its namespaced types then stay unchecked as before.
+    checks_custom_types = rel_types_config is not None and "relationship_types" in rel_types_config
     if rel_types_config:
         custom_type_registry, registry_errors = _custom_relationship_type_registry(rel_types_config)
         errors.extend(registry_errors)
@@ -547,7 +578,7 @@ def validate_bundle(
         # are unaffected -- always allowed, matching today's behavior.
         # (8) once a type IS declared, its relationship's metadata values are
         # checked against that type's declared properties[] (type/enum/range).
-        if rel_types_config is not None:
+        if checks_custom_types:
             for rel in frontmatter.get("relationships", []) or []:
                 if not isinstance(rel, dict):
                     continue

@@ -22,7 +22,13 @@ is a folder that is not there, and ``remote`` is a URI. Covers:
   after it still resolve;
 - nothing is resolved or reported without --resolve-links;
 - a bundle with no .mif/config.yaml reports its out-of-bundle target;
-- a name declared twice, and a malformed entry, are config errors.
+- a name declared twice, and a malformed entry, are config errors;
+- a config file that declares only linked_bundles does not turn on the check
+  of namespaced relationship types;
+- a location that cannot be examined or listed, or whose name is too long,
+  is reported by name and is not a crash;
+- another spelling of a folder that holds the bundle (a symlink, or other
+  letter case where the file system ignores case) is still not read.
 """
 import sys
 from pathlib import Path
@@ -138,6 +144,90 @@ def check_refused_locations() -> list[str]:
     return problems
 
 
+def check_links_only_config_leaves_custom_types_unchecked() -> list[str]:
+    errors, warnings, count = okf_validate.validate_bundle(
+        FIXTURES / "links_only", resolve_links=True
+    )
+    problems = []
+    if count != 1:
+        problems.append(f"expected 1 concept, got {count}")
+    if errors or warnings:
+        problems.append(f"expected no errors or warnings, got: {errors} {warnings}")
+    return problems
+
+
+def _temp_bundle(tmp: str, config: str) -> Path:
+    import shutil
+
+    bundle = Path(tmp).resolve() / "kb" / "story"
+    shutil.copytree(FIXTURES / "no_config", bundle)
+    (bundle / ".mif").mkdir()
+    (bundle / ".mif" / "config.yaml").write_text(config)
+    return bundle
+
+
+def check_unreadable_locations_are_reported() -> list[str]:
+    import os
+    import tempfile
+
+    problems = []
+    with tempfile.TemporaryDirectory() as tmp:
+        locked = Path(tmp).resolve() / "locked"
+        (locked / "universe").mkdir(parents=True)
+        unlisted = Path(tmp).resolve() / "unlisted"
+        unlisted.mkdir()
+        long_name = "x" * 300
+        bundle = _temp_bundle(
+            tmp,
+            "linked_bundles:\n"
+            f"  - name: behind-a-locked-folder\n    location: {locked / 'universe'}\n"
+            f"  - name: not-listable\n    location: {unlisted}\n"
+            f"  - name: name-too-long\n    location: ../{long_name}\n",
+        )
+        locked.chmod(0o000)
+        unlisted.chmod(0o000)
+        try:
+            errors, warnings, _count = okf_validate.validate_bundle(bundle, resolve_links=True)
+        finally:
+            locked.chmod(0o700)
+            unlisted.chmod(0o700)
+    if errors:
+        problems.append(f"expected no errors, got: {errors}")
+    # A superuser reads through the permissions, so those two are then empty
+    # folders with nothing to report; the over-long name is reported either way.
+    expected = ["name-too-long"] if os.geteuid() == 0 else [
+        "behind-a-locked-folder", "not-listable", "name-too-long"
+    ]
+    for name in expected:
+        if not any(w.startswith(f"linked bundle '{name}'") for w in warnings):
+            problems.append(f"expected a warning naming {name!r}, got: {warnings}")
+    return problems
+
+
+def check_other_spellings_of_a_holding_folder_are_not_read() -> list[str]:
+    import tempfile
+
+    problems = []
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp).resolve()
+        (root / "kb").mkdir()
+        link = root / "link-to-kb"
+        link.symlink_to(root / "kb", target_is_directory=True)
+        config = f"linked_bundles:\n  - name: by-symlink\n    location: {link}\n"
+        expected = ["by-symlink"]
+        upper = Path(str(root / "kb").upper())
+        if upper.exists():  # a file system that ignores letter case
+            config += f"  - name: by-other-case\n    location: {upper}\n"
+            expected.append("by-other-case")
+        bundle = _temp_bundle(tmp, config)
+        _errors, warnings, _count = okf_validate.validate_bundle(bundle, resolve_links=True)
+    for name in expected:
+        wanted = f"linked bundle '{name}'"
+        if not any(w.startswith(wanted) and "it is not read" in w for w in warnings):
+            problems.append(f"expected {name!r} to be refused as a holding folder, got: {warnings}")
+    return problems
+
+
 def check_absolute_location(tmp_name: str = "absolute") -> list[str]:
     """An absolute location is read as it is, not joined to the bundle."""
     import shutil
@@ -182,6 +272,12 @@ CHECKS = [
     ("a name declared twice is a config error", check_duplicate_name_is_an_error),
     ("malformed entries are config errors", check_malformed_entries_are_config_errors),
     ("locations that are not another bundle are not read", check_refused_locations),
+    ("a config with only linked_bundles leaves custom types unchecked",
+     check_links_only_config_leaves_custom_types_unchecked),
+    ("locations that cannot be examined are reported, not a crash",
+     check_unreadable_locations_are_reported),
+    ("another spelling of a holding folder is still not read",
+     check_other_spellings_of_a_holding_folder_are_not_read),
     ("an absolute location is read as it is", check_absolute_location),
     ("the command-line flag", check_command_line_flag),
 ]
