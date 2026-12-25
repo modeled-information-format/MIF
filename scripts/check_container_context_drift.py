@@ -49,7 +49,15 @@ ALLOWED_DIVERGENT = {"provenance"}
 
 # PROV relation terms (and the `id` alias) that the container context nests
 # under `provenance` but the core context defines top-level.
-PROV_SCOPED_TERMS = ("id", "wasDerivedFrom", "wasGeneratedBy", "wasAttributedTo", "wasAssociatedWith")
+PROV_SCOPED_TERMS = (
+    "id",
+    "wasDerivedFrom",
+    "wasGeneratedBy",
+    "wasAttributedTo",
+    "wasAssociatedWith",
+    "wasRevisionOf",
+    "invalidatedAtTime",
+)
 
 
 def _load_context(path: Path) -> dict | str:

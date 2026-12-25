@@ -12,7 +12,7 @@ tags:
   - backward-compatibility
 status: accepted
 created: 2026-06-26
-updated: 2026-07-11
+updated: 2026-12-24
 author: MIF Maintainers
 project: MIF
 technologies:
@@ -34,7 +34,7 @@ related:
 
 ## Status
 
-Accepted
+Accepted (amended 2026-12: two more optional PROV fields; see Amendment section)
 
 ## Context
 
@@ -224,6 +224,42 @@ schema-validation CI gates.
 - **Date:** 2026-06-26
 - **Source:** `schema/mif.schema.json` (`$defs.Provenance`, `$defs.ProvNode`); `schema/context.jsonld`; `SPECIFICATION.md §12`; `profiles/ai-memory/examples/level-3-full.md`.
 - **Related ADRs:** ADR-009, ADR-011, ADR-002
+
+## Amendment
+
+### 2026-12: `wasRevisionOf` and `invalidatedAtTime`
+
+The optional PROV layer gains two fields, on the same terms as the three it
+had: plain keys in frontmatter, mapped to the PROV vocabulary by the JSON-LD
+context, optional inside an optional block.
+
+- `wasRevisionOf` maps to `prov:wasRevisionOf`. Its value is a node or a list
+  of nodes, as for `wasDerivedFrom`. It names the earlier version or versions
+  that the concept revises.
+- `invalidatedAtTime` maps to `prov:invalidatedAtTime`. Its value is a
+  date-time with a zone. It says when the concept was withdrawn as a record.
+
+**Rationale for amendment:** a concept could say what it was derived from and
+not that it is a later version of another record, and it could say when its
+fact stopped being true (`temporal.validUntil`) and not that the record itself
+was withdrawn. Both are questions about the record, which is what this layer
+is for. `supersedes` (§8.2) stays the relationship a tool follows in a bundle;
+`wasRevisionOf` is the lineage beside it.
+
+`provenance` is open to other keys, so a concept that already has either key
+validated before. The schema now checks their form: a concept that holds
+`invalidatedAtTime` in another form, such as a bare date, or `wasRevisionOf`
+as something other than a node or a list of nodes, no longer validates. No
+example in this repository had either key. Bundles outside it were not
+checked.
+
+The Container Profile's corpus-level `provenance` follows this shape
+(ADR-021), so `schema/container-context.jsonld` carries the same two terms.
+Its schema leaves `provenance` open and does not check their form.
+
+Audited at `d407763ff41ddc046918320bc10a4c6df007ef24`: `schema/mif.schema.json`, `$defs.Provenance.properties`;
+`schema/context.jsonld`, the terms `wasRevisionOf` and `invalidatedAtTime`;
+`SPECIFICATION.md` §12.3.
 
 ## Audit
 

@@ -219,6 +219,8 @@ These values are pragmatic defaults inspired by Ebbinghaus's forgetting curve re
 | `sourceType` | `user_explicit`, `user_implicit`, `agent_inferred`, `external_import`, `system_generated` | How memory was created |
 | `confidence` | 0.0-1.0 | Confidence score |
 | `trustLevel` | `verified`, `user_stated`, `high_confidence`, `moderate_confidence`, `low_confidence`, `uncertain` | Trust classification |
+| `wasRevisionOf` | A PROV node, or a list of them | Optional. The earlier version or versions that this record revises (`prov:wasRevisionOf`) |
+| `invalidatedAtTime` | A date-time with a zone | Optional. When this record was withdrawn (`prov:invalidatedAtTime`). Not the end of the fact's validity, which is `temporal.validUntil` |
 
 #### Embedding Reference
 

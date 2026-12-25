@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-24
+
 ### Added
 
 - **The specification says what an ontology inherits through `extends`**
@@ -24,6 +26,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   matter (a field of the entity type or `properties`, not `temporal`), and how
   to say that one thing is part of another (a typed relationship, not a
   namespace or a folder).
+- **Two optional provenance fields** (§12.3, ADR-013 amended):
+  `provenance.wasRevisionOf`, the earlier version or versions that a concept
+  revises, and `provenance.invalidatedAtTime`, when a concept was withdrawn as
+  a record. They map to `prov:wasRevisionOf` and `prov:invalidatedAtTime` in
+  `schema/context.jsonld`, and `schema/mif.schema.json` describes them.
+  `provenance` was already open to other keys, so a concept that has either
+  key validated before; the context now expands them, and the schema now
+  checks their form. `invalidatedAtTime` is about the record, and
+  `temporal.validUntil` stays the end of the fact's validity. The Container
+  Profile's context (`container-context.jsonld`) carries the same two terms
+  for corpus-level `provenance`.
+- **Schema versions:** the `mif` schema is 1.2.0 (the two provenance fields)
+  and the `ontology` schema is 1.1.1 (the description of `ontology.extends`
+  now says that entity types are inherited, ADR-029; no rule in the schema
+  changed). The 1.6.0 schema mirror is `public/schema/1.6.0/`.
 
 - **Links to another bundle resolve** (ADR-028). A bundle MAY declare the
   bundles it links to, as `linked_bundles` in `.mif/config.yaml`, each with a
@@ -649,7 +666,8 @@ See [MIGRATION.md](MIGRATION.md) and run
 - MIF specification draft v0.1
 - Market research framework
 
-[Unreleased]: https://github.com/modeled-information-format/MIF/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/modeled-information-format/MIF/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/modeled-information-format/MIF/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/modeled-information-format/MIF/compare/v1.4.2...v1.5.0
 [1.4.2]: https://github.com/modeled-information-format/MIF/compare/v1.4.0...v1.4.2
 [1.4.0]: https://github.com/modeled-information-format/MIF/compare/v1.3.0...v1.4.0
