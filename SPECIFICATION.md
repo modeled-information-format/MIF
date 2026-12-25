@@ -2583,6 +2583,100 @@ citations:
 
 ---
 
+## Appendix E: Modeling Guidance
+
+This appendix is not normative. It adds no rule. It says which existing part
+of the format fits three things that authors often need to record.
+
+### E.1 Saying More About a Relationship
+
+A relationship has a `type`, a `target`, a `strength`, and an open `metadata`
+object (§8.5). There are two ways to say more about it.
+
+**In `metadata`**, when the extra facts are simple values that belong to the
+edge alone:
+
+```yaml
+relationships:
+  - type: part-of
+    target: /semantic/harbor-crew.md
+    metadata:
+      role: first mate
+      since_chapter: 4
+```
+
+A custom type can declare such properties (§8.3), and a validator can then
+check them.
+
+**In a concept of its own**, when the statement needs what only a concept has:
+a body, provenance, citations, a validity window, or relationships of its own.
+The statement becomes a concept, and it relates to both ends:
+
+```yaml
+# /semantic/keeper-joins-crew.md
+type: semantic
+title: The keeper joins the harbor crew
+relationships:
+  - type: relates-to
+    target: /semantic/keeper.md
+  - type: relates-to
+    target: /semantic/harbor-crew.md
+```
+
+Other concepts can then cite, supersede or contradict that statement, which
+they cannot do to an entry in another concept's `relationships[]`.
+
+### E.2 Time Inside the Subject Matter
+
+`temporal` (§9) is about the concept as a record: when the fact it states
+holds, when it was recorded, and how fresh it is. Its values are date-times,
+and tools use them to decide what is current.
+
+A time that belongs to the subject is a different thing: the day in a story on
+which a scene happens, a geological period, a fiscal quarter, the third age of
+an invented world. Such a time often is not a date-time at all, and it says
+nothing about whether the concept is current.
+
+Record it as a field of the subject:
+
+- a field that the ontology's entity type declares (§10.8.3), where the
+  ontology can give it a form and require it; or
+- a key in `properties`, for a scalar value with no ontology behind it.
+
+```yaml
+entity:
+  name: The storm
+  entity_type: story-event
+  story_day: 12
+  era: Second Lamp
+temporal:
+  validFrom: 2026-03-01T00:00:00Z   # when the author settled this, not when the storm happens
+```
+
+Do not put subject time in `temporal`. A scene set a thousand years ago is not
+a stale concept.
+
+### E.3 One Thing Inside Another
+
+A `namespace` (§10) is a scope: it says where a concept is filed and who
+shares it. The folder a concept is in (§3.3) is where its file is kept.
+Neither says that one thing is part of another, and both can change without
+the subject changing.
+
+To say that one thing is part of another, use a typed relationship such as
+`part-of` (§8.2), or a custom type with the endpoints the domain needs:
+
+```yaml
+relationships:
+  - type: part-of
+    target: /semantic/harbor-district.md
+```
+
+A tool can follow that edge, and it stays true when the concept is moved to
+another folder or namespace.
+
+---
+
 ## References
 
 - [RFC 2119: Key words for use in RFCs](https://www.rfc-editor.org/rfc/rfc2119)
