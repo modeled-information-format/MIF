@@ -32,12 +32,20 @@ concept the validator enforces:
    describe a cross-relationship graph shape, not a single relationship's own
    values); a relationship whose type declares them is never checked for a
    matching reciprocal edge.
+9. ``linked_bundles`` in ``.mif/config.yaml`` (SPECIFICATION.md 5.3.1) has no
+   name twice. With ``--resolve-links``, every ``urn:mif:<uuid>`` relationship
+   target is resolved by concept ``id``: against the bundle itself, then
+   against each linked bundle in the order declared. A target that resolves
+   nowhere, a linked bundle that cannot be read, and a UUID that more than one
+   linked bundle holds are reported as warnings, never as failures. Only the
+   declared locations are read, and only when they are folders on this
+   machine; a URI location is reported as not read.
 
 Exit code 0 means every concept in every bundle conforms.
 
 Usage::
 
-    python okf_validate.py <bundle-dir> [bundle-dir ...] [--strict-temporal]
+    python okf_validate.py <bundle-dir> [bundle-dir ...] [--strict-temporal] [--resolve-links]
     python okf_validate.py            # defaults to examples/ + profiles/*/examples/
 """
 
@@ -253,6 +261,109 @@ def _relationship_metadata_errors(entry: dict, metadata: object) -> list[str]:
     return errors
 
 
+# A concept URN: urn:mif:<uuid> (SPECIFICATION.md 6.1). The reserved
+# sub-namespaces (urn:mif:entity:..., and so on) never match, since a UUID
+# cannot equal a sub-namespace name.
+CONCEPT_URN_RE = re.compile(
+    r"^urn:mif:([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
+)
+# A location with a URI scheme ("https://...", "file:..."), as opposed to a
+# path. A scheme has at least two characters, so "C:\\bundles" stays a path.
+URI_SCHEME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]+:")
+
+
+def _linked_bundle_errors(config: dict | None) -> list[str]:
+    """A name used twice in linked_bundles is a config error. The schema has
+    already checked the shape of each entry."""
+    errors: list[str] = []
+    seen: set[str] = set()
+    for entry in (config or {}).get("linked_bundles", []) or []:
+        name = entry["name"]
+        if name in seen:
+            errors.append(f"config.yaml linked_bundles: the name '{name}' is declared more than once")
+        seen.add(name)
+    return errors
+
+
+def _concept_ids(bundle: Path) -> dict[str, Path]:
+    """Map each concept's frontmatter id, in lower case, to its file. A file
+    that does not parse, or has no id, is left out: reporting it is the job of
+    validating that bundle, not of resolving a link into it."""
+    ids: dict[str, Path] = {}
+    for md_path in mif_convert.iter_concepts(bundle):
+        try:
+            frontmatter, _ = mif_convert.parse_markdown(md_path.read_text())
+        except (ValueError, OSError, yaml.YAMLError):
+            continue
+        concept_id = frontmatter.get("id")
+        if isinstance(concept_id, str) and concept_id:
+            ids.setdefault(concept_id.lower(), md_path)
+    return ids
+
+
+def _linked_bundle_ids(
+    bundle: Path, config: dict | None
+) -> tuple[list[tuple[str, dict[str, Path]]], list[str]]:
+    """Read each declared linked bundle. Returns ([(name, ids)], warnings), in
+    the order declared. A bundle that cannot be read is in the list with no
+    ids, so the order of the others does not change."""
+    linked: list[tuple[str, dict[str, Path]]] = []
+    warnings: list[str] = []
+    seen: set[str] = set()
+    for entry in (config or {}).get("linked_bundles", []) or []:
+        name, location = entry["name"], entry["location"]
+        if name in seen:  # reported as an error by _linked_bundle_errors
+            continue
+        seen.add(name)
+        if URI_SCHEME_RE.match(location):
+            warnings.append(
+                f"linked bundle '{name}': location {location} is a URI, which this "
+                f"validator does not read; its concepts are not resolved"
+            )
+            linked.append((name, {}))
+            continue
+        root = Path(location).expanduser()
+        if not root.is_absolute():
+            root = bundle / root
+        if not root.is_dir():
+            warnings.append(
+                f"linked bundle '{name}': location {location} is not a folder; "
+                f"its concepts are not resolved"
+            )
+            linked.append((name, {}))
+            continue
+        linked.append((name, _concept_ids(root.resolve())))
+    return linked, warnings
+
+
+def _urn_target_findings(
+    frontmatter: dict,
+    rel_name: object,
+    own_ids: dict[str, Path],
+    linked: list[tuple[str, dict[str, Path]]],
+) -> list[str]:
+    """Resolve each urn:mif:<uuid> relationship target (SPECIFICATION.md
+    5.3.1): this bundle first, then the linked bundles in the order declared."""
+    findings: list[str] = []
+    for _rel_type, target in _frontmatter_relationships(frontmatter):
+        match = CONCEPT_URN_RE.match(target)
+        if not match:
+            continue
+        uuid = match.group(1).lower()
+        if uuid in own_ids:
+            continue
+        holders = [name for name, ids in linked if uuid in ids]
+        if not holders:
+            where = "this bundle or its linked bundles" if linked else "this bundle, which declares no linked bundles"
+            findings.append(f"{rel_name}: unresolved link -> {target} names no concept in {where}")
+        elif len(holders) > 1:
+            findings.append(
+                f"{rel_name}: {target} resolves to linked bundle '{holders[0]}', and is "
+                f"also held by {', '.join(repr(h) for h in holders[1:])}"
+            )
+    return findings
+
+
 def _resolve(target: str, md_path: Path, bundle: Path) -> Path | None:
     """Resolve a bundle-relative or document-relative link target to a path."""
     target = target.split("#", 1)[0]
@@ -336,13 +447,17 @@ def _temporal_findings(
 
 
 def validate_bundle(
-    bundle: Path, strict_temporal: bool = False
+    bundle: Path, strict_temporal: bool = False, resolve_links: bool = False
 ) -> tuple[list[str], list[str], int]:
     """Validate one bundle. Returns (errors, warnings, concept_count).
 
     ``strict_temporal`` promotes temporal-inconsistency findings from warnings to
     hard errors (exit 1). Default is WARN so the check never blocks real-world use
     until a corpus is known clean.
+
+    ``resolve_links`` resolves each ``urn:mif:<uuid>`` relationship target
+    through the bundle and its declared ``linked_bundles`` (SPECIFICATION.md
+    5.3.1), and reports what does not resolve as warnings.
     """
     errors: list[str] = []
     warnings: list[str] = []
@@ -358,6 +473,15 @@ def validate_bundle(
         errors.extend(registry_errors)
     else:
         custom_type_registry = {}
+
+    # (9) linked bundles (SPECIFICATION.md 5.3.1).
+    errors.extend(_linked_bundle_errors(rel_types_config))
+    own_ids: dict[str, Path] = {}
+    linked: list[tuple[str, dict[str, Path]]] = []
+    if resolve_links:
+        own_ids = _concept_ids(bundle)
+        linked, linked_warnings = _linked_bundle_ids(bundle, rel_types_config)
+        warnings.extend(linked_warnings)
 
     for md_path in mif_convert.iter_concepts(bundle):
         count += 1
@@ -426,6 +550,10 @@ def validate_bundle(
         temporal = _temporal_findings(frontmatter, md_path, bundle, rel_name)
         (errors if strict_temporal else warnings).extend(temporal)
 
+        # (9) links to another bundle -> warnings only.
+        if resolve_links:
+            warnings.extend(_urn_target_findings(frontmatter, rel_name, own_ids, linked))
+
     # (2) reserved-filename misuse is structural; rglob to catch any.
     for reserved in mif_convert.RESERVED_FILENAMES:
         for hit in bundle.rglob(reserved):
@@ -449,10 +577,13 @@ def default_bundles() -> list[Path]:
 def main() -> None:
     args = sys.argv[1:]
     strict_temporal = False
+    resolve_links = False
     positional: list[str] = []
     for arg in args:
         if arg in ("--strict-temporal", "--temporal-strict"):
             strict_temporal = True
+        elif arg == "--resolve-links":
+            resolve_links = True
         else:
             positional.append(arg)
     bundles = [Path(a) for a in positional] if positional else default_bundles()
@@ -468,7 +599,9 @@ def main() -> None:
         if not bundle.exists():
             all_errors.append(f"{bundle}: bundle directory not found")
             continue
-        errors, warnings, count = validate_bundle(bundle, strict_temporal=strict_temporal)
+        errors, warnings, count = validate_bundle(
+            bundle, strict_temporal=strict_temporal, resolve_links=resolve_links
+        )
         total += count
         all_errors.extend(errors)
         all_warnings.extend(warnings)

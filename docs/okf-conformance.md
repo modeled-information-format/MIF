@@ -97,12 +97,21 @@ bundle:
    a property declared `range: [0.0, 1.0]` rejects a metadata value of `5.0`.
    `inverse`/`symmetric` are declaration-only and not checked (they describe a
    cross-relationship graph shape, not a single relationship's own values).
+9. **Links to another bundle (warnings, with `--resolve-links`).** A bundle's
+   `.mif/config.yaml` may declare `linked_bundles` (SPECIFICATION.md §5.3.1);
+   a name declared twice there is an error. With `--resolve-links`, every
+   `urn:mif:<uuid>` relationship target is resolved by concept `id` against
+   the bundle, then against each linked bundle in the order declared. A target
+   that resolves nowhere, a linked bundle that cannot be read, and a UUID that
+   more than one linked bundle holds are reported as warnings. Only declared
+   locations that are folders on the machine are read.
 
 Run it with:
 
 ```bash
 python scripts/okf_validate.py            # examples/ + profiles/*/examples/
 python scripts/okf_validate.py <bundle>   # a specific bundle
+python scripts/okf_validate.py <bundle> --resolve-links   # also resolve urn:mif: targets
 python scripts/mif_convert.py roundtrip <bundle> [<bundle> ...]
 ```
 
