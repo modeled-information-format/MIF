@@ -22,7 +22,13 @@ is a folder that is not there, and ``remote`` is a URI. Covers:
   after it still resolve;
 - nothing is resolved or reported without --resolve-links;
 - a bundle with no .mif/config.yaml reports its out-of-bundle target;
-- a name declared twice, and a malformed entry, are config errors.
+- a name declared twice, and a malformed entry, are config errors;
+- a config file that declares only linked_bundles does not turn on the check
+  of namespaced relationship types;
+- a location that cannot be examined or listed, or whose name is too long,
+  is reported by name and is not a crash;
+- another spelling of a folder that holds the bundle (a symlink, or other
+  letter case where the file system ignores case) is still not read.
 """
 import sys
 from pathlib import Path
@@ -138,6 +144,161 @@ def check_refused_locations() -> list[str]:
     return problems
 
 
+def check_links_only_config_leaves_custom_types_unchecked() -> list[str]:
+    errors, warnings, count = okf_validate.validate_bundle(
+        FIXTURES / "links_only", resolve_links=True
+    )
+    problems = []
+    if count != 1:
+        problems.append(f"expected 1 concept, got {count}")
+    if errors or warnings:
+        problems.append(f"expected no errors or warnings, got: {errors} {warnings}")
+    return problems
+
+
+def _temp_bundle(tmp: str, config: str) -> Path:
+    import shutil
+
+    bundle = Path(tmp).resolve() / "kb" / "story"
+    shutil.copytree(FIXTURES / "no_config", bundle)
+    (bundle / ".mif").mkdir()
+    (bundle / ".mif" / "config.yaml").write_text(config)
+    return bundle
+
+
+def check_unreadable_locations_are_reported() -> list[str]:
+    import os
+    import tempfile
+
+    problems = []
+    with tempfile.TemporaryDirectory() as tmp:
+        import shutil
+
+        base = Path(tmp).resolve()
+        locked = base / "locked"
+        (locked / "universe").mkdir(parents=True)
+        unlisted = base / "unlisted"
+        unlisted.mkdir()
+        # Listable, but its files cannot be opened.
+        no_search = base / "no-search"
+        shutil.copytree(FIXTURES / "universe", no_search)
+        # Readable at the top, with its concepts in a subfolder that is not.
+        closed_inside = base / "closed-inside"
+        shutil.copytree(FIXTURES / "universe", closed_inside / "people")
+        long_name = "x" * 300
+        bundle = _temp_bundle(
+            tmp,
+            "linked_bundles:\n"
+            f"  - name: behind-a-locked-folder\n    location: {locked / 'universe'}\n"
+            f"  - name: not-listable\n    location: {unlisted}\n"
+            f"  - name: files-not-readable\n    location: {no_search}\n"
+            f"  - name: subfolder-not-readable\n    location: {closed_inside}\n"
+            f"  - name: name-too-long\n    location: ../{long_name}\n",
+        )
+        closed = [(locked, 0o000), (unlisted, 0o000), (no_search, 0o444),
+                  (closed_inside / "people", 0o000)]
+        for folder, mode in closed:
+            folder.chmod(mode)
+        try:
+            errors, warnings, _count = okf_validate.validate_bundle(bundle, resolve_links=True)
+        finally:
+            for folder, _mode in closed:
+                folder.chmod(0o700)
+    if errors:
+        problems.append(f"expected no errors, got: {errors}")
+    # A superuser reads through the permissions, so those four are then
+    # readable folders with nothing to report; the over-long name is
+    # reported either way.
+    expected = ["name-too-long"] if os.geteuid() == 0 else [
+        "behind-a-locked-folder", "not-listable", "files-not-readable",
+        "subfolder-not-readable", "name-too-long",
+    ]
+    for name in expected:
+        if not any(w.startswith(f"linked bundle '{name}'") for w in warnings):
+            problems.append(f"expected a warning naming {name!r}, got: {warnings}")
+    return problems
+
+
+def check_other_spellings_of_a_holding_folder_are_not_read() -> list[str]:
+    import tempfile
+
+    problems = []
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp).resolve()
+        (root / "kb").mkdir()
+        link = root / "link-to-kb"
+        link.symlink_to(root / "kb", target_is_directory=True)
+        config = f"linked_bundles:\n  - name: by-symlink\n    location: {link}\n"
+        expected = ["by-symlink"]
+        upper = Path(str(root / "kb").upper())
+        if upper.exists():  # a file system that ignores letter case
+            config += f"  - name: by-other-case\n    location: {upper}\n"
+            expected.append("by-other-case")
+        bundle = _temp_bundle(tmp, config)
+        _errors, warnings, _count = okf_validate.validate_bundle(bundle, resolve_links=True)
+    for name in expected:
+        wanted = f"linked bundle '{name}'"
+        if not any(w.startswith(wanted) and "it is not read" in w for w in warnings):
+            problems.append(f"expected {name!r} to be refused as a holding folder, got: {warnings}")
+    return problems
+
+
+def check_no_file_identifiers_falls_back_to_path_text() -> list[str]:
+    """Some network shares report 0 for every file identifier. Two different
+    folders must not then compare as one."""
+    import os
+    from unittest import mock
+
+    zero = os.stat_result((0o40755, 0, 0, 1, 0, 0, 0, 0, 0, 0))
+    with mock.patch.object(okf_validate.os, "stat", return_value=zero):
+        same = okf_validate._same_folder(Path("/share/story"), Path("/share/universe"))
+        equal_text = okf_validate._same_folder(Path("/share/story"), Path("/share/story"))
+    problems = []
+    if same:
+        problems.append("two folders with no file identifiers compared as one")
+    if not equal_text:
+        problems.append("equal paths did not compare as one folder")
+    return problems
+
+
+def check_unexaminable_ancestor_is_not_blamed_on_the_location() -> list[str]:
+    """A parent of the bundle that cannot be examined is not the linked
+    folder; the linked bundle is still read."""
+    import os
+    from unittest import mock
+
+    real_stat = os.stat
+    story = (FIXTURES / "story").resolve()
+
+    def stat(path, *args, **kwargs):
+        if Path(path) in story.parents and Path(path) != story.parent:
+            raise PermissionError(13, "Permission denied")
+        return real_stat(path, *args, **kwargs)
+
+    with mock.patch.object(okf_validate.os, "stat", side_effect=stat):
+        refused = okf_validate._is_bundle_or_holds_it((FIXTURES / "universe").resolve(), story)
+    return ["a readable linked folder was refused"] if refused else []
+
+
+def check_misspelt_config_key_is_reported() -> list[str]:
+    problems = []
+    for key, meant in (
+        ("relationship-types", "relationship_types"),
+        ("relationshipTypes", "relationship_types"),
+        ("relationship_type", "relationship_types"),
+        ("linked-bundles", "linked_bundles"),
+    ):
+        got = okf_validate._config_key_warnings({key: []})
+        if len(got) != 1 or f"'{key}'" not in got[0] or f"'{meant}'" not in got[0]:
+            problems.append(f"{key}: expected one warning naming {meant}, got: {got}")
+    quiet = okf_validate._config_key_warnings(
+        {"relationship_types": [], "namespaces": {}, "linked_bundles": [], "editor": {}, "types": []}
+    )
+    if quiet:
+        problems.append(f"known and unrelated keys were reported: {quiet}")
+    return problems
+
+
 def check_absolute_location(tmp_name: str = "absolute") -> list[str]:
     """An absolute location is read as it is, not joined to the bundle."""
     import shutil
@@ -182,6 +343,17 @@ CHECKS = [
     ("a name declared twice is a config error", check_duplicate_name_is_an_error),
     ("malformed entries are config errors", check_malformed_entries_are_config_errors),
     ("locations that are not another bundle are not read", check_refused_locations),
+    ("a config with only linked_bundles leaves custom types unchecked",
+     check_links_only_config_leaves_custom_types_unchecked),
+    ("locations that cannot be examined are reported, not a crash",
+     check_unreadable_locations_are_reported),
+    ("another spelling of a holding folder is still not read",
+     check_other_spellings_of_a_holding_folder_are_not_read),
+    ("no file identifiers: folders are compared by path text",
+     check_no_file_identifiers_falls_back_to_path_text),
+    ("a parent that cannot be examined is not blamed on the location",
+     check_unexaminable_ancestor_is_not_blamed_on_the_location),
+    ("a misspelt config key is reported", check_misspelt_config_key_is_reported),
     ("an absolute location is read as it is", check_absolute_location),
     ("the command-line flag", check_command_line_flag),
 ]

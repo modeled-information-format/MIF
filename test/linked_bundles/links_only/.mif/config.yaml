@@ -1,0 +1,5 @@
+# No relationship_types: this file is here for linked_bundles alone, so the
+# namespaced type that a.md uses stays unchecked, as it was with no file.
+linked_bundles:
+  - name: universe
+    location: ../universe

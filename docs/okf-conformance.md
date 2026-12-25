@@ -88,7 +88,8 @@ bundle:
 7. **Custom relationship type registry (opt-in).** Once a bundle has a
    `.mif/config.yaml` declaring `relationship_types` (SPECIFICATION.md §8.1/8.3),
    every namespaced (custom) relationship type used in that bundle must be
-   declared there. Bundles without `.mif/config.yaml` keep the fully-lenient
+   declared there. Bundles without `.mif/config.yaml`, and bundles whose file
+   has no `relationship_types` key, keep the fully-lenient
    behavior of (5)/(6) unchanged; bare/core types (no `namespace:` prefix) are
    never gated by this check.
 8. **Declared property value constraints (opt-in).** A declared custom type's
@@ -106,7 +107,8 @@ bundle:
    cannot be read, and a UUID that more than one linked bundle holds are
    reported as warnings. Only declared locations that are folders on the
    machine are read, and never one that is the bundle itself or a folder that
-   holds it.
+   holds it. A location that cannot be examined or listed is reported in the
+   same way.
 
 Run it with:
 
