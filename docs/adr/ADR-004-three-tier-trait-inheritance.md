@@ -10,7 +10,7 @@ tags:
   - composition
 status: accepted
 created: 2026-01-27
-updated: 2026-07-11
+updated: 2026-12-24
 author: MIF Maintainers
 project: MIF
 technologies:
@@ -31,7 +31,7 @@ related:
 
 ## Status
 
-Accepted
+Accepted (amended 2026-12: the chain is no longer limited to three levels; see Amendment section)
 
 ## Context
 
@@ -282,6 +282,28 @@ None.
 - **Date:** 2026-06-18
 - **Source:** `ontologies/mif-base.ontology.yaml` (Tier 1), `ontologies/shared-traits.ontology.yaml` (Tier 2), `ontologies/examples/csi-5w1h.ontology.yaml` (Tier 3 example); SPECIFICATION.md Section 10.8.6 (Trait Conflict Resolution).
 - **Related ADRs:** ADR-006, ADR-001
+
+## Amendment
+
+### 2026-12: the chain may be any depth
+
+The original decision fixed the `extends` chain at three levels: `mif-base`,
+`shared-traits`, then one domain ontology. A domain that wanted a fourth level
+had to fold it into the third ("The depth is fixed at three"; Negative 1).
+
+[ADR-029](ADR-029-ontology-extends-inherits-entity-types.md) lifts that limit.
+A chain may be any depth, and MUST be acyclic. The three tiers remain the
+usual shape of the corpus: `mif-base`, `shared-traits`, and domain ontologies.
+An ontology MAY extend a domain ontology, for example an ontology for one work
+that extends an ontology shared by several works.
+
+**Rationale for amendment:** no tool enforced the limit. The ontology
+validator and the `mif-rs` ontology crate both resolve a chain of any depth.
+The limit also ruled out the layering that a shared universe needs. Decided by
+the owner on 2026-12-24.
+
+The statements of the limit above (under Option 3 and under Consequences,
+Negative 1) are kept as written, as the record of the original decision.
 
 ## Audit
 

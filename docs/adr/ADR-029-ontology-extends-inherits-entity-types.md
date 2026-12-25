@@ -20,6 +20,7 @@ audience:
   - architects
 related:
   - ADR-004-three-tier-trait-inheritance.md
+  - ADR-023-relationship-inverse-and-weight.md
 ---
 
 # ADR-029: An Ontology Inherits Entity Types Through `extends`
@@ -47,7 +48,10 @@ other's entity types, or must declare them again.
 1. **The schema's description leaves entity types out.**
 2. **The specification does not state the rule at all**, for entity types,
    traits or relationships, or the order in which a chain is read.
-3. **The tools already inherit entity types.** `scripts/validate-ontologies.py`
+3. **ADR-004 limits a chain to three levels** (`mif-base`, `shared-traits`,
+   one domain ontology). An ontology for one work that extends an ontology
+   shared by several works is a fourth level. No tool enforces the limit.
+4. **The tools already inherit entity types.** `scripts/validate-ontologies.py`
    resolves a `subtype_of` parent against the types of every ontology in the
    chain, and the `mif-rs` ontology crate collects entity types and
    relationships across the chain. The written rule and the tools disagree.
@@ -119,9 +123,21 @@ ontology it extends, directly or through another.
   listed, that ontology's own chain is read, then the ontology itself. An
   ontology that is reached twice is read once, at its first place. The
   extending ontology is read last.
-- A definition read later replaces a definition of the same name read
+- An entity type read later replaces an entity type of the same name read
   earlier, as a whole. Fields are not merged. So an ontology's own entity
-  type, trait or relationship replaces an inherited one of the same name.
+  type replaces an inherited one of the same name.
+- The replacement rule is for entity types only. Fields of traits combine as
+  §10.8.6 says. How two definitions of one relationship in a chain combine is
+  not decided here: ADR-023, which is proposed, resolves `symmetric`,
+  `inverse` and `weight` field by field and gives the order of `extends` no
+  meaning for them.
+- After replacement, the entity types of the chain MUST still meet the
+  `subtype_of` rules of §7.3.1: each subtype requires at least what its
+  parent requires, and the graph is acyclic. An ontology that replaces an
+  inherited type in a way that breaks those rules for another type of its
+  chain is invalid.
+- A chain may be any depth. This lifts the three-level limit of ADR-004,
+  which is amended with this record.
 - A concept whose `ontology` reference names an ontology MAY use any entity
   type of that ontology's chain.
 - The `extends` graph MUST be acyclic. A tool MUST NOT loop on a cycle and
@@ -134,6 +150,7 @@ ontology it extends, directly or through another.
 
 1. Entity types are inherited (Option 1), over stating that they are not
    (Option 2).
+2. The three-level limit of ADR-004 is lifted, over keeping it.
 
 ## Consequences
 
@@ -145,21 +162,28 @@ ontology it extends, directly or through another.
 ### Negative
 
 1. To know every type of an ontology, a reader resolves its chain.
-2. An ontology that declares a name its parent also declares replaces the
-   parent's definition for its own chain, with no report.
+2. An ontology that declares an entity type its parent also declares
+   replaces the parent's definition for its own chain, with no report, unless
+   the replacement breaks a `subtype_of` rule.
+3. Without the three-level limit, a chain can be long, and a reader has more
+   files to resolve.
 
 ### Neutral
 
-1. No valid ontology becomes invalid, and no tool in this repository changes
-   behavior. The change goes into the next minor version of the
-   specification.
+1. One new check: `validate-ontologies.py` now refuses an ontology whose
+   replacement of an inherited type breaks a `subtype_of` rule for a type of
+   its chain. The 30 ontologies of the `ontologies` repository at `1bf822b`
+   pass it. The change goes into the next minor version of the specification.
 
 ## Decision Outcome
 
 Implemented with this record:
 
 - `SPECIFICATION.md`: a new §10.8.7, and a pointer from §7.3.1
+- `scripts/validate-ontologies.py`: the `subtype_of` rules are checked over
+  the chain after replacement (`check_chain_subtypes`)
 - `scripts/test_extends_entity_types.py`: holds the validator to the rule
+- `docs/adr/ADR-004-three-tier-trait-inheritance.md`: amended
 - `CHANGELOG.md`
 
 With the 1.6.0 schema release, since a released schema file is not edited:
@@ -168,7 +192,8 @@ the description of `ontology.extends` in
 
 ## Related Decisions
 
-- [ADR-004: Three-Tier Trait Inheritance](ADR-004-three-tier-trait-inheritance.md): `extends` and traits.
+- [ADR-004: Three-Tier Trait Inheritance](ADR-004-three-tier-trait-inheritance.md): `extends` and traits. Amended by this record: the chain may be any depth.
+- [ADR-023: `inverse` and `weight` on Relationship Definitions](ADR-023-relationship-inverse-and-weight.md): proposed; how definitions of one relationship in a chain combine.
 
 ## Links
 
@@ -177,7 +202,7 @@ the description of `ontology.extends` in
 ## More Information
 
 - **Date:** 2026-12-24
-- **Related ADRs:** ADR-004.
+- **Related ADRs:** ADR-004, ADR-023.
 
 ## Audit
 
@@ -194,4 +219,6 @@ the description of `ontology.extends` in
 | The schema describes `extends` as inheriting traits and relationships | `schema/ontology/ontology.schema.json` | `properties.ontology.properties.extends.description` | confirmed |
 | A `subtype_of` parent may be a type of an extended ontology | `SPECIFICATION.md` | §7.3.1, the first rule | confirmed |
 | The validator merges the types of the chain, parents first, own types last | `scripts/validate-ontologies.py` | `visible_types` | confirmed |
+| The chain is fixed at three levels | `docs/adr/ADR-004-three-tier-trait-inheritance.md` | Option 3, "Technical Characteristics"; Consequences, Negative 1 | confirmed; amended with this record |
+| Relationship fields across `extends` are resolved field by field, and the order of `extends` has no meaning for them | `docs/adr/ADR-023-relationship-inverse-and-weight.md` | "Decision" | confirmed; proposed, not in effect |
 | The ontology crate of `mif-rs` collects entity types and relationships across the chain, a later one replacing an earlier one | `mif-rs`, `crates/mif-ontology/src/resolved.rs` | `ResolvedOntology::resolve` | confirmed at `8512f99` |

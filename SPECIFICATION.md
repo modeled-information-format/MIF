@@ -1889,9 +1889,17 @@ The chain is read parents first:
    place.
 3. The extending ontology is read last.
 
-A definition read later replaces a definition of the same name read earlier,
-as a whole; their fields are not merged. An ontology's own entity type, trait
-or relationship therefore replaces an inherited one of the same name.
+An entity type read later replaces an entity type of the same name read
+earlier, as a whole; their fields are not merged. An ontology's own entity
+type therefore replaces an inherited one of the same name. After replacement,
+the entity types of the chain MUST still meet the `subtype_of` rules of
+§7.3.1.
+
+This replacement rule is for entity types. Fields of traits combine as
+§10.8.6 says. This version does not say how two definitions of one
+relationship in a chain combine.
+
+A chain MAY be any depth.
 
 A concept whose `ontology` reference (§4.3) names an ontology MAY use any
 entity type of that ontology's chain.

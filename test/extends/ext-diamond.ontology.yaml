@@ -1,0 +1,12 @@
+# Invented fixture for scripts/test_extends_entity_types.py.
+ontology:
+  id: ext-diamond
+  version: "0.1.0"
+  extends: [ext-mid, ext-side]
+entity_types:
+  - name: voyage
+    base: semantic
+    schema:
+      required: [name]
+      properties:
+        name: { type: string }

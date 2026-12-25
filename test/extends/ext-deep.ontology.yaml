@@ -1,0 +1,12 @@
+# Invented fixture for scripts/test_extends_entity_types.py.
+ontology:
+  id: ext-deep
+  version: "0.1.0"
+  extends: [ext-child]
+entity_types:
+  - name: log-entry
+    base: semantic
+    schema:
+      required: [name]
+      properties:
+        name: { type: string }
