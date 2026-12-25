@@ -1152,7 +1152,7 @@ entity_types:
 Rules (enforced by `scripts/validate-ontologies.py`):
 
 - Every parent MUST resolve to a declared entity type — in this ontology, or in
-  one it `extends` (resolved across the full extends chain).
+  one it `extends` (resolved across the full extends chain, §10.8.7).
 - A subtype's `required` set MUST include every `required` field of each parent
   (substitutability). A subtype SHOULD add, not retype, parent fields (retyping is
   not machine-checked).
@@ -1865,6 +1865,50 @@ entity_types:
 2. **Error Messages**: Include both conflicting definitions and their sources
 3. **Explicit Override**: When conflicts exist, entity-level schema takes precedence
 4. **Documentation**: Ontology authors SHOULD document intentional overrides
+
+#### 10.8.7 Extending an Ontology
+
+An ontology names the ontologies it builds on in `ontology.extends`:
+
+```yaml
+ontology:
+  id: harbor-story
+  version: "1.0.0"
+  extends: [shared-universe]
+```
+
+An ontology inherits the entity types, traits and relationships of every
+ontology it extends, directly or through another. `harbor-story` MAY use an
+entity type that `shared-universe` declares without declaring it again.
+
+The chain is read parents first:
+
+1. For each id in `extends`, in the order listed, that ontology's own chain is
+   read, then the ontology itself.
+2. An ontology that is reached more than once is read once, at its first
+   place.
+3. The extending ontology is read last.
+
+An entity type read later replaces an entity type of the same name read
+earlier, as a whole; their fields are not merged. An ontology's own entity
+type therefore replaces an inherited one of the same name. After replacement,
+the entity types of the chain MUST still meet the `subtype_of` rules of
+§7.3.1.
+
+This replacement rule is for entity types. Fields of traits combine as
+§10.8.6 says. This version does not say how two definitions of one
+relationship in a chain combine.
+
+A chain MAY be any depth.
+
+A concept whose `ontology` reference (§4.3) names an ontology MAY use any
+entity type of that ontology's chain.
+
+The `extends` graph MUST be acyclic. A tool MUST NOT loop on a cycle and
+SHOULD report it. A tool SHOULD report an id in `extends` that it cannot find.
+
+This section does not say whether namespaces and discovery patterns are
+inherited.
 
 ---
 

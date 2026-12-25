@@ -22,6 +22,7 @@ related:
   - ADR-022-ontology-reference-version-latest.md
   - ADR-024-ontology-discovery-strategies.md
   - ADR-027-relationship-validity-window.md
+  - ADR-029-ontology-extends-inherits-entity-types.md
 ---
 
 # ADR-023: `inverse` and `weight` on Relationship Definitions

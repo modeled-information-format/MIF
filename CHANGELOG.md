@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The specification says what an ontology inherits through `extends`**
+  (ADR-029, new §10.8.7): the entity types, traits and relationships of every
+  ontology in its chain. The chain is read parents first, and an entity type
+  read later replaces one of the same name read earlier, whole. The ontology
+  schema described `extends` as inheriting traits and relationships only,
+  while `validate-ontologies.py` and `mif-rs` already inherited entity types;
+  the schema's description follows with the 1.6.0 schema release.
+- **A chain of `extends` may be any depth.** ADR-004 fixed it at three levels
+  and is amended. No tool enforced the limit.
+
 - **Links to another bundle resolve** (ADR-028). A bundle MAY declare the
   bundles it links to, as `linked_bundles` in `.mif/config.yaml`, each with a
   `name` and a `location`. A `urn:mif:<uuid>` relationship target resolves by
@@ -44,6 +54,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   repository is unchanged.
 
 ### Changed
+
+- **`validate-ontologies.py` checks the `subtype_of` rules over the whole
+  chain.** An ontology that replaces an inherited entity type so that another
+  type of its chain no longer requires what its parent requires, or so that
+  the chain has a `subtype_of` cycle, is now refused. Before, only the
+  ontology's own types were checked. The 30 ontologies of the `ontologies`
+  repository pass.
 
 - **`.mif/config.yaml` is now checked for `linked_bundles`.** The file was open
   to any other key, so a bundle that already has a `linked_bundles` key in
