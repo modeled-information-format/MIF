@@ -32,6 +32,7 @@ description: "Security considerations and IANA media type registrations."
 - A `location` in `linked_bundles` ([Links to Another Bundle](/specification/markdown-format/#links-to-another-bundle)) is written by the bundle's author. A tool that resolves links reads it
 - A tool MUST NOT read a location that the bundle does not declare in order to resolve a target
 - A tool SHOULD NOT read a network location unless its user has allowed that
+- A tool SHOULD NOT read a location that is the declaring bundle's root or a folder that holds it, such as `..` or `/`
 - A concept found in a linked bundle is content from another source. A tool SHOULD NOT give it more trust than the bundle it came from has
 
 ## IANA Considerations

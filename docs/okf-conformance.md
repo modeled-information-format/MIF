@@ -102,9 +102,11 @@ bundle:
    a name declared twice there is an error. With `--resolve-links`, every
    `urn:mif:<uuid>` relationship target is resolved by concept `id` against
    the bundle, then against each linked bundle in the order declared. A target
-   that resolves nowhere, a linked bundle that cannot be read, and a UUID that
-   more than one linked bundle holds are reported as warnings. Only declared
-   locations that are folders on the machine are read.
+   that resolves nowhere or is not a concept identifier, a linked bundle that
+   cannot be read, and a UUID that more than one linked bundle holds are
+   reported as warnings. Only declared locations that are folders on the
+   machine are read, and never one that is the bundle itself or a folder that
+   holds it.
 
 Run it with:
 

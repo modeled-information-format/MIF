@@ -202,6 +202,9 @@ that resolves such a target does this:
 - A tool MAY be unable to read a location: a folder that is not there, or a
   URI scheme it does not read. It treats that bundle as holding nothing, and
   SHOULD report the bundle by `name`.
+- A `location` that is the root of the declaring bundle, or a folder that
+  holds it (`..`, `/`), is not another bundle. A tool SHOULD NOT read it, and
+  SHOULD report it in the same way.
 - When more than one linked bundle holds the UUID, the first in declared order
   is the answer, and a validator SHOULD report the others.
 - Resolving is OPTIONAL. A tool that does not resolve behaves as it does
@@ -255,7 +258,8 @@ Implemented with this record:
   `linked_bundles`
 - `scripts/okf_validate.py`: `--resolve-links`, which resolves each
   `urn:mif:<uuid>` relationship target and reports, as warnings, a target that
-  does not resolve, a linked bundle that cannot be read, and a UUID that more
+  does not resolve, a `urn:mif:` target that is not a concept identifier, a
+  linked bundle that cannot be read or is not read, and a UUID that more
   than one linked bundle holds
 - `scripts/test_linked_bundles.py` and the bundles under `test/linked_bundles/`
 - `CHANGELOG.md`

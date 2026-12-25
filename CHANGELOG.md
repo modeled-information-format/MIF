@@ -18,9 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   before and gave no rule for finding it (new §5.3.1, §18.4; §3.3 defines the
   root of a bundle). Resolving is optional for a tool.
 - **`okf_validate.py --resolve-links`** resolves those targets and reports, as
-  warnings, a target that resolves nowhere, a linked bundle it cannot read, and
-  a UUID that more than one linked bundle holds. It reads only declared
-  locations that are folders on the machine. Without the flag the validator
+  warnings, a target that resolves nowhere or is not a concept identifier, a
+  linked bundle it cannot read, and a UUID that more than one linked bundle
+  holds. It reads only declared locations that are folders on the machine,
+  and never one that is the bundle itself or a folder that holds it. Without the flag the validator
   behaves as before, except for the check named under "Changed".
 - `schema/relationship-types-config.schema.json` describes `linked_bundles`.
 

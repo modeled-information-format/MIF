@@ -12,7 +12,12 @@ is a folder that is not there, and ``remote`` is a URI. Covers:
   other is reported;
 - a target in no bundle is reported, as a warning and never an error;
 - a reserved sub-namespace (urn:mif:entity:...) is not a concept and is left
-  alone;
+  alone, and a urn:mif: target with a mistyped UUID is reported;
+- a file in a linked bundle whose frontmatter is a list or plain text is
+  left out, not a crash;
+- a location that is the bundle, a folder that holds it, or the disk root is
+  not read, and a location that starts with "~" is a folder name, not a home
+  folder;
 - a linked bundle that cannot be read is reported by name, and the bundles
   after it still resolve;
 - nothing is resolved or reported without --resolve-links;
@@ -55,6 +60,7 @@ def check_exact_warnings() -> list[str]:
         "which this validator does not read; its concepts are not resolved",
         f"urn:mif:{UUID}3 resolves to linked bundle 'universe', and is also held by 'second'",
         f"unresolved link -> urn:mif:{UUID}9 names no concept in this bundle or its linked bundles",
+        f"unresolved link -> urn:mif:{UUID} is not a concept identifier (urn:mif:<uuid>) and names no concept",
     ])
     if link_warnings != expected:
         return [f"expected {expected}, got {link_warnings}"]
@@ -107,6 +113,31 @@ def check_malformed_entries_are_config_errors() -> list[str]:
     return problems
 
 
+def check_refused_locations() -> list[str]:
+    """"..", "." and "/" are not read, so the tide table, which only the
+    sibling bundle ``second`` holds, stays unresolved; "~name" is not
+    expanded."""
+    errors, warnings, _count = okf_validate.validate_bundle(
+        FIXTURES / "refused_locations", resolve_links=True
+    )
+    got = sorted(w.split(": ", 1)[1] if w.startswith("test/") else w for w in warnings)
+    not_read = "is this bundle or a folder that holds it; it is not read"
+    expected = sorted([
+        f"linked bundle 'parent': location .. {not_read}",
+        f"linked bundle 'itself': location . {not_read}",
+        f"linked bundle 'disk': location / {not_read}",
+        "linked bundle 'tilde': location ~nobody-by-this-name/universe is not a folder; "
+        "its concepts are not resolved",
+        f"unresolved link -> urn:mif:{UUID}5 names no concept in this bundle or its linked bundles",
+    ])
+    problems = []
+    if errors:
+        problems.append(f"expected no errors, got: {errors}")
+    if got != expected:
+        problems.append(f"expected {expected}, got {got}")
+    return problems
+
+
 def check_absolute_location(tmp_name: str = "absolute") -> list[str]:
     """An absolute location is read as it is, not joined to the bundle."""
     import shutil
@@ -135,8 +166,8 @@ def check_command_line_flag() -> list[str]:
     with_flag = subprocess.run(base + ["--resolve-links"], capture_output=True, text=True)
     if with_flag.returncode != 0:
         problems.append(f"expected exit 0 with the flag, got {with_flag.returncode}: {with_flag.stdout}")
-    if with_flag.stdout.count("WARN ") != 4:
-        problems.append(f"expected 4 WARN lines with the flag, got: {with_flag.stdout}")
+    if with_flag.stdout.count("WARN ") != 5:
+        problems.append(f"expected 5 WARN lines with the flag, got: {with_flag.stdout}")
     without = subprocess.run(base, capture_output=True, text=True)
     if without.returncode != 0 or "WARN " in without.stdout:
         problems.append(f"expected exit 0 and no WARN without the flag, got: {without.stdout}")
@@ -145,11 +176,12 @@ def check_command_line_flag() -> list[str]:
 
 CHECKS = [
     ("the story bundle has no errors", check_story_has_no_errors),
-    ("the story bundle reports exactly four things", check_exact_warnings),
+    ("the story bundle reports exactly five things", check_exact_warnings),
     ("nothing is reported without --resolve-links", check_nothing_reported_without_the_flag),
     ("a bundle with no config reports its out-of-bundle target", check_no_config_reports_the_target),
     ("a name declared twice is a config error", check_duplicate_name_is_an_error),
     ("malformed entries are config errors", check_malformed_entries_are_config_errors),
+    ("locations that are not another bundle are not read", check_refused_locations),
     ("an absolute location is read as it is", check_absolute_location),
     ("the command-line flag", check_command_line_flag),
 ]

@@ -37,9 +37,11 @@ concept the validator enforces:
    target is resolved by concept ``id``: against the bundle itself, then
    against each linked bundle in the order declared. A target that resolves
    nowhere, a linked bundle that cannot be read, and a UUID that more than one
-   linked bundle holds are reported as warnings, never as failures. Only the
-   declared locations are read, and only when they are folders on this
-   machine; a URI location is reported as not read.
+   linked bundle holds are reported as warnings, never as failures, and so is
+   a ``urn:mif:`` target that is neither ``urn:mif:<uuid>`` nor in a reserved
+   sub-namespace. Only the declared locations are read, and only when they
+   are folders on this machine; a URI location is reported as not read, and
+   so is a location that is the bundle itself or a folder that holds it.
 
 Exit code 0 means every concept in every bundle conforms.
 
@@ -270,6 +272,15 @@ CONCEPT_URN_RE = re.compile(
 # A location with a URI scheme ("https://...", "file:..."), as opposed to a
 # path. A scheme has at least two characters, so "C:\\bundles" stays a path.
 URI_SCHEME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]+:")
+# The sub-namespaces of urn:mif: that never name a concept (SPECIFICATION.md
+# 6.1). A relationship target in one of them is not a link to a concept.
+RESERVED_URN_PREFIXES = (
+    "urn:mif:entity:",
+    "urn:mif:agent:",
+    "urn:mif:activity:",
+    "urn:mif:conversation:",
+    "urn:mif:vector:",
+)
 
 
 def _linked_bundle_errors(config: dict | None) -> list[str]:
@@ -294,6 +305,8 @@ def _concept_ids(bundle: Path) -> dict[str, Path]:
         try:
             frontmatter, _ = mif_convert.parse_markdown(md_path.read_text())
         except (ValueError, OSError, yaml.YAMLError):
+            continue
+        if not isinstance(frontmatter, dict):  # a list or a plain string
             continue
         concept_id = frontmatter.get("id")
         if isinstance(concept_id, str) and concept_id:
@@ -322,9 +335,20 @@ def _linked_bundle_ids(
             )
             linked.append((name, {}))
             continue
-        root = Path(location).expanduser()
+        # No "~" expansion: the specification defines a path or a URI only.
+        root = Path(location)
         if not root.is_absolute():
             root = bundle / root
+        # A location that is this bundle, or a folder that holds it ("..",
+        # "/"), is not another bundle. Reading it would walk this bundle's
+        # surroundings, up to the whole disk.
+        if root.is_dir() and bundle.resolve().is_relative_to(root.resolve()):
+            warnings.append(
+                f"linked bundle '{name}': location {location} is this bundle or a "
+                f"folder that holds it; it is not read"
+            )
+            linked.append((name, {}))
+            continue
         if not root.is_dir():
             warnings.append(
                 f"linked bundle '{name}': location {location} is not a folder; "
@@ -346,8 +370,14 @@ def _urn_target_findings(
     5.3.1): this bundle first, then the linked bundles in the order declared."""
     findings: list[str] = []
     for _rel_type, target in _frontmatter_relationships(frontmatter):
+        if not target.startswith("urn:mif:") or target.startswith(RESERVED_URN_PREFIXES):
+            continue
         match = CONCEPT_URN_RE.match(target)
         if not match:
+            findings.append(
+                f"{rel_name}: unresolved link -> {target} is not a concept "
+                f"identifier (urn:mif:<uuid>) and names no concept"
+            )
             continue
         uuid = match.group(1).lower()
         if uuid in own_ids:

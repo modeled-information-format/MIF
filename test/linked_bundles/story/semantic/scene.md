@@ -18,6 +18,8 @@ relationships:
     target: urn:mif:entity:person:keeper
   - type: relates-to
     target: urn:mif:aaaaaaaa-0000-4000-8000-000000000005
+  - type: relates-to
+    target: urn:mif:aaaaaaaa-0000-4000-8000-00000000000
 ---
 
 Scene.
@@ -31,3 +33,4 @@ Scene.
 - relates-to [A concept in no bundle](urn:mif:aaaaaaaa-0000-4000-8000-000000000009)
 - relates-to [An entity, which is not a concept](urn:mif:entity:person:keeper)
 - relates-to [Tide table, in the second bundle only](urn:mif:aaaaaaaa-0000-4000-8000-000000000005)
+- relates-to [A mistyped identifier, one digit short](urn:mif:aaaaaaaa-0000-4000-8000-00000000000)

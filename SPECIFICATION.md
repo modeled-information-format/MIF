@@ -637,7 +637,9 @@ target, as it reports a broken path link.
 
 A tool that cannot read a `location` (the folder is not there, or the tool
 does not read that URI scheme) treats that bundle as holding nothing, and
-SHOULD report the bundle by `name`. When more than one linked bundle holds the
+SHOULD report the bundle by `name`. A `location` that is the root of the
+declaring bundle, or a folder that holds it, is not another bundle: a tool
+SHOULD NOT read it, and SHOULD report it in the same way. When more than one linked bundle holds the
 UUID, the first in the order declared is the answer, and a validator SHOULD
 report the others.
 
@@ -2309,6 +2311,7 @@ see [`profiles/ai-memory/SPECIFICATION.md`](profiles/ai-memory/SPECIFICATION.md)
 - A `location` in `linked_bundles` (§5.3.1) is written by the bundle's author. A tool that resolves links reads it
 - A tool MUST NOT read a location that the bundle does not declare in order to resolve a target
 - A tool SHOULD NOT read a network location unless its user has allowed that
+- A tool SHOULD NOT read a location that is the declaring bundle's root or a folder that holds it, such as `..` or `/`
 - A concept found in a linked bundle is content from another source. A tool SHOULD NOT give it more trust than the bundle it came from has
 
 ---
