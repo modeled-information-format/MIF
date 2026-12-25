@@ -2605,8 +2605,10 @@ relationships:
       since_chapter: 4
 ```
 
-A custom type can declare such properties (§8.3), and a validator can then
-check them.
+Nothing checks those keys: `metadata` is open, and `part-of` is a core type.
+A custom type, which has a namespace, can declare its properties (§8.3). They
+are then written under that namespace's prefix, for example
+`farm:breeding_date`, and a validator checks their values.
 
 **In a concept of its own**, when the statement needs what only a concept has:
 a body, provenance, citations, a validity window, or relationships of its own.
@@ -2640,17 +2642,23 @@ nothing about whether the concept is current.
 Record it as a field of the subject:
 
 - a field that the ontology's entity type declares (§10.8.3), where the
-  ontology can give it a form and require it; or
+  ontology can give it a form and require it. A concept carries those fields
+  in its `entity` block, which `schema/mif.schema.json` defines as
+  `EntityData` and the body of this specification does not yet describe; the
+  examples under `docs/examples/memories/` use it. Or
 - a key in `properties`, for a scalar value with no ontology behind it.
 
 ```yaml
+ontology:
+  id: harbor-story
+  version: "1.0.0"
 entity:
   name: The storm
   entity_type: story-event
   story_day: 12
   era: Second Lamp
 temporal:
-  validFrom: 2026-03-01T00:00:00Z   # when the author settled this, not when the storm happens
+  recordedAt: 2026-03-01T00:00:00Z   # when the author wrote this down, not when the storm happens
 ```
 
 Do not put subject time in `temporal`. A scene set a thousand years ago is not
@@ -2663,8 +2671,11 @@ shares it. The folder a concept is in (§3.3) is where its file is kept.
 Neither says that one thing is part of another, and both can change without
 the subject changing.
 
-To say that one thing is part of another, use a typed relationship such as
-`part-of` (§8.2), or a custom type with the endpoints the domain needs:
+To say that one thing is part of another, use a typed relationship: the core
+type `PartOf`, written `part-of` (§8.1.1, §8.2), or a relationship that an
+ontology defines. An ontology's relationship can name the entity types it runs
+from and to (`from` and `to` in `schema/ontology/ontology.schema.json`); a
+type declared in `.mif/config.yaml` cannot.
 
 ```yaml
 relationships:
