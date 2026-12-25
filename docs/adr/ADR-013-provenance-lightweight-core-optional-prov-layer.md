@@ -253,7 +253,9 @@ as something other than a node or a list of nodes, no longer validates. No
 example in this repository had either key. Bundles outside it were not
 checked.
 
-The Container Profile's corpus-level `provenance` (ADR-021) is not changed.
+The Container Profile's corpus-level `provenance` follows this shape
+(ADR-021), so `schema/container-context.jsonld` carries the same two terms.
+Its schema leaves `provenance` open and does not check their form.
 
 Audited at `d407763ff41ddc046918320bc10a4c6df007ef24`: `schema/mif.schema.json`, `$defs.Provenance.properties`;
 `schema/context.jsonld`, the terms `wasRevisionOf` and `invalidatedAtTime`;

@@ -35,7 +35,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   key validated before; the context now expands them, and the schema now
   checks their form. `invalidatedAtTime` is about the record, and
   `temporal.validUntil` stays the end of the fact's validity. The Container
-  Profile's corpus-level `provenance` is unchanged.
+  Profile's context (`container-context.jsonld`) carries the same two terms
+  for corpus-level `provenance`.
 - **Schema versions:** the `mif` schema is 1.2.0 (the two provenance fields)
   and the `ontology` schema is 1.1.1 (the description of `ontology.extends`
   now says that entity types are inherited, ADR-029; no rule in the schema
