@@ -18,6 +18,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the schema's description follows with the 1.6.0 schema release.
 - **A chain of `extends` may be any depth.** ADR-004 fixed it at three levels
   and is amended. No tool enforced the limit.
+- **Appendix E, "Modeling Guidance"**, which is not normative and adds no
+  rule. It says where to record more about a relationship (its `metadata`, or
+  a concept of its own), where to record a time that belongs to the subject
+  matter (a field of the entity type or `properties`, not `temporal`), and how
+  to say that one thing is part of another (a typed relationship, not a
+  namespace or a folder).
 
 - **Links to another bundle resolve** (ADR-028). A bundle MAY declare the
   bundles it links to, as `linked_bundles` in `.mif/config.yaml`, each with a
