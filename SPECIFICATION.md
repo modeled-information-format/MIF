@@ -2,9 +2,9 @@
 
 # MIF — Modeled Information Format
 
-**Version**: 1.5.0
+**Version**: 1.6.0
 **Status**: Released
-**Last Updated**: 2026-12-12
+**Last Updated**: 2026-12-24
 **Authors**: Robert Allen (zircote)
 **Repository**: <https://github.com/modeled-information-format/MIF>
 
@@ -251,6 +251,10 @@ example `semantic/preferences/dark-mode-preference.md`). Directory placement is
 independent of the frontmatter `namespace`: `semantic/rate-limit-policy.md` may
 declare `namespace: _semantic/policies`. A bundle has no `memories/` root and
 contains no `.jsonld` concept files.
+
+The **root** of a bundle is the folder that holds its `.mif/` folder. A
+bundle without a `.mif/` folder has the folder that holds its concept folders
+as its root. Bundle-relative paths start there.
 
 Keys in `.mif/` configuration files (`config.yaml`, namespace and entity
 definition files) use snake_case, e.g. `relationship_types`, `default_ttl`,
@@ -597,6 +601,58 @@ link that OKF consumers and Markdown tools can follow
 ([Invariant 3](#invariants)). `urn:mif:` targets SHOULD be reserved for
 concepts outside the bundle. The frontmatter entry and its body line carry the
 same target, so this choice is made once, in frontmatter.
+
+#### 5.3.1 Links to Another Bundle
+
+A bundle MAY declare the bundles it links to, in `.mif/config.yaml`:
+
+```yaml
+# .mif/config.yaml
+linked_bundles:
+  - name: universe
+    location: ../universe
+  - name: house-style
+    location: https://example.org/bundles/house-style/
+```
+
+| Key | Required | Description |
+| --- | --- | --- |
+| `name` | Yes | Kebab-case token, unique in the list. A tool names the bundle by it in a report |
+| `location` | Yes | The root of the linked bundle (§3.3): a path, or an absolute URI. A relative path is relative to the root of the bundle that declares it |
+
+A `urn:mif:<uuid>` relationship target names the concept whose frontmatter
+`id` is that UUID. The two are compared without regard to letter case. A tool
+that resolves such a target:
+
+1. looks for the concept in the bundle that holds the relationship;
+2. then looks in each bundle of `linked_bundles`, in the order declared, and
+   takes the first that holds the concept;
+3. looks nowhere else. The `linked_bundles` of a linked bundle are not
+   followed.
+
+A target that does not resolve is kept as written, and the concept that holds
+it stays valid. A tool MUST NOT refuse a concept, or drop a relationship,
+because a `urn:mif:` target did not resolve. A validator SHOULD report the
+target, as it reports a broken path link.
+
+A tool that cannot read a `location` (the folder is not there, or the tool
+does not read that URI scheme) treats that bundle as holding nothing, and
+SHOULD report the bundle by `name`. A `location` that is the root of the
+declaring bundle, or a folder that holds it, is not another bundle: a tool
+SHOULD NOT read it, and SHOULD report it in the same way. When more than one linked bundle holds the
+UUID, the first in the order declared is the answer, and a validator SHOULD
+report the others.
+
+Resolving is OPTIONAL. A tool that does not resolve links to another bundle
+leaves each `urn:mif:` target as it is. A tool that says it resolves them MUST
+follow the steps above.
+
+The frontmatter entry and its body line keep the `urn:mif:<uuid>` target
+whether or not it resolves. A tool MAY show a resolved target as a link to the
+concept's file.
+
+The reserved sub-namespaces of `urn:mif:` (§6.1) never name a concept, and
+this rule does not apply to them.
 
 ### 5.4 Citations (Level 3)
 
@@ -1096,7 +1152,7 @@ entity_types:
 Rules (enforced by `scripts/validate-ontologies.py`):
 
 - Every parent MUST resolve to a declared entity type — in this ontology, or in
-  one it `extends` (resolved across the full extends chain).
+  one it `extends` (resolved across the full extends chain, §10.8.7).
 - A subtype's `required` set MUST include every `required` field of each parent
   (substitutability). A subtype SHOULD add, not retype, parent fields (retyping is
   not machine-checked).
@@ -1340,7 +1396,7 @@ Relationships are mirrored in the body as standard markdown links under a `## Re
 
 Each line is `- <type> [Text](<target>)`. The type is a kebab-case token derived from the configured type name (§8.1.1); the target is a bundle-relative path to the target concept or a `urn:mif:` identifier. The frontmatter `relationships[]` array is authoritative; the body links are its OKF-legible mirror.
 
-Same-bundle targets SHOULD be bundle-relative paths, with `urn:mif:` targets reserved for out-of-bundle concepts (§5.3).
+Same-bundle targets SHOULD be bundle-relative paths, with `urn:mif:` targets reserved for out-of-bundle concepts (§5.3). §5.3.1 says how a tool finds such a concept.
 
 The matching frontmatter (one entry per body link):
 
@@ -1383,7 +1439,7 @@ is a `urn:mif:<uuid>`:
 | Property | Type | Required | Description |
 | --- | --- | --- | --- |
 | `type` | String | Yes | Type identifier (kebab-case; optional `ns:` prefix) |
-| `target` | String | Yes | Bundle-relative path to the target concept, or a `urn:mif:` identifier |
+| `target` | String | Yes | Bundle-relative path to the target concept, or a `urn:mif:` identifier (resolved as §5.3.1 says) |
 | `strength` | Decimal | No | Relationship strength (0.0-1.0) |
 | `metadata` | Object | No | Additional relationship metadata |
 
@@ -1810,6 +1866,50 @@ entity_types:
 3. **Explicit Override**: When conflicts exist, entity-level schema takes precedence
 4. **Documentation**: Ontology authors SHOULD document intentional overrides
 
+#### 10.8.7 Extending an Ontology
+
+An ontology names the ontologies it builds on in `ontology.extends`:
+
+```yaml
+ontology:
+  id: harbor-story
+  version: "1.0.0"
+  extends: [shared-universe]
+```
+
+An ontology inherits the entity types, traits and relationships of every
+ontology it extends, directly or through another. `harbor-story` MAY use an
+entity type that `shared-universe` declares without declaring it again.
+
+The chain is read parents first:
+
+1. For each id in `extends`, in the order listed, that ontology's own chain is
+   read, then the ontology itself.
+2. An ontology that is reached more than once is read once, at its first
+   place.
+3. The extending ontology is read last.
+
+An entity type read later replaces an entity type of the same name read
+earlier, as a whole; their fields are not merged. An ontology's own entity
+type therefore replaces an inherited one of the same name. After replacement,
+the entity types of the chain MUST still meet the `subtype_of` rules of
+§7.3.1.
+
+This replacement rule is for entity types. Fields of traits combine as
+§10.8.6 says. This version does not say how two definitions of one
+relationship in a chain combine.
+
+A chain MAY be any depth.
+
+A concept whose `ontology` reference (§4.3) names an ontology MAY use any
+entity type of that ontology's chain.
+
+The `extends` graph MUST be acyclic. A tool MUST NOT loop on a cycle and
+SHOULD report it. A tool SHOULD report an id in `extends` that it cannot find.
+
+This section does not say whether namespaces and discovery patterns are
+inherited.
+
 ---
 
 ## 11. Embedding References
@@ -1931,6 +2031,33 @@ provenance:
   wasDerivedFrom:                           # prov:wasDerivedFrom
     '@id': urn:mif:conversation:conv-456
 ```
+
+Two more OPTIONAL PROV fields record the history of the concept as a record:
+
+| Field | PROV term | Value | Meaning |
+| --- | --- | --- | --- |
+| `wasRevisionOf` | `prov:wasRevisionOf` | A node, or a list of nodes | The earlier version or versions that this concept revises |
+| `invalidatedAtTime` | `prov:invalidatedAtTime` | A date-time with a zone | When this concept was withdrawn as a record |
+
+```yaml
+provenance:
+  wasRevisionOf:                            # prov:wasRevisionOf
+    '@id': urn:mif:0b5f1c0e-7a43-4c1e-9b1d-2f6f0a4a8e11
+  invalidatedAtTime: 2026-06-01T00:00:00Z   # prov:invalidatedAtTime
+```
+
+`wasRevisionOf` is lineage: it says which record this one was made from by
+revising it. It does not replace the `supersedes` relationship (§8.2), which
+is the edge a tool follows in the bundle. A concept that revises and replaces
+another SHOULD carry the `supersedes` relationship, and MAY also carry
+`wasRevisionOf`.
+
+`invalidatedAtTime` is about the record, and `temporal.validUntil` (§9.1) is
+about the fact. A fact that stopped being true has a `validUntil`. A record
+that was withdrawn, for example because it was entered by mistake, has an
+`invalidatedAtTime`, and the fact it stated may never have been true. A
+consumer SHOULD NOT treat a concept that has an `invalidatedAtTime` in the past
+as current.
 
 ---
 
@@ -2250,6 +2377,14 @@ see [`profiles/ai-memory/SPECIFICATION.md`](profiles/ai-memory/SPECIFICATION.md)
 - Implementations SHOULD NOT elevate trust levels on import
 - External sources SHOULD be marked as `external_import`
 
+### 18.4 Linked Bundles
+
+- A `location` in `linked_bundles` (§5.3.1) is written by the bundle's author. A tool that resolves links reads it
+- A tool MUST NOT read a location that the bundle does not declare in order to resolve a target
+- A tool SHOULD NOT read a network location unless its user has allowed that
+- A tool SHOULD NOT read a location that is the declaring bundle's root or a folder that holds it, such as `..` or `/`
+- A concept found in a linked bundle is content from another source. A tool SHOULD NOT give it more trust than the bundle it came from has
+
 ---
 
 ## 19. IANA Considerations
@@ -2472,6 +2607,111 @@ citations:
   - **Relevance**: 0.95
   - Long-form annotation here.
 ```
+
+---
+
+## Appendix E: Modeling Guidance
+
+This appendix is not normative. It adds no rule. It says which existing part
+of the format fits three things that authors often need to record.
+
+### E.1 Saying More About a Relationship
+
+A relationship has a `type`, a `target`, a `strength`, and an open `metadata`
+object (§8.5). There are two ways to say more about it.
+
+**In `metadata`**, when the extra facts are simple values that belong to the
+edge alone:
+
+```yaml
+relationships:
+  - type: part-of
+    target: /semantic/harbor-crew.md
+    metadata:
+      role: first mate
+      since_chapter: 4
+```
+
+Nothing checks those keys: `metadata` is open, and `part-of` is a core type.
+A custom type, which has a namespace, can declare its properties (§8.3). They
+are then written under that namespace's prefix, for example
+`farm:breeding_date`, and a validator checks their values.
+
+**In a concept of its own**, when the statement needs what only a concept has:
+a body, provenance, citations, a validity window, or relationships of its own.
+The statement becomes a concept, and it relates to both ends:
+
+```yaml
+# /semantic/keeper-joins-crew.md
+type: semantic
+title: The keeper joins the harbor crew
+relationships:
+  - type: relates-to
+    target: /semantic/keeper.md
+  - type: relates-to
+    target: /semantic/harbor-crew.md
+```
+
+Other concepts can then cite, supersede or contradict that statement, which
+they cannot do to an entry in another concept's `relationships[]`.
+
+### E.2 Time Inside the Subject Matter
+
+`temporal` (§9) is about the concept as a record: when the fact it states
+holds, when it was recorded, and how fresh it is. Its values are date-times,
+and tools use them to decide what is current.
+
+A time that belongs to the subject is a different thing: the day in a story on
+which a scene happens, a geological period, a fiscal quarter, the third age of
+an invented world. Such a time often is not a date-time at all, and it says
+nothing about whether the concept is current.
+
+Record it as a field of the subject:
+
+- a field that the ontology's entity type declares (§10.8.3), where the
+  ontology can give it a form and require it. A concept carries those fields
+  in its `entity` block, which `schema/mif.schema.json` defines as
+  `EntityData` and the body of this specification does not yet describe; the
+  examples under `docs/examples/memories/` use it. Or
+- a key in `properties`, for a scalar value with no ontology behind it.
+
+```yaml
+ontology:
+  id: harbor-story
+  version: "1.0.0"
+entity:
+  name: The storm
+  entity_type: story-event
+  story_day: 12
+  era: Second Lamp
+temporal:
+  recordedAt: 2026-03-01T00:00:00Z   # when the author wrote this down, not when the storm happens
+```
+
+Do not put subject time in `temporal`. A scene set a thousand years ago is not
+a stale concept.
+
+### E.3 One Thing Inside Another
+
+A `namespace` (§10) is a scope: it says where a concept is filed and who
+shares it. The folder a concept is in (§3.3) is where its file is kept.
+Neither says that one thing is part of another, and both can change without
+the subject changing.
+
+To say that one thing is part of another, use a typed relationship: the core
+type `PartOf`, written `part-of` (§8.1.1, §8.2), or a relationship that an
+ontology defines. An ontology's relationship can name the entity types it runs
+from and to (`from` and `to` in `schema/ontology/ontology.schema.json`); a
+type declared in `.mif/config.yaml` cannot.
+
+```yaml
+relationships:
+  - type: part-of
+    target: /semantic/harbor-district.md
+```
+
+A tool can follow that edge, and it stays true when the concept is moved to
+another folder or namespace.
 
 ---
 

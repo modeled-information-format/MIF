@@ -118,7 +118,7 @@ entity_types:
 Rules (enforced by `scripts/validate-ontologies.py`):
 
 - Every parent MUST resolve to a declared entity type — in this ontology, or in
-  one it `extends` (resolved across the full extends chain).
+  one it `extends` (resolved across the full extends chain, [Extending an Ontology](/specification/namespace-model/#extending-an-ontology)).
 - A subtype's `required` set MUST include every `required` field of each parent
   (substitutability). A subtype SHOULD add, not retype, parent fields (retyping is
   not machine-checked).

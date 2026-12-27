@@ -1,0 +1,12 @@
+# Invented fixture for scripts/test_extends_entity_types.py.
+ontology:
+  id: ext-missing-parent
+  version: "0.1.0"
+  extends: [ext-not-in-the-corpus]
+entity_types:
+  - name: gamma
+    base: semantic
+    schema:
+      required: [name]
+      properties:
+        name: { type: string }

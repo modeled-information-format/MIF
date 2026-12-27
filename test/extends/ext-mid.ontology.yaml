@@ -1,0 +1,13 @@
+# Invented fixture for scripts/test_extends_entity_types.py.
+ontology:
+  id: ext-mid
+  version: "0.1.0"
+  extends: [ext-base]
+entity_types:
+  - name: person
+    base: semantic
+    schema:
+      required: [name, born]
+      properties:
+        name: { type: string }
+        born: { type: string }

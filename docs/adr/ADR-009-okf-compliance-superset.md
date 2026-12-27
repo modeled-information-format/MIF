@@ -28,6 +28,7 @@ related:
   - ADR-001-cognitive-triad-taxonomy.md
   - ADR-008-decay-model-rationale.md
   - ADR-021-container-profile.md
+  - ADR-028-links-between-bundles.md
 ---
 
 # ADR-009: OKF Compliance as a Superset (Pinned OKF v0.1)
@@ -211,6 +212,7 @@ independence (own governance). Mitigations:
 - [ADR-012: OKF Conformance as a Tested Invariant](ADR-012-okf-conformance-tested-invariant.md) — makes this decision machine-checkable.
 - [ADR-001: Cognitive Triad Taxonomy](ADR-001-cognitive-triad-taxonomy.md) — the base-type taxonomy is MIF's answer to OKF's deliberately-absent concept-type system.
 - [ADR-008: Decay Model Rationale](ADR-008-decay-model-rationale.md) — validity/freshness is MIF's answer to OKF's open "stale-vs-live" question.
+- [ADR-028: Links Between Bundles](ADR-028-links-between-bundles.md): a link out of a bundle that does not resolve is tolerated in the same way.
 
 ## Links
 

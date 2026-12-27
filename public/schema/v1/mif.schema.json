@@ -525,6 +525,18 @@
             { "$ref": "#/$defs/ProvNode" },
             { "type": "array", "items": { "$ref": "#/$defs/ProvNode" } }
           ]
+        },
+        "wasRevisionOf": {
+          "description": "OPTIONAL prov:wasRevisionOf — the earlier version or versions that this unit revises",
+          "oneOf": [
+            { "$ref": "#/$defs/ProvNode" },
+            { "type": "array", "items": { "$ref": "#/$defs/ProvNode" } }
+          ]
+        },
+        "invalidatedAtTime": {
+          "type": "string",
+          "format": "date-time",
+          "description": "OPTIONAL prov:invalidatedAtTime — when this unit was withdrawn as a record. Not the end of the fact's validity, which is temporal.validUntil"
         }
       },
       "additionalProperties": true

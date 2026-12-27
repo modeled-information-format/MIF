@@ -155,6 +155,39 @@ def check_subtype_of(ontology: dict, visible: dict[str, dict]) -> list[str]:
     return errors
 
 
+def check_chain_subtypes(ontology: dict, visible: dict[str, dict]) -> list[str]:
+    """`subtype_of` integrity of the chain after this ontology's own types have
+    replaced inherited ones (SPECIFICATION.md 10.8.7).
+
+    `check_subtype_of` checks the ontology's own types against their parents. This
+    checks the other direction, which only replacement can break: an INHERITED type
+    whose parent this ontology defines, and a cycle that runs through one of this
+    ontology's types and an inherited one. A problem that lies wholly in the
+    ancestors is theirs, and is reported when they are validated.
+    """
+    errors: list[str] = []
+    local = _type_info(ontology)
+    for name, info in visible.items():
+        if name in local:
+            continue
+        for p in info["subtype_of"]:
+            if p not in local:
+                continue
+            missing = local[p]["required"] - info["required"]
+            if missing:
+                errors.append(
+                    f"  - entity_type '{p}': replaces an inherited type, and the inherited "
+                    f"subtype '{name}' does not require its field(s) {sorted(missing)} "
+                    f"(a subtype must require at least the parent's)"
+                )
+    # A cycle wholly inside `local` is reported by check_subtype_of.
+    if not _subtype_cycles(local):
+        for line in _subtype_cycles(visible):
+            if any(f" {n} " in f"{line.replace('->', ' ')} " for n in local):
+                errors.append(line.replace("subtype_of cycle:", "subtype_of cycle across the extends chain:"))
+    return errors
+
+
 def validate_ontology(ontology_path: Path, schema_path: Path, corpus: dict[str, dict]) -> list[str]:
     """Validate a single ontology file against the schema (ajv) and subsumption integrity."""
     errors = []
@@ -165,6 +198,7 @@ def validate_ontology(ontology_path: Path, schema_path: Path, corpus: dict[str, 
         oid = ob.get("id") if isinstance(ob, dict) else None
         visible = visible_types(oid, corpus) if isinstance(oid, str) and oid else _type_info(ontology)
         errors.extend(check_subtype_of(ontology, visible))
+        errors.extend(check_chain_subtypes(ontology, visible))
     except yaml.YAMLError as e:
         errors.append(f"  - YAML parse error: {e}")
     except Exception as e:

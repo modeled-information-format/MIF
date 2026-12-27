@@ -123,12 +123,13 @@ PAGES: dict[str, tuple[str, str, list[str]]] = {
     ),
     "appendices": (
         "Appendices",
-        "Quick references for YAML frontmatter, relationship types, entity syntax, and citations.",
+        "Quick references for YAML frontmatter, relationship types, entity syntax, and citations, and modeling guidance.",
         [
             "Appendix A: YAML Frontmatter Quick Reference",
             "Appendix B: Relationship Types Quick Reference",
             "Appendix C: Entity Reference Syntax",
             "Appendix D: Citations Quick Reference",
+            "Appendix E: Modeling Guidance",
             "References",
         ],
     ),

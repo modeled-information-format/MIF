@@ -14,10 +14,33 @@
       "description": "Maps each custom namespace prefix used by this bundle's relationship_types (or any other namespaced token) to the IRI it expands to -- the same mapping SPECIFICATION.md 8.3's JSON-LD representation example shows added as a second @context array entry (e.g. {\"farm\": \"https://example.org/farm/\"}). scripts/mif_convert.py merges this into every JSON-LD projection emitted for the bundle, so a declared namespace prefix actually resolves to a real IRI on expansion instead of staying an opaque, unexpanded compact-IRI-looking string.",
       "propertyNames": { "pattern": "^[a-z][a-z0-9]*$" },
       "additionalProperties": { "type": "string", "format": "uri" }
+    },
+    "linked_bundles": {
+      "type": "array",
+      "description": "The bundles this bundle links to (SPECIFICATION.md 5.3.1). A urn:mif:<uuid> relationship target resolves by concept id against this bundle, then against each bundle listed here in the order listed. Bundles listed by a linked bundle are not followed.",
+      "items": { "$ref": "#/$defs/LinkedBundle" }
     }
   },
   "additionalProperties": true,
   "$defs": {
+    "LinkedBundle": {
+      "type": "object",
+      "description": "One bundle that this bundle links to.",
+      "required": ["name", "location"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "description": "Kebab-case token, unique in the list (uniqueness is checked by the validator; JSON Schema cannot express it for one key). A tool names the bundle by it in a report."
+        },
+        "location": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The root of the linked bundle: a path, or an absolute URI. A relative path is relative to the root of the bundle that declares it."
+        }
+      },
+      "additionalProperties": false
+    },
     "RelationshipTypeDeclaration": {
       "type": "object",
       "description": "One declared relationship type. A `namespace` marks it as a custom type: its kebab-cased `name`, prefixed with `namespace:`, is the value used in relationships[].type (e.g. name: BreedsWith, namespace: farm -> \"farm:breeds-with\"). No `namespace` means it documents one of the nine core types (SPECIFICATION.md 8.2); the core types' registration is fixed regardless of what's declared here.",

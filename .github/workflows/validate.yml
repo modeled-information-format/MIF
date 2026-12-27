@@ -75,6 +75,9 @@ jobs:
       - name: Custom relationship_types registry (.mif/config.yaml)
         run: python scripts/test_relationship_types_config.py
 
+      - name: Links to another bundle (linked_bundles, urn:mif targets)
+        run: python scripts/test_linked_bundles.py
+
       - name: Temporal consistency + properties construct regression suite
         run: python -m pytest scripts/test_temporal_and_properties.py -q
 
@@ -98,6 +101,9 @@ jobs:
 
       - name: Ontology reference version is semver or latest regression suite
         run: python -m pytest scripts/test_ontology_reference_version.py -q
+
+      - name: Converter reports an unknown top-level key regression suite
+        run: python -m pytest scripts/test_convert_unknown_keys.py -q
 
   schema-validation:
     name: Validate JSON-LD Projection Against Schema
@@ -192,6 +198,10 @@ jobs:
       - name: container-context.jsonld / context.jsonld shared-term drift check (issue #259)
         run: python scripts/check_container_context_drift.py
 
+      # In this job because it needs both pyld and ajv (npm ci).
+      - name: Provenance revision terms (wasRevisionOf, invalidatedAtTime) regression suite
+        run: python -m pytest scripts/test_provenance_revision.py -q
+
   docs-build:
     name: Build Docs Site (Astro)
     runs-on: ubuntu-latest
@@ -244,6 +254,9 @@ jobs:
 
       - name: Test subtype_of integrity
         run: python scripts/test_subtype_of.py
+
+      - name: Test what an ontology inherits through extends
+        run: python scripts/test_extends_entity_types.py
 
   adr-audit-citation-lint:
     # Diff-scoped guardrail against the #241 bug class: flags a NEWLY ADDED

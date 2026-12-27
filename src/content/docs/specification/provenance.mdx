@@ -76,3 +76,30 @@ provenance:
   wasDerivedFrom:                           # prov:wasDerivedFrom
     '@id': urn:mif:conversation:conv-456
 ```
+
+Two more OPTIONAL PROV fields record the history of the concept as a record:
+
+| Field | PROV term | Value | Meaning |
+| --- | --- | --- | --- |
+| `wasRevisionOf` | `prov:wasRevisionOf` | A node, or a list of nodes | The earlier version or versions that this concept revises |
+| `invalidatedAtTime` | `prov:invalidatedAtTime` | A date-time with a zone | When this concept was withdrawn as a record |
+
+```yaml
+provenance:
+  wasRevisionOf:                            # prov:wasRevisionOf
+    '@id': urn:mif:0b5f1c0e-7a43-4c1e-9b1d-2f6f0a4a8e11
+  invalidatedAtTime: 2026-06-01T00:00:00Z   # prov:invalidatedAtTime
+```
+
+`wasRevisionOf` is lineage: it says which record this one was made from by
+revising it. It does not replace the `supersedes` relationship ([Core Relationship Types (Recommended)](/specification/relationship-types/#core-relationship-types-recommended)), which
+is the edge a tool follows in the bundle. A concept that revises and replaces
+another SHOULD carry the `supersedes` relationship, and MAY also carry
+`wasRevisionOf`.
+
+`invalidatedAtTime` is about the record, and `temporal.validUntil` ([Temporal Properties](/specification/temporal-model/#temporal-properties)) is
+about the fact. A fact that stopped being true has a `validUntil`. A record
+that was withdrawn, for example because it was entered by mistake, has an
+`invalidatedAtTime`, and the fact it stated may never have been true. A
+consumer SHOULD NOT treat a concept that has an `invalidatedAtTime` in the past
+as current.

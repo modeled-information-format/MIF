@@ -1,0 +1,12 @@
+# Invented fixture for scripts/test_extends_entity_types.py.
+ontology:
+  id: ext-keeps-subtype
+  version: "0.1.0"
+  extends: [ext-ranks]
+entity_types:
+  - name: person
+    base: semantic
+    schema:
+      required: [name]
+      properties:
+        name: { type: string }

@@ -1,0 +1,9 @@
+linked_bundles:
+  - name: universe
+    location: ../universe
+  - name: missing
+    location: ../not-there
+  - name: remote
+    location: https://example.org/bundles/house-style/
+  - name: second
+    location: ../second

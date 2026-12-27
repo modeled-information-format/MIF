@@ -171,7 +171,7 @@ Relationships are mirrored in the body as standard markdown links under a `## Re
 
 Each line is `- <type> [Text](<target>)`. The type is a kebab-case token derived from the configured type name ([Type Tokens](#type-tokens)); the target is a bundle-relative path to the target concept or a `urn:mif:` identifier. The frontmatter `relationships[]` array is authoritative; the body links are its OKF-legible mirror.
 
-Same-bundle targets SHOULD be bundle-relative paths, with `urn:mif:` targets reserved for out-of-bundle concepts ([Relationship Syntax](/specification/markdown-format/#relationship-syntax)).
+Same-bundle targets SHOULD be bundle-relative paths, with `urn:mif:` targets reserved for out-of-bundle concepts ([Relationship Syntax](/specification/markdown-format/#relationship-syntax)). [Links to Another Bundle](/specification/markdown-format/#links-to-another-bundle) says how a tool finds such a concept.
 
 The matching frontmatter (one entry per body link):
 
@@ -214,6 +214,6 @@ is a `urn:mif:<uuid>`:
 | Property | Type | Required | Description |
 | --- | --- | --- | --- |
 | `type` | String | Yes | Type identifier (kebab-case; optional `ns:` prefix) |
-| `target` | String | Yes | Bundle-relative path to the target concept, or a `urn:mif:` identifier |
+| `target` | String | Yes | Bundle-relative path to the target concept, or a `urn:mif:` identifier (resolved as [Links to Another Bundle](/specification/markdown-format/#links-to-another-bundle) says) |
 | `strength` | Decimal | No | Relationship strength (0.0-1.0) |
 | `metadata` | Object | No | Additional relationship metadata |

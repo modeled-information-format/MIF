@@ -53,6 +53,14 @@
         "wasAssociatedWith": {
           "@id": "prov:wasAssociatedWith",
           "@type": "@id"
+        },
+        "wasRevisionOf": {
+          "@id": "prov:wasRevisionOf",
+          "@type": "@id"
+        },
+        "invalidatedAtTime": {
+          "@id": "prov:invalidatedAtTime",
+          "@type": "xsd:dateTime"
         }
       }
     },

@@ -88,7 +88,8 @@ bundle:
 7. **Custom relationship type registry (opt-in).** Once a bundle has a
    `.mif/config.yaml` declaring `relationship_types` (SPECIFICATION.md §8.1/8.3),
    every namespaced (custom) relationship type used in that bundle must be
-   declared there. Bundles without `.mif/config.yaml` keep the fully-lenient
+   declared there. Bundles without `.mif/config.yaml`, and bundles whose file
+   has no `relationship_types` key, keep the fully-lenient
    behavior of (5)/(6) unchanged; bare/core types (no `namespace:` prefix) are
    never gated by this check.
 8. **Declared property value constraints (opt-in).** A declared custom type's
@@ -97,12 +98,24 @@ bundle:
    a property declared `range: [0.0, 1.0]` rejects a metadata value of `5.0`.
    `inverse`/`symmetric` are declaration-only and not checked (they describe a
    cross-relationship graph shape, not a single relationship's own values).
+9. **Links to another bundle (warnings, with `--resolve-links`).** A bundle's
+   `.mif/config.yaml` may declare `linked_bundles` (SPECIFICATION.md §5.3.1);
+   a name declared twice there is an error. With `--resolve-links`, every
+   `urn:mif:<uuid>` relationship target is resolved by concept `id` against
+   the bundle, then against each linked bundle in the order declared. A target
+   that resolves nowhere or is not a concept identifier, a linked bundle that
+   cannot be read, and a UUID that more than one linked bundle holds are
+   reported as warnings. Only declared locations that are folders on the
+   machine are read, and never one that is the bundle itself or a folder that
+   holds it. A location that cannot be examined or listed is reported in the
+   same way.
 
 Run it with:
 
 ```bash
 python scripts/okf_validate.py            # examples/ + profiles/*/examples/
 python scripts/okf_validate.py <bundle>   # a specific bundle
+python scripts/okf_validate.py <bundle> --resolve-links   # also resolve urn:mif: targets
 python scripts/mif_convert.py roundtrip <bundle> [<bundle> ...]
 ```
 

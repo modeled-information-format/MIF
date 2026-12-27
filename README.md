@@ -8,7 +8,7 @@
 # MIF — Modeled Information Format
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Spec Version](https://img.shields.io/badge/spec-v1.5.0-blue.svg)](./SPECIFICATION.md)
+[![Spec Version](https://img.shields.io/badge/spec-v1.6.0-blue.svg)](./SPECIFICATION.md)
 [![OKF Compliant](https://img.shields.io/badge/OKF-v0.1%20compliant-5c4a32.svg)](./docs/okf-conformance.md)
 [![Docs](https://img.shields.io/badge/docs-mif--spec.dev-5c4a32.svg)](https://mif-spec.dev)
 [![CI](https://github.com/modeled-information-format/MIF/actions/workflows/validate.yml/badge.svg)](https://github.com/modeled-information-format/MIF/actions/workflows/validate.yml)
@@ -104,6 +104,12 @@ The derived JSON-LD projection is regenerated, never hand-edited:
 ```bash
 python scripts/mif_convert.py emit-jsonld examples --out-dir jsonld
 ```
+
+The converter carries MIF's own fields and everything under `extensions`. A
+top-level key that is not a MIF field is not carried: `to-jsonld`,
+`to-markdown` and `emit-jsonld` print a warning on standard error that names
+it. Add `--strict` to make them exit 1 and write nothing instead. Put data
+that MIF does not define under `extensions`.
 
 ## Key Features
 
@@ -246,25 +252,23 @@ python scripts/migrate_0_1_to_1_0.py <old-bundle> <new-bundle>
 
 ## Specification
 
-See [SPECIFICATION.md](./SPECIFICATION.md) for the complete v1.5.0 specification,
+See [SPECIFICATION.md](./SPECIFICATION.md) for the complete v1.6.0 specification,
 and the [Schema Reference](./docs/SCHEMA-REFERENCE.md) for a per-field reference to
 the top-level properties. The authoritative, machine-checkable definition of every
 property is [`schema/mif.schema.json`](./schema/mif.schema.json).
 
 ### How the specification site is published
 
-<https://mif-spec.dev> is built from this repository (`astro.config.mjs`,
-`src/content/docs/`, `public/`) and deployed to GitHub Pages by
-[`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml). It rebuilds
-on every push to `main`, when the
-[`ontologies`](https://github.com/modeled-information-format/ontologies)
-repository publishes a corpus release, once a day, and on a manual run.
+<https://mif-spec.dev> is the organization site. It is published by the
+"Deploy Pages site" workflow of the
+[`modeled-information-format.github.io`](https://github.com/modeled-information-format/modeled-information-format.github.io)
+repository, which builds the specification from this repository's `main`
+branch (`astro.config.mjs`, `src/content/docs/`, `public/`) and serves it with
+the landing page and the ecosystem docs. This repository has no Pages deploy of
+its own.
 
-The same specification is also composed into the organization site,
-<https://modeled-information-format.github.io>, at the same paths. That site
-builds the spec itself from this repository's `main` branch.
 [`.github/workflows/notify-org-site.yml`](./.github/workflows/notify-org-site.yml)
-asks it to rebuild by sending its repository a `mif-spec-updated`
+asks that site to rebuild by sending its repository a `mif-spec-updated`
 `repository_dispatch` event on every push to `main`.
 
 Each merge to `main`, Dependabot merges included, therefore rebuilds and
@@ -272,20 +276,23 @@ publishes the whole organization site. That includes landing page and docs
 changes merged in the `.github` and `doc-site` repositories and not yet
 published. This is the owner's decision of 2026-12-24.
 
-A scheduled or manual run of this repository's own deploy, or one started by a
-corpus release, does not notify the organization site. To publish that site
-without a merge here, or after a failed notification, run its "Deploy Pages
-site" workflow by hand:
+The ontology files under <https://mif-spec.dev/ontologies/> are published by
+the [`ontologies`](https://github.com/modeled-information-format/ontologies)
+repository's own site.
+
+To publish the organization site without a merge here, or after a failed
+notification, run its "Deploy Pages site" workflow by hand:
 
 ```bash
 gh workflow run "Deploy Pages site" \
   --repo modeled-information-format/modeled-information-format.github.io
 ```
 
-The page at `/` and the page at
-[`/introduction/`](https://mif-spec.dev/introduction/) show the same text,
-which is kept in `src/content/docs/introduction.mdx` only; `index.mdx` imports
-it. `/introduction/` is the one in the sidebar and the search index.
+On `mif-spec.dev` the organization site's landing page is at `/`, and the
+specification starts at [`/introduction/`](https://mif-spec.dev/introduction/).
+In a local build of this repository, `/` and `/introduction/` show the same
+text, which is kept in `src/content/docs/introduction.mdx` only; `index.mdx`
+imports it. `/introduction/` is the one in the sidebar and the search index.
 
 ## Contributing
 
@@ -308,8 +315,8 @@ If you use MIF in your research or projects, please cite it:
 @software{allen_mif_2026,
   author       = {Allen, Robert},
   title        = {{MIF: Modeled Information Format}},
-  version      = {1.5.0},
-  date         = {2026-12-12},
+  version      = {1.6.0},
+  date         = {2026-12-24},
   url          = {https://mif-spec.dev},
   license      = {MIT}
 }

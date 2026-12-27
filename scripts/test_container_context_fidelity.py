@@ -120,6 +120,27 @@ def check_extensions_scalar_and_nested_survive_expand() -> list[str]:
     return errors
 
 
+def check_provenance_revision_terms_round_trip() -> list[str]:
+    """wasRevisionOf and invalidatedAtTime (SPECIFICATION.md 12.3, ADR-013 as
+    amended 2026-12) are in the container's scoped provenance context too.
+    With no term there, JSON-LD expansion drops them without a warning."""
+    errors = []
+    provenance = {
+        "wasRevisionOf": "urn:mif:corpus:previous",
+        "invalidatedAtTime": "2026-06-01T00:00:00Z",
+    }
+    doc = {"@context": CONTAINER_CONTEXT, "@type": "MemoryCorpus", "records": [], "provenance": provenance}
+    expanded = _expand(doc)
+    text = json.dumps(expanded)
+    for iri in ("http://www.w3.org/ns/prov#wasRevisionOf", "http://www.w3.org/ns/prov#invalidatedAtTime"):
+        if iri not in text:
+            errors.append(f"{iri} is missing from the expanded corpus: {text}")
+    compacted = _compact(expanded, CONTAINER_CONTEXT)
+    if compacted.get("provenance") != provenance:
+        errors.append(f"provenance did not round-trip: got {compacted.get('provenance')!r}")
+    return errors
+
+
 def check_provenance_wasderivedfrom_round_trip() -> list[str]:
     errors = []
     doc = {
@@ -200,6 +221,7 @@ CHECKS = [
     ("extensions survives expand as an opaque @json literal, not an @container:@index map (#257)",
      check_extensions_scalar_and_nested_survive_expand),
     ("provenance.wasDerivedFrom round-trips", check_provenance_wasderivedfrom_round_trip),
+    ("provenance.wasRevisionOf and invalidatedAtTime expand and round-trip", check_provenance_revision_terms_round_trip),
     ("kind:document payload hash survives expand/compact", check_document_payload_hash_round_trip),
     ("provenance ProvNode forms (id-keyed node, other PROV relations) survive expand/compact",
      check_provenance_provnode_forms_round_trip),

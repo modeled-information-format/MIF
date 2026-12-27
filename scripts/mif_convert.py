@@ -20,6 +20,12 @@ Usage::
     python mif_convert.py to-markdown <concept.jsonld> [out.md]
     python mif_convert.py roundtrip <bundle-dir> [bundle-dir ...]
     python mif_convert.py emit-jsonld <bundle-dir> --out-dir jsonld
+
+A top-level key that is not a MIF field is not carried into the output.
+``to-jsonld``, ``to-markdown`` and ``emit-jsonld`` print a warning on standard
+error that names each such key. With ``--strict`` they exit 1 instead and
+write nothing. Data that MIF does not define belongs under ``extensions``,
+which is carried through unchanged.
 """
 
 from __future__ import annotations
@@ -84,6 +90,47 @@ FRONTMATTER_ORDER = [
     "entity",
     "extensions",
 ]
+
+
+# Frontmatter keys copied unchanged into JSON-LD, and back. ``id`` and ``type``
+# are carried as ``@id`` and ``conceptType``.
+PASSTHROUGH_KEYS = [key for key in FRONTMATTER_ORDER if key not in ("id", "type")]
+
+# Top-level JSON-LD keys this converter writes or reads, beside the
+# passthrough keys. ``timestamp`` and ``description`` are mirrors that
+# md_to_jsonld() derives from ``modified``/``created`` and ``summary``.
+JSONLD_KEYS = {"@context", "@id", "@type", "conceptType", "timestamp", "description", "content"}
+
+
+def unknown_frontmatter_keys(frontmatter: dict) -> list[str]:
+    """Top-level frontmatter keys md_to_jsonld() does not carry, in file order."""
+    return [str(key) for key in frontmatter if key not in FRONTMATTER_ORDER]
+
+
+def unknown_jsonld_keys(jsonld: dict) -> list[str]:
+    """Top-level JSON-LD keys jsonld_to_md() does not carry, in file order."""
+    return [
+        str(key)
+        for key in jsonld
+        if key not in JSONLD_KEYS and key not in PASSTHROUGH_KEYS
+    ]
+
+
+def report_unknown_keys(src: Path, keys: list[str], strict: bool) -> bool:
+    """Report top-level keys that the conversion of ``src`` does not carry.
+
+    Prints one line per key on standard error. Returns True when the caller
+    must stop without writing: ``strict`` is set and there is at least one
+    such key."""
+    level = "error" if strict else "warning"
+    outcome = "is not converted" if strict else "was dropped"
+    for key in keys:
+        print(
+            f"{level}: {src}: top-level key '{key}' is not a MIF field and "
+            f"{outcome}; put it under 'extensions' to keep it",
+            file=sys.stderr,
+        )
+    return strict and bool(keys)
 
 
 def stringify_datetimes(obj: Any) -> Any:
@@ -152,29 +199,7 @@ def md_to_jsonld(frontmatter: dict, body: str, namespaces: dict[str, str] | None
     if "type" in fm:
         jsonld["conceptType"] = fm["type"]
 
-    passthrough = [
-        "memoryType",
-        "created",
-        "modified",
-        "namespace",
-        "title",
-        "summary",
-        "properties",
-        "compressedAt",
-        "tags",
-        "aliases",
-        "temporal",
-        "provenance",
-        "embedding",
-        "relationships",
-        "citations",
-        "documents",
-        "entities",
-        "ontology",
-        "entity",
-        "extensions",
-    ]
-    for key in passthrough:
+    for key in PASSTHROUGH_KEYS:
         if key in fm:
             jsonld[key] = fm[key]
 
@@ -195,29 +220,7 @@ def jsonld_to_md(jsonld: dict) -> tuple[dict, str]:
     if "conceptType" in jsonld:
         fm["type"] = jsonld["conceptType"]
 
-    passthrough = [
-        "memoryType",
-        "created",
-        "modified",
-        "namespace",
-        "title",
-        "summary",
-        "properties",
-        "compressedAt",
-        "tags",
-        "aliases",
-        "temporal",
-        "provenance",
-        "embedding",
-        "relationships",
-        "citations",
-        "documents",
-        "entities",
-        "ontology",
-        "entity",
-        "extensions",
-    ]
-    for key in passthrough:
+    for key in PASSTHROUGH_KEYS:
         if key in jsonld:
             fm[key] = jsonld[key]
 
@@ -247,6 +250,13 @@ def roundtrip_file(md_path: Path) -> str | None:
     recovered = serialize_markdown(fm2, body2)
     expected = serialize_markdown(frontmatter, body)
     if recovered != expected:
+        unknown = unknown_frontmatter_keys(frontmatter)
+        if unknown:
+            keys = ", ".join(f"'{key}'" for key in unknown)
+            return (
+                f"round-trip drift in {md_path}: top-level key(s) {keys} are not "
+                "MIF fields and are dropped; put them under 'extensions'"
+            )
         return f"round-trip drift in {md_path}"
     return None
 
@@ -278,8 +288,12 @@ def cmd_roundtrip(bundles: list[Path]) -> int:
     return 0
 
 
-def cmd_to_jsonld(src: Path, out: Path | None, bundle: Path | None = None) -> int:
+def cmd_to_jsonld(
+    src: Path, out: Path | None, bundle: Path | None = None, strict: bool = False
+) -> int:
     frontmatter, body = parse_markdown(src.read_text())
+    if report_unknown_keys(src, unknown_frontmatter_keys(frontmatter), strict):
+        return 1
     namespaces = bundle_namespaces(bundle) if bundle else None
     jsonld = md_to_jsonld(frontmatter, body, namespaces)
     text = json.dumps(jsonld, indent=2, ensure_ascii=False)
@@ -291,8 +305,10 @@ def cmd_to_jsonld(src: Path, out: Path | None, bundle: Path | None = None) -> in
     return 0
 
 
-def cmd_to_markdown(src: Path, out: Path | None) -> int:
+def cmd_to_markdown(src: Path, out: Path | None, strict: bool = False) -> int:
     jsonld = json.loads(src.read_text())
+    if report_unknown_keys(src, unknown_jsonld_keys(jsonld), strict):
+        return 1
     fm, body = jsonld_to_md(jsonld)
     text = serialize_markdown(fm, body)
     if out:
@@ -303,19 +319,28 @@ def cmd_to_markdown(src: Path, out: Path | None) -> int:
     return 0
 
 
-def cmd_emit_jsonld(bundles: list[Path], out_dir: Path) -> int:
-    count = 0
+def cmd_emit_jsonld(bundles: list[Path], out_dir: Path, strict: bool = False) -> int:
+    # Read and check every concept before writing any file, so that a strict
+    # run that fails leaves no partial output.
+    pending: list[tuple[Path, dict]] = []
+    stop = False
     for bundle in bundles:
         namespaces = bundle_namespaces(bundle)
         for md_path in iter_concepts(bundle):
             frontmatter, body = parse_markdown(md_path.read_text())
+            if report_unknown_keys(md_path, unknown_frontmatter_keys(frontmatter), strict):
+                stop = True
+                continue
             jsonld = md_to_jsonld(frontmatter, body, namespaces)
             rel = md_path.relative_to(bundle).with_suffix(".jsonld")
-            dest = out_dir / bundle.name / rel
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            dest.write_text(json.dumps(jsonld, indent=2, ensure_ascii=False) + "\n")
-            count += 1
-    print(f"Emitted {count} JSON-LD projection(s) to {out_dir}")
+            pending.append((out_dir / bundle.name / rel, jsonld))
+    if stop:
+        print("Emitted nothing: --strict and at least one unknown top-level key", file=sys.stderr)
+        return 1
+    for dest, jsonld in pending:
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(json.dumps(jsonld, indent=2, ensure_ascii=False) + "\n")
+    print(f"Emitted {len(pending)} JSON-LD projection(s) to {out_dir}")
     return 0
 
 
@@ -337,12 +362,26 @@ def main() -> None:
     p_m.add_argument("input")
     p_m.add_argument("output", nargs="?")
 
+    for strict_parser in (p_j, p_m):
+        strict_parser.add_argument(
+        "--strict",
+        action="store_true",
+        help="Exit 1 and write nothing if a top-level key is not a MIF field. "
+        "Without it, each such key is dropped with a warning on standard error.",
+        )
+
     p_r = sub.add_parser("roundtrip", help="Assert lossless round-trip over bundles")
     p_r.add_argument("bundles", nargs="+")
 
     p_e = sub.add_parser("emit-jsonld", help="Emit derived JSON-LD projections")
     p_e.add_argument("bundles", nargs="+")
     p_e.add_argument("--out-dir", default="jsonld")
+    p_e.add_argument(
+        "--strict",
+        action="store_true",
+        help="Exit 1 and write nothing if a top-level key is not a MIF field. "
+        "Without it, each such key is dropped with a warning on standard error.",
+    )
 
     args = parser.parse_args()
 
@@ -351,13 +390,16 @@ def main() -> None:
             Path(args.input),
             Path(args.output) if args.output else None,
             Path(args.bundle) if args.bundle else None,
+            args.strict,
         ))
     if args.command == "to-markdown":
-        sys.exit(cmd_to_markdown(Path(args.input), Path(args.output) if args.output else None))
+        sys.exit(cmd_to_markdown(
+            Path(args.input), Path(args.output) if args.output else None, args.strict
+        ))
     if args.command == "roundtrip":
         sys.exit(cmd_roundtrip([Path(b) for b in args.bundles]))
     if args.command == "emit-jsonld":
-        sys.exit(cmd_emit_jsonld([Path(b) for b in args.bundles], Path(args.out_dir)))
+        sys.exit(cmd_emit_jsonld([Path(b) for b in args.bundles], Path(args.out_dir), args.strict))
 
 
 if __name__ == "__main__":
