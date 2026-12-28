@@ -118,8 +118,8 @@ def test_container_memory_record_without_either_is_invalid():
 
 # --------------------------------------------------------------------------- #
 # Mirror consistency: the canonical root (schema/, public/schema/) and the
-# "live" versioned mirror that public/schema/index.json's `latest`/`v1`
-# aliases currently point at must be byte-identical for mif.schema.json and
+# "live" versioned mirror that public/schema/index.json's `latest` alias and
+# the alias of its major version, such as `v1`, currently point at must be byte-identical for mif.schema.json and
 # container.schema.json -- same invariant schema-check.yml's own
 # mirror-alias gate enforces (see issue #184: canonical changed, `latest`
 # left stale, gate caught it). A frozen, already-released version (anything
@@ -138,7 +138,7 @@ def test_canonical_root_matches_public_mirror(schema_name):
 
 
 @pytest.mark.parametrize("schema_name", ["mif.schema.json", "container.schema.json"])
-@pytest.mark.parametrize("alias", ["latest", "v1"])
+@pytest.mark.parametrize("alias", ["latest", f"v{_live_mirror_version().split('.')[0]}"])
 def test_live_alias_mirror_matches_canonical_root(schema_name, alias):
     live_version = _live_mirror_version()
     canonical = (PUBLIC_SCHEMA_DIR / schema_name).read_text()

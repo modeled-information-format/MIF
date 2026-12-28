@@ -12,6 +12,8 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import mif_convert  # noqa: E402
@@ -197,8 +199,7 @@ def test_command_line_strict_flag(tmp_path, monkeypatch, capsys):
         (["emit-jsonld", str(tmp_path / "bundle"), "--out-dir", str(tmp_path / "o"), "--strict"], 1),
     ):
         monkeypatch.setattr(sys, "argv", ["mif_convert.py", *argv])
-        try:
+        with pytest.raises(SystemExit) as stop:
             mif_convert.main()
-        except SystemExit as exit_:
-            assert exit_.code == code, argv
+        assert stop.value.code == code, argv
         capsys.readouterr()

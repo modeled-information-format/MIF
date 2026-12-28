@@ -1,5 +1,5 @@
-# Valid: parent `control` is not local, but the ontology extends another, so the
-# parent may resolve in an ancestor — not an error.
+# Valid only if an ontology that this one extends declares the parent `control`,
+# which is not local. Otherwise it is an error. The test checks both.
 ontology:
   id: extended-subtype
   version: "0.1.0"

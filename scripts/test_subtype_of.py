@@ -27,29 +27,29 @@ def _load(name: str) -> dict:
     return yaml.safe_load((ROOT / "test" / "subtype_of" / name).read_text())
 
 
-# (label, fixture, extra ancestor-visible types, should_pass)
+# (label, fixture, extra ancestor-visible types, text of the only error, or None)
 CASES = [
-    ("valid local subtype + compatible schema", "valid.ontology.yaml", {}, True),
+    ("valid local subtype + compatible schema", "valid.ontology.yaml", {}, None),
     ("parent resolved from an ancestor", "extended.ontology.yaml",
-     {"control": {"required": set(), "subtype_of": []}}, True),
-    ("extends-but-parent-unresolvable is rejected", "extended.ontology.yaml", {}, False),
-    ("dangling parent rejected", "dangling.ontology.yaml", {}, False),
-    ("cycle rejected", "cyclic.ontology.yaml", {}, False),
-    ("self-reference rejected", "self.ontology.yaml", {}, False),
-    ("substitutability-incompatible subtype rejected", "incompatible.ontology.yaml", {}, False),
+     {"control": {"required": set(), "subtype_of": []}}, None),
+    ("extends-but-parent-unresolvable is rejected", "extended.ontology.yaml", {}, "parent 'control' is not a declared"),
+    ("dangling parent rejected", "dangling.ontology.yaml", {}, "parent 'control' is not a declared"),
+    ("cycle rejected", "cyclic.ontology.yaml", {}, "cycle: a -> b -> a"),
+    ("self-reference rejected", "self.ontology.yaml", {}, "cannot reference itself"),
+    ("substitutability-incompatible subtype rejected", "incompatible.ontology.yaml", {}, "missing parent field(s) ['b']"),
 ]
 
 
 def main() -> int:
     failed = []
-    for label, fname, ancestors, should_pass in CASES:
+    for label, fname, ancestors, error in CASES:
         data = _load(fname)
         visible = dict(ancestors)
         visible.update(_mod._type_info(data))
         errs = _mod.check_subtype_of(data, visible)
-        ok = (len(errs) == 0) == should_pass
+        ok = not errs if error is None else len(errs) == 1 and error in errs[0]
         verdict = "PASS" if ok else "FAIL"
-        expect = "no errors" if should_pass else "errors"
+        expect = "no errors" if error is None else repr(error)
         print(f"{verdict}: {label} ({fname}, expected {expect}) -> {errs or 'no errors'}")
         if not ok:
             failed.append(label)
