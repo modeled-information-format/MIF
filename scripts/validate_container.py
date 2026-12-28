@@ -62,8 +62,10 @@ def validate_corpus(path: Path) -> list[str]:
     """Validate one *.corpus.json file. Returns a list of error strings (empty if valid)."""
     errors: list[str] = []
     try:
-        corpus = json.loads(path.read_text())
-    except json.JSONDecodeError as e:
+        corpus = json.loads(path.read_text(encoding="utf-8"))
+    except OSError as e:
+        return [f"{path}: could not be read: {e}"]
+    except ValueError as e:  # not JSON, or not UTF-8
         return [f"{path}: invalid JSON: {e}"]
 
     for line in _ajv_validate(CONTAINER_SCHEMA, corpus, extra_refs=(MIF_SCHEMA,)):
@@ -85,7 +87,9 @@ def validate_corpus(path: Path) -> list[str]:
     memory: dict[str, dict] = {}
     document: dict[str, dict] = {}
     order: list[tuple[int, str]] = []
-    for i, record in enumerate(corpus.get("records", [])):
+    records = corpus.get("records")
+    # The envelope check has reported a value that is not a list.
+    for i, record in enumerate(records if isinstance(records, list) else []):
         if not isinstance(record, dict):
             errors.append(f"{path}: records[{i}]: expected an object, got {type(record).__name__}")
             continue

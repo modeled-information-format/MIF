@@ -21,7 +21,7 @@ OKF conformance and round-trips losslessly to JSON-LD.
 
 ## Prerequisites
 
-- Python 3.12+ with two packages (`pip install pyyaml jsonschema`)
+- Python 3.12+ with three packages (`pip install pyyaml jsonschema rfc3987`)
 - Node.js, for the last step
 - A clone of this repository (the scripts live in `scripts/`)
 

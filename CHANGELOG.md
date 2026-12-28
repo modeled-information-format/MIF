@@ -29,6 +29,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The validators check every file, and never pass when they checked nothing.** Some bundles
+  that passed now fail. `okf_validate.py` refuses a bundle without concepts and
+  `relationships` that is not a list or has an entry without fields, and one bad file no
+  longer hides the others. It ignores examples in code blocks, and accepts brackets in a
+  link's text and parentheses or `%20` in its address. The Relationships section also ends at
+  a first-level heading.
+  `validate-ontologies.py` reads subfolders, and refuses an id or an entity name that is used
+  twice. Of the version folders, it reads only the newest copy of an ontology that is nowhere
+  else. `validate_container.py` names a file that it cannot read. `validate-namespaces.py`
+  lists the namespaces that no ontology declares.
 - **The converters lose nothing without a message.** `emit-jsonld` stops if two bundles would
   write the same file. `emit-jsonld` and `roundtrip` fail for a missing folder and for a
   bundle without concepts. A file that cannot be opened, or that has invalid YAML, `.nan`,

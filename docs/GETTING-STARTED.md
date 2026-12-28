@@ -10,7 +10,7 @@ This guide walks you through implementing the Modeled Information Format (MIF) i
 
 - Basic understanding of JSON-LD or YAML
 - A text editor or IDE
-- (Optional) Python 3.12+ for the scripts in `scripts/`, with `pip install pyyaml jsonschema`
+- (Optional) Python 3.12+ for the scripts in `scripts/`, with `pip install pyyaml jsonschema rfc3987`
 
 ## Quick Start
 

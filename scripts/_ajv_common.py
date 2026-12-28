@@ -15,7 +15,7 @@ import tempfile
 from collections.abc import Mapping
 from pathlib import Path
 
-_RESULT_LINE = re.compile(r"^(?P<path>.+\.json) (?:valid|invalid)$")
+_RESULT_LINE = re.compile(r"^(?P<path>.+\.json) (?P<verdict>valid|invalid)$")
 
 # npx resolves ajv-cli from node_modules relative to its working directory;
 # pin it to the repo root so the lockfile-pinned install is used no matter
@@ -41,7 +41,9 @@ def _parse_stream(
             name = stem_to_name.get(stem)
             if name is None:
                 return False
-            seen.add(name)
+            # An invalid instance needs an error line. Without one, the output was cut off.
+            if m.group("verdict") == "valid":
+                seen.add(name)
             current = results[name]
         elif current is not None:
             current.append(line)
@@ -52,6 +54,10 @@ def _parse_stream(
             # silently dropping it.
             preamble.append(line)
     return True
+
+
+# How many files one command names. The system limits the length of a command.
+BATCH_SIZE = 1000
 
 
 def ajv_validate_batch(
@@ -91,6 +97,12 @@ def ajv_validate_batch(
     for name in names:
         if "/" in name or "\\" in name:
             raise ValueError(f"instance name must not contain path separators: {name!r}")
+    if len(names) > BATCH_SIZE:
+        merged: dict[str, list[str]] = {}
+        for i in range(0, len(names), BATCH_SIZE):
+            part = {name: instances[name] for name in names[i : i + BATCH_SIZE]}
+            merged |= ajv_validate_batch(schema, part, extra_refs=extra_refs, use_npx=use_npx)
+        return merged
 
     binary = ["npx", "--no-install", "ajv"] if use_npx else ["ajv"]
 
@@ -151,14 +163,16 @@ def ajv_validate_batch(
             return {n: raw for n in names}
 
         preamble_text = [ln for ln in preamble if ln.strip()]
-        out = {name: preamble_text + [ln for ln in lines if ln.strip()] for name, lines in results.items()}
+        # The preamble can be a general message, so a valid instance does not get it.
+        errors = {name: [ln for ln in lines if ln.strip()] for name, lines in results.items()}
+        out = {name: preamble_text + lines if lines else [] for name, lines in errors.items()}
         # ajv exited nonzero: any instance with no result line at all was
         # never validated (crash/kill mid-batch) -- fail closed, never
         # report it valid by silence.
         for name in names:
             if name not in seen and not out[name]:
                 out[name] = preamble_text + [
-                    f"ajv exited {proc.returncode} without reporting a result for this instance; treating as failed"
+                    f"ajv exited {proc.returncode} without an error or a valid result for this instance; treating as failed"
                 ]
         return out
 
