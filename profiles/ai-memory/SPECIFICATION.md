@@ -82,20 +82,14 @@ formulas are identical.
 The exponential decay model
 
 ```
-strength = e^(-t / halfLife)
+strength = 0.5^(t / halfLife)
 ```
 
-is the Ebbinghaus forgetting curve (Ebbinghaus, 1885): retention of an
-un-reinforced memory declines exponentially with elapsed time. Writing `R` for
-retrievability, `t` for time elapsed, and `S` for memory strength, the curve is
-
-```
-R = e^(-t / S)
-```
-
-Modern replication (Murre & Dros, 2015) confirms the exponential form. For an AI
-memory store this is the right default because un-accessed memories *should*
-become less retrievable over time, exactly as human memory does:
+is a simple approximation, inspired by research on forgetting (Ebbinghaus, 1885;
+replicated by Murre & Dros, 2015): retention of a memory that is not reinforced
+declines with elapsed time, fast at first and then slowly. No single exponential curve
+fits the measured values below. The model is a useful default for an AI memory store
+because memories that nobody uses *should* become less retrievable over time:
 
 | Time elapsed | Approximate retention |
 |--------------|-----------------------|

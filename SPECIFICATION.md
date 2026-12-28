@@ -572,11 +572,14 @@ relationships:
 
 Concept content in Markdown format.
 
-## Relationships (optional section, mirrors frontmatter)
+## Relationships
 
 - relates-to [Other Concept](/semantic/other-concept.md)
 - derived-from [Source Concept](/episodic/source-concept.md)
 ```
+
+The `## Relationships` section mirrors the frontmatter. A concept without relationships
+does not need it.
 
 ### 5.2 Frontmatter Schema
 
@@ -608,7 +611,7 @@ temporal:
   decay:
     model: exponential                      # Decay model
     halfLife: P7D                          # Half-life duration
-    strength: 0.85                          # Current strength (0-1)
+    currentStrength: 0.85                   # Current strength (0-1)
   accessCount: 5                            # Times accessed
   lastAccessed: 2026-01-20T14:22:00Z       # Last access time
 
@@ -876,22 +879,26 @@ Implementations SHOULD validate citations according to these rules:
 | `date` | MUST be ISO 8601 date format (`YYYY-MM-DD`) |
 | `accessed` | MUST be ISO 8601 date format (`YYYY-MM-DD`) |
 | `relevance` | MUST be decimal between 0.0 and 1.0 inclusive |
-| `note` | SHOULD be under 1000 characters; longer notes SHOULD use body section |
+| `note` | MUST be 1000 characters or fewer; longer notes SHOULD use the body section |
 
 ##### Validation Errors
 
-| Error | Severity | Action |
+This table is for a tool that imports citations from another system. A tool MAY repair
+a value as the table says. The citation that it writes MUST meet the constraints above:
+a citation that does not meet them is not valid MIF.
+
+| Error | Severity | Action on import |
 | --- | --- | --- |
 | Missing required field | Error | Reject citation |
-| Invalid `type` value | Warning | Accept with `type: "other"` fallback |
-| Invalid `role` value | Warning | Accept with `role: "background"` fallback |
+| Invalid `citationType` value | Warning | Write `citationType: other` |
+| Invalid `citationRole` value | Warning | Write `citationRole: background` |
 | Malformed URL | Error | Reject citation |
 | `relevance` out of range | Warning | Clamp to 0.0-1.0 |
-| Invalid date format | Warning | Accept as plain text |
+| Invalid date format | Warning | Leave the date out, and keep its text in `note` |
 
 ### 5.6 Compression (Level 3)
 
-Compression allows large concepts to be summarized while preserving the original content. Compression is typically applied by garbage collection processes to reduce storage footprint while retaining semantic value.
+Compression replaces the body of a large concept with a summary, so that a reader or a tool loads less text. It is typically applied by a maintenance process.
 
 #### 5.6.1 Compression Fields
 
@@ -920,7 +927,10 @@ Implementations MAY apply compression when concepts meet these criteria:
 #### 5.6.3 Compression Behavior
 
 - The `content` field SHOULD be replaced with the compressed summary
-- The original `content` MAY be preserved in `extensions.original_content`
+- The `## Relationships` section of the body MUST be kept, because it mirrors the
+  frontmatter relationships (§5.3)
+- The original `content` SHOULD be kept, in `extensions.original_content` or in
+  another place that the implementation documents. Without it, the original text is lost
 - The `summary` field contains the generated summary text
 - The `compressedAt` timestamp indicates when compression occurred
 - Compressed concepts retain all other metadata (relationships, entities, etc.)
@@ -989,17 +999,11 @@ remainder after `urn:mif:` parses as a UUID.
 
 ```json
 {
-  "@context": [
-    "https://mif-spec.dev/schema/context.jsonld",
-    {
-      "prov": "http://www.w3.org/ns/prov#",
-      "subcog": "https://github.com/zircote/subcog/ns/"
-    }
-  ],
-  "@type": ["Concept", "prov:Entity"],
+  "@context": "https://mif-spec.dev/schema/context.jsonld",
+  "@type": "Concept",
   "@id": "urn:mif:550e8400-e29b-41d4-a716-446655440000",
 
-  "content": "User prefers dark mode for all applications. This applies to:\n- IDE themes\n- Terminal colors\n- Web applications\n- Mobile apps",
+  "content": "User prefers dark mode for all applications. This applies to:\n- IDE themes\n- Terminal colors\n- Web applications\n- Mobile apps\n\n## Relationships\n\n- relates-to [High Contrast Preference](/semantic/preferences/high-contrast-preference.md)\n- supersedes [Light Mode Preference](/semantic/preferences/light-mode-preference.md)",
   "conceptType": "semantic",
   "title": "Dark Mode Preference",
 
@@ -1108,8 +1112,10 @@ remainder after `urn:mif:` parses as a UUID.
   ],
 
   "extensions": {
-    "subcog:domain": "user",
-    "subcog:hash": "sha256:4c04b32ddc2053b5..."
+    "subcog": {
+      "domain": "user",
+      "hash": "sha256:4c04b32ddc2053b5..."
+    }
   }
 }
 ```
@@ -1618,15 +1624,31 @@ between:
 | `decay` | Object | Decay model parameters |
 | `accessCount` | Integer | Times accessed |
 | `lastAccessed` | DateTime | Last access time |
+| `reinforcementHistory` | Array | Earlier reinforcements, each with a time |
 
 ### 9.2 Decay Models
 
 | Model | Formula | Use Case |
 | --- | --- | --- |
 | `none` | No decay | Permanent concepts |
-| `linear` | strength = 1 - (t / ttl) | Simple linear decay |
-| `exponential` | strength = e^(-t/halfLife) | Gradual freshness decay |
+| `linear` | strength = max(0, 1 - t/ttl) | Simple linear decay |
+| `exponential` | strength = 0.5^(t/halfLife) | Gradual freshness decay |
 | `step` | strength = 1 if t < ttl else 0 | Hard expiration |
+
+`t` is the time since the concept was last current. This version does not say which
+field `t` starts from. Strength is never below 0. When the duration that a model needs
+is absent (`ttl` for `linear` and `step`, `halfLife` for `exponential`), a tool computes
+no decay.
+
+The `decay` object has these fields, all OPTIONAL:
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `model` | String | A model from the table above |
+| `halfLife` | Duration | Time in which strength halves |
+| `currentStrength` | Decimal | Strength when it was last computed (0.0-1.0) |
+| `strength` | Decimal | Alias for `currentStrength`; new documents use `currentStrength` |
+| `lastReinforced` | DateTime | When the concept was last reinforced |
 
 ### 9.3 Freshness Rationale
 
@@ -1636,9 +1658,12 @@ question. The decay half-life defaults (P7D, P14D, P30D) are **pragmatic
 defaults** for how quickly knowledge of a given kind loses currency; they are
 not prescriptive.
 
-The `strength = e^(-t/halfLife)` curve models a value that is fully current when
+The `strength = 0.5^(t/halfLife)` curve models a value that is fully current when
 recorded and decays gradually toward stale, with `validFrom`/`validUntil`
 windows bounding the interval in which a fact is asserted to hold.
+
+A concept without `decay` does not decay. Low strength says that a concept may be out
+of date; it is not by itself a reason to delete the concept.
 
 #### Why These Specific Values?
 
@@ -1676,7 +1701,7 @@ temporal:
   decay:
     model: exponential
     halfLife: P7D
-    strength: 0.85
+    currentStrength: 0.85
     lastReinforced: 2026-01-18T09:00:00Z
   accessCount: 5
   lastAccessed: 2026-01-20T14:22:00Z
@@ -2296,12 +2321,14 @@ conforms to. It is not the version of a schema or of the bundle.
 
 Two checks together show that a bundle is valid. The first covers the OKF rules, the
 relationship mirror, and the round trip. It does not notice a missing `id` or a wrong
-`type`; the second does, against `schema/mif.schema.json`.
+`type`; the second does, against `schema/mif.schema.json`. Run them in a checkout of the
+MIF repository.
 
 ```bash
 python scripts/okf_validate.py <bundle>
 
 python scripts/mif_convert.py emit-jsonld <bundle> --out-dir dist/jsonld
+npm ci   # once: installs ajv
 # ajv reads .json files, so check a .json copy of each emitted .jsonld file
 npx ajv validate -s schema/mif.schema.json -r "schema/definitions/*.schema.json" \
   -d <file>.json --spec=draft2020 -c ajv-formats
@@ -2326,8 +2353,10 @@ root of this repository and is served at:
 https://mif-spec.dev/schema/context.jsonld
 ```
 
-That file defines the JSON-LD term mappings for MIF documents. Implementations
-MUST dereference the context URL rather than inlining a local copy. The context
+That file defines the JSON-LD term mappings for MIF documents. A projection MUST
+name the context by this URL and MUST NOT contain a copy of it. A tool that expands the
+JSON-LD MAY use a stored copy of the context, for example `.mif/context.jsonld` (§3.3),
+and needs no network access. The context
 is versioned alongside the schema; breaking changes to term mappings require a
 new major version of the specification.
 
@@ -2345,16 +2374,25 @@ Markdown is canonical; the JSON-LD projection is regenerated from it
 ([Invariant 2](#invariants)). The round trip MUST be lossless
 ([Invariant 4](#invariants)).
 
+**Lossless** means that every MIF field has the same data afterwards, and that the body
+is the same text, apart from blank lines at the start and blank space at the end. The
+YAML may be written differently: comments, quoting, key order, and the written form of a
+date-time are not kept.
+
+**A top-level frontmatter key that is not a MIF field is not carried** into the
+projection. A tool that converts such a file MUST NOT drop the key silently; it warns.
+Data that MIF does not define belongs under `extensions`, which is carried unchanged.
+
 ### 15.1 Markdown to JSON-LD
 
-1. Parse the YAML frontmatter, including the authoritative `relationships[]` and `entities[]`, and map each property into the JSON-LD projection: `id` becomes `@id` (`urn:mif:<id>`), `type` becomes `conceptType`, and the remaining fields pass through under the context.
-2. Take the full Markdown body, verbatim, as the `content` field. The OKF-legible `## Relationships` body mirror is part of the body, so it is carried inside `content`.
-3. Add the projection mirror fields the converter always emits: `timestamp` (= `modified`, else `created`) and, when `summary` is present, `description` (= `summary`).
+1. Parse the YAML frontmatter, including the authoritative `relationships[]` and `entities[]`, and map each property into the JSON-LD projection: `id` becomes `@id` (`urn:mif:<id>`), `type` becomes `conceptType`, and the other MIF fields pass through under the context.
+2. Take the full Markdown body as the `content` field, without blank lines at the start and blank space at the end. The OKF-legible `## Relationships` body mirror is part of the body, so it is carried inside `content`.
+3. Add the projection mirror fields the converter always emits: `timestamp` (= `modified`, else `created`) and, when `summary` is present, `description` (= `summary`). Both are derived. Markdown never holds them, and a file that has one of them as a top-level key loses it, with a warning.
 
 ### 15.2 JSON-LD to Markdown
 
-1. Recover the frontmatter from the JSON-LD properties: `@id` (`urn:mif:<uuid>`) becomes `id` (`<uuid>`), `conceptType` becomes `type`, and the remaining properties (including `relationships[]`) pass through.
-2. Write the `content` field back as the Markdown body, verbatim. Any `## Relationships` body mirror is authored content preserved unchanged, which is what keeps the round trip lossless.
+1. Recover the frontmatter from the JSON-LD properties: `@id` (`urn:mif:<uuid>`) becomes `id` (`<uuid>`), `conceptType` becomes `type` (or the deprecated `memoryType` does, when there is no `conceptType`), and the remaining MIF properties (including `relationships[]`) pass through.
+2. Write the `content` field back as the Markdown body, unchanged. Any `## Relationships` body mirror is authored content preserved unchanged, which is what keeps the round trip lossless.
 
 ### 15.3 Example Conversion
 
@@ -2485,7 +2523,8 @@ User prefers dark mode for all applications.
   "@id": "urn:mif:550e8400-e29b-41d4-a716-446655440000",
   "conceptType": "semantic",
   "content": "User prefers dark mode for all applications.",
-  "created": "2026-01-15T10:30:00Z"
+  "created": "2026-01-15T10:30:00Z",
+  "timestamp": "2026-01-15T10:30:00Z"
 }
 ```
 
@@ -2516,6 +2555,11 @@ entities:
     entity: { "@id": urn:mif:entity:organization:project-x }
     entityType: Organization
     name: Project X
+relationships:
+  - type: relates-to
+    target: /semantic/frontend-architecture.md
+  - type: supersedes
+    target: /semantic/vue-exploration.md
 ---
 
 # Use React over Vue for the dashboard
@@ -2676,7 +2720,7 @@ temporal:
   decay:
     model: none|linear|exponential|step
     halfLife: ISO-8601-duration
-    strength: 0.0-1.0
+    currentStrength: 0.0-1.0     # `strength` is an alias
     lastReinforced: ISO-8601-datetime
   accessCount: integer
   lastAccessed: ISO-8601-datetime

@@ -87,6 +87,12 @@ jobs:
       - name: Spec site pages are generated from SPECIFICATION.md (drift check)
         run: python scripts/build_spec_pages.py --check
 
+      - name: The specification's complete examples are valid
+        run: python -m pytest scripts/test_spec_examples.py -q
+
+      - name: Converter body and type regression suite
+        run: python -m pytest scripts/test_convert_body.py -q
+
       - name: Spec page generator regression suite
         run: python -m pytest scripts/test_build_spec_pages.py -q
 

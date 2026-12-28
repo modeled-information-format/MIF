@@ -55,12 +55,14 @@ conforms to. It is not the version of a schema or of the bundle.
 
 Two checks together show that a bundle is valid. The first covers the OKF rules, the
 relationship mirror, and the round trip. It does not notice a missing `id` or a wrong
-`type`; the second does, against `schema/mif.schema.json`.
+`type`; the second does, against `schema/mif.schema.json`. Run them in a checkout of the
+MIF repository.
 
 ```bash
 python scripts/okf_validate.py <bundle>
 
 python scripts/mif_convert.py emit-jsonld <bundle> --out-dir dist/jsonld
+npm ci   # once: installs ajv
 # ajv reads .json files, so check a .json copy of each emitted .jsonld file
 npx ajv validate -s schema/mif.schema.json -r "schema/definitions/*.schema.json" \
   -d <file>.json --spec=draft2020 -c ajv-formats

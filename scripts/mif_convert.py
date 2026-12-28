@@ -46,6 +46,8 @@ except ImportError:  # pragma: no cover - environment guard
 
 CONTEXT_URL = "https://mif-spec.dev/schema/context.jsonld"
 FRONTMATTER_RE = re.compile(r"^---\n(.*?)\n---\n?(.*)$", re.DOTALL)
+# Blank lines before the first text. Its indentation is kept: it can start a code block.
+LEADING_BLANK_RE = re.compile(r"\A(?:[ \t]*\r?\n)+")
 RESERVED_FILENAMES = {"index.md", "log.md"}
 
 
@@ -157,6 +159,11 @@ def parse_markdown(md_text: str) -> tuple[dict, str]:
     return frontmatter, body
 
 
+def clean_body(body: str) -> str:
+    """The body without blank lines at the start and blank space at the end."""
+    return LEADING_BLANK_RE.sub("", body).rstrip()
+
+
 def _ordered_frontmatter(frontmatter: dict) -> dict:
     """Return frontmatter with canonical key ordering (extras appended)."""
     ordered: dict[str, Any] = {}
@@ -175,7 +182,7 @@ def serialize_markdown(frontmatter: dict, body: str) -> str:
     yaml_text = yaml.safe_dump(
         fm, sort_keys=False, allow_unicode=True, default_flow_style=False
     ).strip()
-    body = body.lstrip("\n").rstrip() + "\n"
+    body = clean_body(body) + "\n"
     return f"---\n{yaml_text}\n---\n\n{body}"
 
 
@@ -208,7 +215,7 @@ def md_to_jsonld(frontmatter: dict, body: str, namespaces: dict[str, str] | None
     if "summary" in fm:
         jsonld["description"] = fm["summary"]
 
-    jsonld["content"] = body.strip()
+    jsonld["content"] = clean_body(body)
     return jsonld
 
 
@@ -219,6 +226,9 @@ def jsonld_to_md(jsonld: dict) -> tuple[dict, str]:
         fm["id"] = jsonld["@id"].removeprefix("urn:mif:")
     if "conceptType" in jsonld:
         fm["type"] = jsonld["conceptType"]
+    elif "memoryType" in jsonld:
+        # A v0.1 document may carry only the deprecated name (#274).
+        fm["type"] = jsonld["memoryType"]
 
     for key in PASSTHROUGH_KEYS:
         if key in jsonld:
