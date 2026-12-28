@@ -302,9 +302,11 @@ INLINE_CODE_RE = re.compile(r"(`+)(.+?)\1")
 ANCHOR_LINK_RE = re.compile(r"\]\(#([^)\s]+)\)")
 REL_LINK_RE = re.compile(r"\]\((?![a-z][a-z0-9+.-]*:|#|/|<)([^)\s]+)\)")
 NUM = r"\d+(?:\.\d+)*"
-# After "and", only a number with a dot is a section: "Levels 2 and 3" is not.
+# After "and", "see" and "in", only a number with a dot is a section: "Levels 2 and 3"
+# and "in 3 steps" are not. The sections of an RFC are not sections of MIF.
 SUBNUM = r"\d+(?:\.\d+)+"
-SECTION_REF_RE = re.compile(rf"((?:§|\bSection |\b(?:see|in) )(?={NUM})|\band (?={SUBNUM}))({NUM})(?![\d.]*\d)")
+NOT_AFTER_RFC = "".join(rf"(?<!RFC \d{{{n}}}{sep})" for n in (3, 4, 5) for sep in (" ", ", "))
+SECTION_REF_RE = re.compile(rf"({NOT_AFTER_RFC}(?:§|\bSection )(?={NUM})|\b(?:see|in|and) (?={SUBNUM}))({NUM})(?![\d.]*\d)")
 WRAPPED_REF_RE = re.compile(rf"^(\s*)({NUM})(?![\d.]*\d)")
 WRAP_TRIGGER_RE = re.compile(r"\b(see|in|and)\s*$")
 
@@ -344,8 +346,7 @@ class Rewriter:
         segment = REL_LINK_RE.sub(lambda m: f"]({REPO_BLOB}{m.group(1)})", segment)
         if at_line_start_ref:
             m = WRAPPED_REF_RE.match(segment)
-            whole_after_and = m and "." not in m.group(2) and at_line_start_ref == "and"
-            if m and not whole_after_and and (link := self._ref(page, m.group(2))):
+            if m and "." in m.group(2) and (link := self._ref(page, m.group(2))):
                 segment = m.group(1) + link + segment[m.end():]
         segment = SECTION_REF_RE.sub(section_ref, segment)
         return segment.replace("{", "\\{").replace("}", "\\}")

@@ -20,6 +20,7 @@ Usage:
     python3 scripts/snapshot-schema-version.py X.Y.Z --check --source
                                     # and compare schema/ with public/schema/
     python3 scripts/snapshot-schema-version.py --released      # released mirrors match their tags
+    python3 scripts/snapshot-schema-version.py --aliases       # latest and vN match index.json
 
 Run it as a release-prep step BEFORE tagging, and commit the result; the release
 workflow fails closed if the mirror for the tagged version is absent. A snapshot
@@ -257,17 +258,18 @@ def _update_index(version: str, check: bool, problems: list[str]) -> None:
         base = index["canonicalBase"].rstrip("/")
         for schema in index.get("schemas", []):
             rel = schema["canonical"][len(base) + 1 :]
-            actual = schema.get("versioned", {}).get(version)
-            if (SCHEMA_ROOT / version / rel).is_file():
-                expected = f"{base}/{version}/{rel}"
-                if actual != expected:
+            for name in (*versions, "latest", *(f"v{m}" for m in majors)):
+                actual = schema.get("versioned", {}).get(name)
+                if (SCHEMA_ROOT / name / rel).is_file():
+                    expected = f"{base}/{name}/{rel}"
+                    if actual != expected:
+                        problems.append(
+                            f"index.json {schema['id']}: versioned[{name}] is {actual!r}, expected {expected!r}"
+                        )
+                elif actual is not None:
                     problems.append(
-                        f"index.json {schema['id']}: versioned[{version}] is {actual!r}, expected {expected!r}"
+                        f"index.json {schema['id']}: versioned[{name}] present but public/schema/{name}/{rel} is absent"
                     )
-            elif actual is not None:
-                problems.append(
-                    f"index.json {schema['id']}: versioned[{version}] present but public/schema/{version}/{rel} is absent"
-                )
         return
 
     index.update(desired)

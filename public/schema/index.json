@@ -1,6 +1,6 @@
 {
   "name": "MIF JSON Schema catalog",
-  "description": "Machine-readable index of MIF (Modeled Information Format) JSON Schemas served at https://mif-spec.dev/schema/. Canonical $id values are unversioned and stable (ADR-007); the versioned paths below are immutable per-release mirrors whose internal $id is unchanged. Versioning of the canonical $id remains git-tag based.",
+  "description": "Machine-readable index of MIF (Modeled Information Format) JSON Schemas served at https://mif-spec.dev/schema/. Canonical $id values are unversioned and stable (ADR-007); the X.Y.Z paths below are immutable per-release mirrors whose internal $id is unchanged, and `latest` and `vMAJOR` move to each new release. Versioning of the canonical $id remains git-tag based.",
   "specVersion": "1.6.0",
   "dialect": "https://json-schema.org/draft/2020-12/schema",
   "canonicalBase": "https://mif-spec.dev/schema/",

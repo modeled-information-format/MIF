@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""MIF v1.0 Markdown <-> JSON-LD converter (markdown is canonical).
+"""MIF 1.x Markdown <-> JSON-LD converter (markdown is canonical).
 
-Per the v1.0 specification:
+Per the 1.x specification:
 
 - The ``.md`` concept file is the source of truth (Invariant 2).
 - JSON-LD is a *derived* projection, reproducible by running this converter
   (Invariant 2) and lossless on a ``markdown -> json-ld -> markdown`` round
   trip for all conformance-level data (Invariant 4).
 
-A v1.0 concept file has YAML frontmatter with at least ``type``, ``id`` and
+A 1.x concept file has YAML frontmatter with at least ``type``, ``id`` and
 ``created`` and a markdown body. Typed relationships are authoritative in the
 frontmatter ``relationships`` array and mirrored in the body as OKF-legible
 ``## Relationships`` markdown links (Invariant 3); see ``okf_validate.py`` for
@@ -564,7 +564,7 @@ def use_utf8_output() -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="MIF v1.0 markdown <-> JSON-LD")
+    parser = argparse.ArgumentParser(description="MIF 1.x markdown <-> JSON-LD")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_j = sub.add_parser("to-jsonld", help="Convert one .md concept to JSON-LD")

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""OKF conformance validator for MIF v1.0 bundles.
+"""OKF conformance validator for MIF 1.x bundles.
 
 Implements the conformance test pinned in ``docs/okf-conformance.md``
 (section 3). A *bundle* is a directory tree of ``.md`` concept files. For every
@@ -664,7 +664,7 @@ def validate_bundle(
 
     # (7) opt-in custom relationship type registry (SPECIFICATION.md 8.1/8.3).
     # A bundle with no .mif/config.yaml keeps today's fully-lenient behavior --
-    # this only activates once a bundle opts in by creating the file.
+    # this only activates once a bundle opts in by declaring relationship_types.
     rel_types_config, config_errors = _load_relationship_types_config(bundle)
     errors.extend(config_errors)
     # The opt-in is declaring relationship_types, not having the file: a
@@ -746,7 +746,7 @@ def validate_bundle(
             errors.append(f"{rel_name}: relationships out of sync ({'; '.join(detail)})")
 
         # (7) every namespaced (custom) relationship type must be declared in
-        # .mif/config.yaml, once the bundle has one. Bare/core types (no ":")
+        # .mif/config.yaml, once that file has relationship_types. Bare/core types (no ":")
         # are unaffected -- always allowed, matching today's behavior.
         # (8) once a type IS declared, its relationship's metadata values are
         # checked against that type's declared properties[] (type/enum/range).
@@ -762,7 +762,7 @@ def validate_bundle(
                     errors.append(
                         f"{rel_name}: relationship type '{rel_type}' is not declared in "
                         f".mif/config.yaml's relationship_types (bundle has opted in to "
-                        f"custom-type validation by defining that file)"
+                        f"custom-type validation by declaring relationship_types there)"
                     )
                     continue
                 for prop_err in _relationship_metadata_errors(entry, rel.get("metadata")):

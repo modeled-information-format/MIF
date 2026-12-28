@@ -57,7 +57,10 @@ Two checks together show that a bundle is valid. The first covers the OKF rules,
 relationship mirror, and the round trip. It does not notice a missing `id`, a wrong
 `type`, or a relationship in a form that the schema refuses: a type such as `RelatesTo` in
 place of `relates-to`, the key `relationshipType`, or a `target` that is an object. The
-second check does, against `schema/mif.schema.json`. Neither check compares a
+second check does, against `schema/mif.schema.json`; it also refuses a MIF field whose
+DateTime has no time zone. The first check refuses a top-level key that is not a MIF field, because the
+round trip loses it ([Conversion Rules](/specification/conversion/)), and a type with a prefix that the bundle should have declared
+([Custom Relationship Types](/specification/relationship-types/#custom-relationship-types)). Neither check compares a
 `## Citations` section with the frontmatter ([Body Section Syntax](/specification/markdown-format/#body-section-syntax)). Run them in a checkout of the MIF
 repository.
 

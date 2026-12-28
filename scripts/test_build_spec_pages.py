@@ -167,12 +167,13 @@ def test_real_spec_renders_cleanly_and_matches_committed_pages():
     assert b.main(["--check"]) == 0
 
 
-def test_a_number_after_and_is_a_reference_only_with_a_dot(pages):
-    line = "Levels 1 and 2 differ, and\n2 more. See §1 and 2.1, or see 2."
+def test_a_number_after_a_word_is_a_reference_only_with_a_dot(pages):
+    line = "Levels 1 and 2 differ, and\n2 more. See §1 and 2.1, or see 2.1.\nFinish in 3 steps, in\n2 days. RFC 8259 Section 1, RFC 8259 §1, RFC 822, Section 1 and Section 2."
     out = b.render_pages(SPEC.replace("Abstract text", line + " Abstract text"))[0]["intro.mdx"]
     assert "Levels 1 and 2 differ, and\n2 more." in out
     assert "and [" in out
     assert "or see [" in out
+    assert "Finish in 3 steps, in\n2 days. RFC 8259 Section 1, RFC 8259 §1, RFC 822, Section 1 and [" in out
 
 
 @pytest.mark.parametrize("twin", ["## 2. Twin", "### 2.1 Twin"])

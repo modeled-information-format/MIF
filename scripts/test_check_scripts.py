@@ -50,6 +50,23 @@ def test_only_published_releases_count_and_the_highest_is_the_default(vendor, mo
     assert vendor.resolve_tag("0.6.0") == "v0.6.0"
 
 
+def test_a_list_of_releases_that_may_be_cut_off_stops_the_build(vendor, monkeypatch):
+    monkeypatch.setattr(vendor, "RELEASE_LIMIT", 2)
+    monkeypatch.setattr(vendor, "gh_json", lambda *args: [release("v0.2.0"), release("v0.1.0")])
+    with pytest.raises(SystemExit):
+        vendor.all_release_tags()
+
+
+def test_provenance_and_sbom_must_come_from_the_release_workflow_and_the_tag(vendor, monkeypatch):
+    calls = []
+    monkeypatch.setattr(vendor, "run", lambda *args: calls.append(args) or "")
+    vendor.verify_attestations(Path("a.tar.gz"), "v0.6.0")
+    for predicate in ("https://slsa.dev/provenance/v1", "https://cyclonedx.org/bom"):
+        [call] = [c for c in calls if predicate in c]
+        assert call[call.index("--signer-workflow") + 1] == "modeled-information-format/ontologies/.github/workflows/release.yml"
+        assert call[call.index("--source-ref") + 1] == "refs/tags/v0.6.0"
+
+
 @pytest.mark.parametrize("target", ["v0.5.0", "v1.0.0"])
 def test_each_alias_holds_the_version_that_the_index_names(vendor, tmp_path, target):
     index = vendor._build(target, ["v1.0.0", "v0.5.0", "v0.4.0"])

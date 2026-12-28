@@ -283,13 +283,17 @@ jobs:
           fi
           # Rerun safety: a leftover DRAFT from a previously failed run is
           # replaced; an already-published tag is immutable and a hard stop.
-          if gh release view "${TAG}" --json isDraft --jq .isDraft >draft.state 2>/dev/null; then
+          if gh release view "${TAG}" --json isDraft --jq .isDraft >draft.state 2>view.err; then
             if [ "$(cat draft.state)" = "true" ]; then
               gh release delete "${TAG}" --yes
             else
               echo "::error::release ${TAG} is already published (immutable); refusing to touch it" >&2
               exit 1
             fi
+          elif ! grep -qi 'release not found' view.err; then
+            # Without an answer, a second draft could be made beside the first.
+            echo "::error::cannot tell whether release ${TAG} exists: $(cat view.err)" >&2
+            exit 1
           fi
           gh release create "${TAG}" \
             --draft \
