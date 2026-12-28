@@ -29,7 +29,7 @@ name: release
 # assets are frozen at publish time (upload-after-publish gets HTTP 422), so
 # assets must land on the draft. Publishing last also means a failed gate
 # leaves no public release at all. `workflow_dispatch` exercises
-# build -> attest -> verify as a dry-run without cutting a version (no
+# build -> attest -> verify as a dry-run, from main or a release tag only, without cutting a version (no
 # release, no upload).
 
 "on":
@@ -76,12 +76,17 @@ jobs:
           #   - workflow_dispatch without a tag: current HEAD (dry-run); the
           #     version is read from VERSION.json after checkout.
           if [ "${GITHUB_EVENT_NAME}" = "push" ]; then
-            TAG="${EVENT_TAG#refs/tags/}"; REF="${TAG}"
+            TAG="${EVENT_TAG#refs/tags/}"; REF="refs/tags/${TAG}"
           elif [ -n "${INPUT_TAG}" ]; then
-            TAG="${INPUT_TAG#refs/tags/}"; REF="${TAG}"
+            TAG="${INPUT_TAG#refs/tags/}"; REF="refs/tags/${TAG}"
           else
             TAG=""; REF="${GITHUB_SHA}"
           fi
+          # A trial run signs its files too, so it may start only from reviewed code.
+          case "${GITHUB_REF}" in
+            refs/heads/main|refs/tags/v*) ;;
+            *) echo "::error::start this workflow from main or from a release tag, not from ${GITHUB_REF}"; exit 1 ;;
+          esac
           # The tag flows into later run: blocks; reject anything outside the
           # safe charset to close command-substitution injection (empty is ok
           # for the dry-run path).
@@ -95,6 +100,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ steps.ref.outputs.ref }}
+          fetch-depth: 0   # with all branches, to see which of them hold the commit
 
       - name: Resolve version
         id: ver
@@ -116,6 +122,23 @@ jobs:
           echo "version=${VERSION}" >>"${GITHUB_OUTPUT}"
           echo "tag=${TAG}" >>"${GITHUB_OUTPUT}"
           echo "Resolved tag='${TAG}' version='${VERSION}'"
+
+      - name: Verify that the tag is on the right commit (fail-closed)
+        if: github.event_name == 'push'
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          set -euo pipefail
+          # A published release can never be changed, so a tag on a commit that was not
+          # merged, or whose files name another version, stops here.
+          if [ -z "$(git branch -r --contains HEAD --list origin/main 'origin/release/*')" ]; then
+            echo "::error::the tagged commit is neither on main nor on a release/ branch"; exit 1
+          fi
+          STATED="$(python3 -c 'import json; print(json.load(open("VERSION.json"))["specification"])')"
+          if [ "${STATED}" != "${VERSION}" ]; then
+            echo "::error::the tag is for ${VERSION}, but VERSION.json says ${STATED}"; exit 1
+          fi
+          python3 scripts/check_version_sync.py
 
       - name: Verify schema mirror is present and byte-identical (fail-closed)
         env:
@@ -205,19 +228,22 @@ jobs:
           # Re-verify each artifact's provenance in-run. --signer-workflow pins
           # the certificate identity to THIS release workflow, so an attestation
           # from any other workflow would not pass. A failure here fails the job,
-          # so the upload step below never runs unverified.
+          # so the upload step below never runs unverified. --source-ref accepts only
+          # files that were built from the branch or tag of this run.
           SIGNER="modeled-information-format/MIF/.github/workflows/release.yml"
           for art in "${SRC_ARTIFACT}" "${SCHEMAS_ARTIFACT}"; do
             echo "Verifying provenance for ${art}"
             gh attestation verify "${art}" \
               --repo "${GITHUB_REPOSITORY}" \
               --signer-workflow "${SIGNER}" \
+              --source-ref "${GITHUB_REF}" \
               --predicate-type https://slsa.dev/provenance/v1
           done
           echo "Verifying SBOM for ${SRC_ARTIFACT}"
           gh attestation verify "${SRC_ARTIFACT}" \
             --repo "${GITHUB_REPOSITORY}" \
             --signer-workflow "${SIGNER}" \
+            --source-ref "${GITHUB_REF}" \
             --predicate-type https://cyclonedx.org/bom
 
       - name: Mint release app token (publish identity)
@@ -273,5 +299,10 @@ jobs:
             "${SRC_ARTIFACT}" \
             "${SCHEMAS_ARTIFACT}" \
             "mif-${VERSION}.sbom.cdx.json"
-          gh release edit "${TAG}" --draft=false
+          # A fix of an older version must not take the mark "Latest" from a newer one.
+          HIGHEST="$({ gh release list --exclude-drafts --exclude-pre-releases --limit 1000 \
+            --json tagName --jq '.[].tagName'; echo "${TAG}"; } | sort -V | tail -n 1)"
+          LATEST=false
+          if [ "${HIGHEST}" = "${TAG}" ]; then LATEST=true; fi
+          gh release edit "${TAG}" --draft=false --latest="${LATEST}"
           echo "Published ${TAG} with attested assets."

@@ -169,6 +169,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   1.3.0, and 1.4.1.
 - `CONTRIBUTING.md` names the steps that CI requires, and says when a minor version may
   refuse a value.
+- **The release workflow refuses a wrong tag.** The commit must be on `main` or on a
+  `release/` branch, and every stated version must be that of the tag. A dry-run starts
+  only from `main` or a release tag. A fix of an older version is not marked "Latest".
+- `snapshot-schema-version.py` refuses to overwrite a released version or to add one
+  older than the newest. It reports a schema that is not listed and a file that does not
+  belong in a version folder, and removes the "reserved" note of a version that exists.
+  With the new `--aliases`, CI checks every alias, `v2` included.
 - Correction to the 1.6.0 entry: this repository no longer publishes the site. The
   statement that publishing from it "is unchanged" was left over from before the deploy
   workflow was removed.

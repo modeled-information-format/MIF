@@ -10,7 +10,7 @@ name: Schema Check
   pull_request:
     branches: [main, "release/**", "develop/**"]
   push:
-    branches: [main, "develop/**"]
+    branches: [main, "release/**", "develop/**"]
   workflow_dispatch:
 
 permissions:
@@ -55,9 +55,7 @@ jobs:
             fi
             echo "::endgroup::"
           }
-          for d in schema public/schema \
-                   public/schema/0.1.0 public/schema/1.0.0 \
-                   public/schema/latest public/schema/v0 public/schema/v1; do
+          for d in schema public/schema public/schema/[0-9]* public/schema/v[0-9]* public/schema/latest; do
             [ -d "$d" ] && validate_set "$d"
           done
           exit $fail
@@ -67,7 +65,8 @@ jobs:
           set -uo pipefail
           fail=0
           for s in schema/relationship-types-config.schema.json \
-                   public/schema/relationship-types-config.schema.json; do
+                   public/schema/relationship-types-config.schema.json \
+                   public/schema/*/relationship-types-config.schema.json; do
             [ -f "$s" ] || continue
             if npx --no-install ajv compile -s "$s" --spec=draft2020 -c ajv-formats --strict=false; then
               echo "ok: $s"
@@ -79,8 +78,7 @@ jobs:
           # set, so they need the same -r bundle to compile. public/ copies
           # first appear when a release is snapshotted (docs/RELEASING.md);
           # absent copies are skipped, present ones must compile.
-          for d in schema public/schema \
-                   public/schema/latest public/schema/v0 public/schema/v1; do
+          for d in schema public/schema public/schema/[0-9]* public/schema/v[0-9]* public/schema/latest; do
             for f in container.schema.json document-reference.schema.json; do
               s="$d/$f"
               [ -f "$s" ] || continue
@@ -122,41 +120,4 @@ jobs:
         run: python3 scripts/snapshot-schema-version.py --released
 
       - name: Mirror alias consistency (latest==canonical, vN==N.x)
-        run: |
-          set -uo pipefail
-          fail=0
-          files="mif.schema.json citation.schema.json context.jsonld \
-                 definitions/entity-reference.schema.json \
-                 ontology/ontology.schema.json ontology/ontology.context.jsonld \
-                 container.schema.json container-context.jsonld \
-                 document-reference.schema.json"
-          # relationship-types-config.schema.json joins the mirrors after 1.6.0.
-          [ -f public/schema/latest/relationship-types-config.schema.json ] && \
-            files="$files relationship-types-config.schema.json"
-          check() { # alias_dir  source_dir
-            local a="public/schema/$1" s="$2"
-            [ -d "$a" ] || { echo "skip $a (absent)"; return; }
-            for f in $files; do
-              if [ ! -f "$s/$f" ] && [ ! -f "$a/$f" ]; then
-                continue  # neither side ships this file — nothing to mirror
-              elif [ ! -f "$s/$f" ]; then
-                echo "::error::missing mirror source $s/$f (present in $a/$f)"; fail=1
-              elif [ ! -f "$a/$f" ]; then
-                echo "::error::missing mirror file $a/$f (present in $s/$f)"; fail=1
-              elif ! diff -q "$s/$f" "$a/$f" >/dev/null 2>&1; then
-                echo "::error::$a/$f does not match $s/$f"; fail=1
-              fi
-            done
-          }
-          check latest public/schema
-          # vMAJOR aliases track the NEWEST release in that major (ADR-016);
-          # the authoritative alias map is index.json, maintained by
-          # snapshot-schema-version.py. Hardcoding 1.0.0 here broke on the
-          # first post-1.0.0 minor release.
-          for alias in v0 v1; do
-            target=$(python3 -c "import json; print(json.load(open('public/schema/index.json'))['aliases'].get('$alias', ''))")
-            if [ -n "$target" ] && [ -d "public/schema/$target" ]; then
-              check "$alias" "public/schema/$target"
-            fi
-          done
-          exit $fail
+        run: python3 scripts/snapshot-schema-version.py --aliases
