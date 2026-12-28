@@ -191,6 +191,9 @@ The MIF vocabulary defines the terms of the JSON-LD projection.
 | `accessCount` | `mif:accessCount` | `xsd:integer` | Number of times accessed |
 | `lastAccessed` | `mif:lastAccessed` | `xsd:dateTime` | When the concept was last accessed |
 | `reinforcementHistory` | `mif:reinforcementHistory` | `@list` | Ordered list of reinforcement events |
+| `event` in `reinforcementHistory` | `mif:reinforcementEvent` | -- | What caused a reinforcement |
+| `strengthDelta` in `reinforcementHistory` | `mif:strengthDelta` | -- | How much a reinforcement changed the strength |
+| `context` in `reinforcementHistory` | `mif:reinforcementContext` | -- | More about a reinforcement |
 
 ### Embedding Properties
 

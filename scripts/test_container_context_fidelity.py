@@ -190,6 +190,42 @@ def check_document_payload_hash_round_trip() -> list[str]:
     return errors
 
 
+def check_container_terms_stay_outside_a_concept() -> list[str]:
+    """An entity field named `kind` or `records` is the ontology's own (§7.6),
+    not the container's: it is left out of RDF, as it is without a container."""
+    payload = {
+        "@type": "Concept",
+        "@id": "urn:mif:00000000-0000-4000-8000-000000000001",
+        "entity": {"name": "Tractor", "kind": "vehicle", "records": "3", "hash": "abc"},
+    }
+    doc = {"@context": CONTAINER_CONTEXT, "@type": "MemoryCorpus", "records": [{"kind": "memory", "payload": payload}]}
+    expanded = json.dumps(_expand(doc))
+    errors = [f"{lost!r} is gone from the record" for lost in ("RecordKindMemory", "Tractor") if lost not in expanded]
+    return errors + [f"the container's meaning reached {leak!r}" for leak in ("vehicle", '"3"', "abc") if leak in expanded]
+
+
+def check_declared_prefix_reaches_the_records() -> list[str]:
+    """A prefix that the envelope declares once is for its records too."""
+    payload = {
+        "@type": "Concept",
+        "@id": "urn:mif:00000000-0000-4000-8000-000000000001",
+        "relationships": [{"type": "farm:breeds-with", "target": "urn:mif:00000000-0000-4000-8000-000000000002"}],
+    }
+    doc = {
+        "@context": [CONTAINER_CONTEXT, {"farm": "https://example.org/farm/"}],
+        "@type": "MemoryCorpus",
+        "records": [{"kind": "memory", "payload": payload}],
+    }
+    want = "https://example.org/farm/breeds-with"
+    return [] if want in json.dumps(_expand(doc)) else [f"{want} is not in the expanded record"]
+
+
+def check_provenance_node_keeps_its_type() -> list[str]:
+    node = {"id": "urn:mif:activity:1", "type": "prov:Activity"}
+    doc = {"@context": CONTAINER_CONTEXT, "@type": "MemoryCorpus", "records": [], "provenance": {"wasGeneratedBy": node}}
+    return [] if "http://www.w3.org/ns/prov#Activity" in json.dumps(_expand(doc)) else ["the type of the node is lost"]
+
+
 def check_provenance_provnode_forms_round_trip() -> list[str]:
     """Regression check: the `provenance` scoped context must carry the same
     latitude the schema grants (ProvNode keyed by `id`, and the other PROV
@@ -223,6 +259,9 @@ CHECKS = [
     ("provenance.wasDerivedFrom round-trips", check_provenance_wasderivedfrom_round_trip),
     ("provenance.wasRevisionOf and invalidatedAtTime expand and round-trip", check_provenance_revision_terms_round_trip),
     ("kind:document payload hash survives expand/compact", check_document_payload_hash_round_trip),
+    ("the container's own terms do not reach inside a concept", check_container_terms_stay_outside_a_concept),
+    ("a prefix that the envelope declares reaches the records", check_declared_prefix_reaches_the_records),
+    ("the type of a provenance node reaches RDF", check_provenance_node_keeps_its_type),
     ("provenance ProvNode forms (id-keyed node, other PROV relations) survive expand/compact",
      check_provenance_provnode_forms_round_trip),
 ]

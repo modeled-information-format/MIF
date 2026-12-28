@@ -20,7 +20,7 @@ rephrasings):
 - EVERY top-level term name defined in both files (computed dynamically, so
   a term later added to both is compared automatically instead of silently
   skipped), except the documented divergences in ALLOWED_DIVERGENT.
-- The PROV relation terms and the `id` alias nested inside
+- The PROV relation terms and the `id` and `type` aliases nested inside
   `container-context.jsonld`'s `provenance` term's scoped `@context`,
   compared against `context.jsonld`'s top-level definitions of the same
   terms (nested there because the corpus-level `provenance` term scopes
@@ -31,6 +31,10 @@ rephrasings):
   `kind: "document"` DocumentReference payload never activates the core
   `documents` term's scope -- without the copy, `hash` silently drops on
   JSON-LD expand).
+
+It also checks that `payload` turns off every term that only the container has.
+Otherwise a field of an ontology with such a name, for example `kind`, would get
+the container's meaning inside a record.
 """
 from __future__ import annotations
 
@@ -47,10 +51,11 @@ ROOT = Path(__file__).parent.parent
 # whose contents the nested checks below compare term-by-term.
 ALLOWED_DIVERGENT = {"provenance"}
 
-# Provenance terms (and the `id` alias) that the container context nests
+# Provenance terms (and the `id` and `type` aliases) that the container context nests
 # under `provenance` but the core context defines top-level.
 PROV_SCOPED_TERMS = (
     "id",
+    "type",
     "wasDerivedFrom",
     "wasGeneratedBy",
     "wasAttributedTo",
@@ -89,14 +94,30 @@ def _nested(ctx: dict, *keys: str) -> object:
 
 
 def _payload_scoped_hash(container: dict) -> object:
-    """`payload`'s scoped @context is an array [core-URL, {overrides}]; find
-    the `hash` definition in its object entries."""
+    """`payload`'s scoped @context is an array; find the `hash` definition that
+    one of its entries gives to `DocumentReference`."""
     scoped = _nested(container, "payload", "@context")
     if isinstance(scoped, list):
         for entry in scoped:
-            if isinstance(entry, dict) and "hash" in entry:
-                return entry["hash"]
+            if isinstance(entry, dict) and isinstance(entry.get("DocumentReference"), dict):
+                return _nested(entry, "DocumentReference", "@context", "hash")
     return f"<not found: payload.@context[...].hash (got {scoped!r})>"
+
+
+def _own_terms(core: dict, container: dict) -> set[str]:
+    """The container's terms that the core context does not define. Prefixes stay."""
+    return {
+        term for term, value in container.items()
+        if not term.startswith("@") and term not in core
+        and not (isinstance(value, str) and value.endswith(("/", "#")))
+    }
+
+
+def _terms_turned_off(container: dict) -> set[str]:
+    """The terms that `payload` sets to null, so that they do not reach a record."""
+    scoped = _nested(container, "payload", "@context")
+    first = scoped[0] if isinstance(scoped, list) and isinstance(scoped[0], dict) else {}
+    return {term for term, value in first.items() if value is None}
 
 
 def build_checks(core: dict, container: dict) -> list[tuple[str, object, object]]:
@@ -115,6 +136,10 @@ def build_checks(core: dict, container: dict) -> list[tuple[str, object, object]
     checks.append(
         ("'hash' (documents-scoped in context.jsonld, payload-scoped in container-context.jsonld) matches",
          _nested(core, "documents", "@context", "hash"), _payload_scoped_hash(container))
+    )
+    checks.append(
+        ("every term that only the container has is turned off inside `payload`",
+         _own_terms(core, container), _terms_turned_off(container))
     )
     return checks
 

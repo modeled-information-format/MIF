@@ -1644,7 +1644,16 @@ between:
 | `decay` | Object | Decay model parameters |
 | `accessCount` | Integer | Times accessed |
 | `lastAccessed` | DateTime | Last access time |
-| `reinforcementHistory` | Array | Earlier reinforcements, each with a time |
+| `reinforcementHistory` | Array | Earlier reinforcements |
+
+Each entry of `reinforcementHistory` has these fields and no others:
+
+| Field | Required | Type | Description |
+| --- | --- | --- | --- |
+| `timestamp` | Yes | DateTime | When the reinforcement took place |
+| `event` | Yes | String | What caused it |
+| `strengthDelta` | No | Number | How much the strength changed |
+| `context` | No | String | More about it |
 
 ### 9.2 Decay Models
 
@@ -2779,6 +2788,11 @@ temporal:
     lastReinforced: ISO-8601-datetime
   accessCount: integer
   lastAccessed: ISO-8601-datetime
+  reinforcementHistory:          # see §9.1
+    - timestamp: ISO-8601-datetime
+      event: string
+      strengthDelta: number
+      context: string
 
 provenance:
   sourceType: user_explicit|user_implicit|agent_inferred|external_import|system_generated

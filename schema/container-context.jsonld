@@ -22,13 +22,28 @@
     "payload": {
       "@id": "mif:payload",
       "@context": [
+        {
+          "MemoryCorpus": null,
+          "containerProfileVersion": null,
+          "document": null,
+          "editChain": null,
+          "kind": null,
+          "memory": null,
+          "payload": null,
+          "records": null
+        },
         "https://mif-spec.dev/schema/context.jsonld",
         {
-          "hash": {
-            "@id": "mif:hash",
+          "DocumentReference": {
+            "@id": "mif:DocumentReference",
             "@context": {
-              "algorithm": "mif:algorithm",
-              "value": "mif:value"
+              "hash": {
+                "@id": "mif:hash",
+                "@context": {
+                  "algorithm": "mif:algorithm",
+                  "value": "mif:value"
+                }
+              }
             }
           }
         }
@@ -38,6 +53,7 @@
       "@id": "mif:provenance",
       "@context": {
         "id": "@id",
+        "type": "@type",
         "sourceType": {
           "@id": "mif:sourceType",
           "@type": "@vocab",
