@@ -279,8 +279,9 @@ def test_a_key_wins_over_a_merge_key(tmp_path):
 
 
 def test_an_old_yq_does_not_read_merge_keys(tmp_path):
-    env = without(tmp_path, "yq")
     old = tmp_path / "bin/yq"
+    old.parent.mkdir()
+    env = {**os.environ, "PATH": f"{old.parent}:{os.environ['PATH']}"}
     old.write_text(f'#!/bin/bash\n[[ "$1" == --yaml-fix* ]] && exit 1\nexec {shutil.which("yq")} "$@"\n')
     old.chmod(0o755)
     path = str(ontology_file(tmp_path, MERGE))
@@ -288,6 +289,8 @@ def test_an_old_yq_does_not_read_merge_keys(tmp_path):
         result = run(*args, env=env)
         assert result.returncode == 1 and "Update yq" in result.stdout + result.stderr
     assert not (tmp_path / "a.ontology.json").exists()
+    # In a checkout, this conversion does not read the file with yq.
+    assert run("convert_format.sh", "yaml2jsonld", path, env=env).returncode == 0
     plain = str(ontology_file(tmp_path, "entity_types: [{ name: ship, base: semantic }]\n", "b.yaml"))
     for args in (["convert_format.sh", "yaml2json", plain], ["inspect_ontology.sh", plain], ["validate_ontology.sh", plain]):
         assert run(*args, env=env).returncode == 0

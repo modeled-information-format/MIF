@@ -34,21 +34,23 @@ if [[ "$MODE" == json2yaml ]] && ! jq -es 'length == 1' "$INPUT" >/dev/null; the
 	echo "Error: $INPUT does not hold exactly one JSON value" >&2
 	exit 1
 fi
-if [[ "$MODE" != json2yaml ]]; then
-	# A key beside a merge key (<<) wins. An older yq has no option for this rule of YAML, and
-	# would give another value, so it does not get a file with merge keys.
-	if command yq --yaml-fix-merge-anchor-to-spec --version >/dev/null 2>&1; then
-		yq() { command yq --yaml-fix-merge-anchor-to-spec "$@"; }
+# A key beside a merge key (<<) wins. An older yq has no option for this rule of YAML, and
+# would give another value, so it does not get a file with merge keys.
+yaml_to_json() {
+	local opts=()
+	if yq --yaml-fix-merge-anchor-to-spec --version >/dev/null 2>&1; then
+		opts=(--yaml-fix-merge-anchor-to-spec)
 	elif [[ "$(yq ea '[... | select(tag == "!!merge")] | length' "$INPUT" 2>/dev/null)" != 0 ]]; then
 		echo "Error: $INPUT has merge keys (<<), which this version of yq reads wrongly. Update yq" >&2
-		exit 1
+		return 1
 	fi
-fi
+	yq ${opts[@]+"${opts[@]}"} -o=json '.' "$INPUT"
+}
 
 case "$MODE" in
 yaml2json)
 	OUTPUT="${OUTPUT:-$BASE.json}"
-	yq -o=json '.' "$INPUT" | jq '.' >"$TMP/out"
+	yaml_to_json | jq '.' >"$TMP/out"
 	;;
 
 json2yaml)
@@ -71,7 +73,7 @@ yaml2jsonld)
 		python3 "$MIF_ROOT/scripts/yaml2jsonld.py" "$INPUT" "$TMP/out" >/dev/null
 	else
 		echo "Warning: this skill is not in a MIF checkout, using a simple conversion" >&2
-		yq -o=json '.' "$INPUT" | jq '{
+		yaml_to_json | jq '{
         "@context": "https://mif-spec.dev/schema/ontology/ontology.context.jsonld",
         "@type": "mif:Ontology"
       } + .' >"$TMP/out"
