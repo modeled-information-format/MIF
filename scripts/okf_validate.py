@@ -57,10 +57,12 @@ Usage::
 from __future__ import annotations
 
 import difflib
+import importlib.util
 import json
 import os
 import re
 import sys
+from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -82,7 +84,12 @@ DERIVATION_TYPES = {"derived-from", "supersedes", "cites"}
 # mirror (e.g. "farm:breeds-with") is recognized -- without this, item (3)'s
 # sync check could never match any custom-typed relationship's body link,
 # since it would never be extracted here in the first place.
-REL_LINE_RE = re.compile(r"^-\s+([a-z0-9][a-z0-9-]*(?::[a-z0-9][a-z0-9-]*)?)\s+\[[^\]]+\]\(([^)]+)\)\s*$")
+# The text of a link can hold brackets in pairs, as in "[Plan [draft]](/plan.md)".
+LINK_TEXT = r"\[(?:[^\]]+|(?:[^\[\]]|\[[^\[\]]*\])+)\]"
+REL_LINE_RE = re.compile(r"^-\s+([a-z0-9][a-z0-9-]*(?::[a-z0-9][a-z0-9-]*)?)\s+" + LINK_TEXT + r"\(([^)]+)\)\s*$")
+# The start of a fenced code block, which can be in a list item, and its end.
+FENCE_START_RE = re.compile(r"^\s*(?:(?:[-*+]|\d+[.)])\s+)*(`{3,}(?=[^`]*$)|~{3,})")
+FENCE_END_RE = re.compile(r"^(\s*)(`{3,}|~{3,})\s*$")
 # Any markdown link, for broken-link scanning.
 MD_LINK_RE = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
 
@@ -99,11 +106,31 @@ def _kebab(value: str) -> str:
     return value.lower()
 
 
+def _lines_outside_code(body: str):
+    """The lines of the body that are not in a fenced code block. A block without
+    an end does not count, so that it cannot hide the rest of the body."""
+    lines = body.splitlines()
+    i = 0
+    while i < len(lines):
+        start = FENCE_START_RE.match(lines[i])
+        end = start and next(
+            (j for j in range(i + 1, len(lines))
+             if (m := FENCE_END_RE.match(lines[j])) and m.group(2).startswith(start.group(1))
+             # Further to the right it is a part of the example.
+             and len(m.group(1)) <= start.start(1) + 3),
+            None,
+        )
+        if not end:
+            yield lines[i]
+        i = (end or i) + 1
+
+
 def _relationships_section(body: str) -> list[tuple[str, str]]:
-    """Extract (kebab-type, target) pairs from the body ## Relationships section."""
+    """Extract (kebab-type, target) pairs from the body ## Relationships section.
+    An example in a code block is no relationship."""
     pairs: list[tuple[str, str]] = []
     in_section = False
-    for line in body.splitlines():
+    for line in _lines_outside_code(body):
         stripped = line.strip()
         if stripped.startswith("## "):
             in_section = stripped[3:].strip().lower() == "relationships"
@@ -167,12 +194,14 @@ def _load_relationship_types_config(bundle: Path) -> tuple[dict | None, list[str
         text = config_path.read_text()
     except FileNotFoundError:
         return None, []
-    except OSError as exc:
+    except (OSError, UnicodeDecodeError) as exc:
         return None, [f"{config_path}: could not be read: {exc}"]
     try:
         config = yaml.safe_load(text)
     except yaml.YAMLError as exc:
         return None, [f"{config_path}: invalid YAML: {exc}"]
+    if config is None:  # empty, or only comments
+        config = {}
     shape_errors = _validate_relationship_types_config_shape(config)
     if shape_errors:
         return None, shape_errors
@@ -605,6 +634,11 @@ def validate_bundle(
     # (9) linked bundles (SPECIFICATION.md 5.3.1).
     errors.extend(_linked_bundle_errors(rel_types_config))
     warnings.extend(_config_key_warnings(rel_types_config))
+    if rel_types_config and rel_types_config.get("namespaces") and not importlib.util.find_spec("rfc3987"):
+        warnings.append(
+            "config.yaml: the addresses in 'namespaces' were not checked, because the "
+            "Python package rfc3987 is missing (pip install rfc3987)"
+        )
     own_ids: dict[str, Path] = {}
     linked: list[tuple[str, dict[str, Path]]] = []
     if resolve_links:
@@ -628,6 +662,11 @@ def validate_bundle(
         if not frontmatter.get("type"):
             errors.append(f"{rel_name}: missing required frontmatter 'type'")
 
+        relationships = frontmatter.get("relationships")
+        if relationships is not None and not isinstance(relationships, list):
+            errors.append(f"{rel_name}: 'relationships' must be a list, not {type(relationships).__name__}")
+            frontmatter = {**frontmatter, "relationships": []}
+
         # (3) relationship <-> body-link synchronization.
         fm_rels = sorted(_frontmatter_relationships(frontmatter))
         body_rels = sorted(_relationships_section(body))
@@ -639,6 +678,10 @@ def validate_bundle(
                 detail.append(f"no body link for {missing_body}")
             if missing_fm:
                 detail.append(f"no frontmatter entry for {missing_fm}")
+            in_fm, in_body = Counter(fm_rels), Counter(body_rels)
+            for rel in sorted(in_fm.keys() & in_body.keys()):
+                if in_fm[rel] != in_body[rel]:
+                    detail.append(f"{rel} is {in_fm[rel]} time(s) in the frontmatter and {in_body[rel]} in the body")
             errors.append(f"{rel_name}: relationships out of sync ({'; '.join(detail)})")
 
         # (7) every namespaced (custom) relationship type must be declared in
@@ -731,6 +774,8 @@ def main() -> None:
         errors, warnings, count = validate_bundle(
             bundle, strict_temporal=strict_temporal, resolve_links=resolve_links
         )
+        if not count:
+            all_errors.append(f"{bundle}: no concept was found, so nothing was checked")
         total += count
         all_errors.extend(errors)
         all_warnings.extend(warnings)

@@ -13,6 +13,8 @@ from pathlib import Path
 
 import yaml
 
+from _ontology_files import ontology_files
+
 
 FRONTMATTER_PATTERN = re.compile(r"^---\n(.*?)\n---", re.DOTALL)
 
@@ -56,85 +58,29 @@ def load_all_ontologies(ontology_dirs: list[Path]) -> dict[str, set[str]]:
     """Load all ontologies and their namespaces."""
     ontologies = {}
 
-    for ontology_dir in ontology_dirs:
-        if not ontology_dir.exists():
+    for ontology_file in ontology_files(ontology_dirs):
+        try:
+            data = load_yaml(ontology_file)
+            ontology_id = data.get("ontology", {}).get("id", "")
+            if ontology_id:
+                ontologies[ontology_id] = get_ontology_namespaces(data)
+        except Exception:
             continue
-        for ontology_file in ontology_dir.glob("*.ontology.yaml"):
-            try:
-                data = load_yaml(ontology_file)
-                ontology_id = data.get("ontology", {}).get("id", "")
-                if ontology_id:
-                    namespaces = get_ontology_namespaces(data)
-                    ontologies[ontology_id] = namespaces
-            except Exception:
-                continue
 
     return ontologies
 
 
-def validate_memory_namespace(
-    memory_path: Path,
-    ontologies: dict[str, set[str]],
-    mif_base_namespaces: set[str],
-) -> list[str]:
-    """Validate that a memory's namespace exists in its ontology."""
-    errors = []
-
+def used_namespace(memory_path: Path) -> str:
+    """The namespace that a memory names, or an empty text."""
     frontmatter = extract_frontmatter(memory_path)
-    if frontmatter is None:
-        return errors
-
-    namespace = frontmatter.get("namespace", "")
-    ontology_ref = frontmatter.get("ontology", {})
-    ontology_id = ontology_ref.get("id", "") if isinstance(ontology_ref, dict) else ""
-
-    if not namespace:
-        return errors
-
-    # Check mif-base namespaces first (always available)
-    if namespace in mif_base_namespaces:
-        return errors
-
-    # Check parent namespace (e.g., _semantic from _semantic/preferences)
-    parts = namespace.split("/")
-    parent = parts[0]
-    if parent in mif_base_namespaces:
-        # Check if child exists
-        if len(parts) > 1:
-            full_parent = parent
-            for part in parts[1:]:
-                test_path = f"{full_parent}/{part}"
-                if test_path in mif_base_namespaces:
-                    full_parent = test_path
-                elif ontology_id and ontology_id in ontologies:
-                    # Check domain ontology
-                    domain_ns = ontologies[ontology_id]
-                    # Domain ontologies might use different prefixes
-                    if test_path in domain_ns or part in domain_ns:
-                        return errors
-                else:
-                    # Namespace extension - allow if base exists
-                    return errors
-        return errors
-
-    # Check domain ontology namespaces
-    if ontology_id and ontology_id in ontologies:
-        domain_namespaces = ontologies[ontology_id]
-        if namespace in domain_namespaces:
-            return errors
-        # Check without underscore prefix
-        if namespace.lstrip("_") in domain_namespaces:
-            return errors
-
-    # Namespace not found - but only warn, don't fail
-    # Many memories use extended namespaces that inherit from base
-    return errors
+    namespace = frontmatter.get("namespace") if isinstance(frontmatter, dict) else None
+    return namespace if isinstance(namespace, str) else ""
 
 
 def main():
     """Main entry point."""
     parser = argparse.ArgumentParser(
-        description="Validate that MIF's own memory examples declare namespaces that exist in some ontology."
+        description="List the namespaces of MIF's own memory examples that no ontology declares."
     )
     parser.add_argument(
         "--path",
@@ -169,46 +115,32 @@ def main():
     # Load all ontologies
     ontologies = load_all_ontologies(ontology_dirs)
 
-    # Get mif-base namespaces
-    mif_base_namespaces = ontologies.get("mif-base", set())
-
-    all_errors = {}
-
-    for memory_dir in memory_dirs:
-        if not memory_dir.exists():
-            continue
-        for memory_file in memory_dir.rglob("*.md"):
-            if memory_file.name in reserved:
-                continue
-            errors = validate_memory_namespace(
-                memory_file, ontologies, mif_base_namespaces
-            )
-            if errors:
-                rel_path = memory_file.relative_to(repo_root)
-                all_errors[str(rel_path)] = errors
-
-    if all_errors:
-        print("Namespace validation warnings:")
-        for file_path, errors in all_errors.items():
-            print(f"\n{file_path}:")
-            for error in errors:
-                print(error)
-        # Don't fail on namespace warnings - they may be intentional extensions
-        print("\nNote: Namespace extensions are allowed. Review warnings above.")
-        sys.exit(0)
-    elif not ontologies:
-        # Never claim success when there was nothing to check against -- this
-        # exact silent false-positive already happened once, when
-        # ontologies/ was removed from this repo (ADR-018) and this script
-        # kept reporting "All memory namespaces validated successfully"
-        # while validating zero namespaces against zero ontologies.
+    if not ontologies:
+        # Never claim success when there was nothing to check against (ADR-018).
         searched = ", ".join(str(d) for d in ontology_dirs)
         print(f"No ontology definitions found under: {searched}")
         print("Pass --path <dir> to check memory namespaces against a real corpus.")
-        sys.exit(0)
-    else:
-        print("All memory namespaces validated successfully.")
-        sys.exit(0)
+        return
+
+    declared = set().union(*ontologies.values())
+    undeclared: dict[str, list[str]] = {}
+    count = 0
+    for memory_dir in memory_dirs:
+        for memory_file in sorted(memory_dir.rglob("*.md")):
+            if memory_file.name in reserved:
+                continue
+            namespace = used_namespace(memory_file)
+            if not namespace:
+                continue
+            count += 1
+            # Some ontologies declare a name without its underscore.
+            if namespace not in declared and namespace.lstrip("_") not in declared:
+                undeclared.setdefault(namespace, []).append(str(memory_file.relative_to(repo_root)))
+
+    print(f"Read {count} memories with a namespace, and {len(ontologies)} ontologies.")
+    print(f"Namespaces that no ontology declares, which is allowed: {len(undeclared)}")
+    for namespace, files in sorted(undeclared.items()):
+        print(f"  {namespace} ({', '.join(files)})")
 
 
 if __name__ == "__main__":

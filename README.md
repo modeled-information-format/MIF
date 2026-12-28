@@ -210,7 +210,7 @@ alongside `llms-full.txt` (full corpus) and `llms-small.txt` (condensed):
 
 ## OKF conformance & validation
 
-The scripts need Python 3.12+ and `pip install pyyaml jsonschema`. `okf_validate.py` checks
+The scripts need Python 3.12+ and `pip install pyyaml jsonschema rfc3987`. `okf_validate.py` checks
 the OKF rules. The required MIF fields, such as `id`, are checked by the JSON Schema.
 
 ```bash

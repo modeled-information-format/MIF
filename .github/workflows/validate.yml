@@ -217,6 +217,11 @@ jobs:
           cp profiles/ai-memory/ontology.yaml "$RUNNER_TEMP/profile-ontology/ai-memory.ontology.yaml"
           python scripts/validate-ontologies.py --path "$RUNNER_TEMP/profile-ontology"
 
+      - name: Validators check every file regression suite
+        run: |
+          export PATH="$PWD/node_modules/.bin:$PATH"
+          python -m pytest scripts/test_validators.py -q
+
       - name: ajv batching regression (issue #260 -- one spawn per kind, not per record)
         run: python scripts/test_ajv_batch.py
 

@@ -8,12 +8,14 @@ traits that define one field differently (SPECIFICATION.md 10.8.6)."""
 
 import argparse
 import sys
+from collections import Counter
 from graphlib import CycleError, TopologicalSorter
 from pathlib import Path
 
 import yaml
 
 from _ajv_common import ajv_validate
+from _ontology_files import ontology_files
 
 
 def load_yaml(yaml_path: Path) -> dict:
@@ -43,6 +45,30 @@ def _entity_types(ontology: dict) -> list[dict]:
     return []
 
 
+def repeated_names(ontology: dict) -> list[str]:
+    """An error for each entity type name that one ontology defines more than once."""
+    names = [et["name"] for et in _entity_types(ontology) if isinstance(et.get("name"), str)]
+    return [f"  - entity_type '{n}' is defined {c} times" for n, c in Counter(names).items() if c > 1]
+
+
+def repeated_ids(files: list[Path]) -> dict[Path, str]:
+    """{file: error} for each file whose ontology id another file has too."""
+    by_id: dict[str, list[Path]] = {}
+    for f in files:
+        try:
+            data = load_yaml(f)
+        except Exception:
+            continue  # validate_ontology reports it
+        ob = data.get("ontology") if isinstance(data, dict) else None
+        oid = ob.get("id") if isinstance(ob, dict) else None
+        if isinstance(oid, str) and oid:
+            by_id.setdefault(oid, []).append(f)
+    return {
+        f: f"  - ontology.id '{oid}' is also in {', '.join(str(o) for o in same if o != f)}"
+        for oid, same in by_id.items() if len(same) > 1 for f in same
+    }
+
+
 def _type_info(ontology: dict) -> dict[str, dict]:
     """Map entity-type name -> {'required': set, 'subtype_of': list} for one ontology."""
     info: dict[str, dict] = {}
@@ -68,28 +94,25 @@ def _type_info(ontology: dict) -> dict[str, dict]:
 def load_ontology_corpus(ontology_dirs: list[Path]) -> dict[str, dict]:
     """Load every ontology YAML keyed by its id: {id: {'extends': [...], 'types': {name: info}}}."""
     corpus: dict[str, dict] = {}
-    for d in ontology_dirs:
-        if not d.exists():
+    for f in ontology_files(ontology_dirs):
+        try:
+            data = load_yaml(f)
+        except Exception:
             continue
-        for f in d.glob("*.ontology.yaml"):
-            try:
-                data = load_yaml(f)
-            except Exception:
-                continue
-            if not isinstance(data, dict):
-                continue
-            ob = data.get("ontology")
-            if not isinstance(ob, dict):
-                continue
-            oid = ob.get("id")
-            if not isinstance(oid, str) or not oid:
-                continue
-            ext = ob.get("extends") or []
-            ext = ext if isinstance(ext, list) else [ext]
-            corpus[oid] = {
-                "extends": [e for e in ext if isinstance(e, str)],
-                "types": _type_info(data),
-            }
+        if not isinstance(data, dict):
+            continue
+        ob = data.get("ontology")
+        if not isinstance(ob, dict):
+            continue
+        oid = ob.get("id")
+        if not isinstance(oid, str) or not oid:
+            continue
+        ext = ob.get("extends") or []
+        ext = ext if isinstance(ext, list) else [ext]
+        corpus[oid] = {
+            "extends": [e for e in ext if isinstance(e, str)],
+            "types": _type_info(data),
+        }
     return corpus
 
 
@@ -262,6 +285,7 @@ def validate_ontology(ontology_path: Path, schema_path: Path, corpus: dict[str, 
     try:
         ontology = load_yaml(ontology_path)
         errors.extend(_ajv_validate(ontology, schema_path))
+        errors.extend(repeated_names(ontology))
         ob = ontology.get("ontology") if isinstance(ontology, dict) else None
         oid = ob.get("id") if isinstance(ob, dict) else None
         visible = visible_types(oid, corpus) if isinstance(oid, str) and oid else _type_info(ontology)
@@ -316,20 +340,20 @@ def main():
 
     corpus = load_ontology_corpus(ontology_dirs)
     all_errors = {}
-    total_files = 0
+    files = ontology_files(ontology_dirs)
+    total_files = len(files)
+    same_id = repeated_ids(files)
 
-    for ontology_dir in ontology_dirs:
-        if not ontology_dir.exists():
-            continue
-        for ontology_file in ontology_dir.glob("*.ontology.yaml"):
-            total_files += 1
-            errors = validate_ontology(ontology_file, schema_path, corpus)
-            if errors:
-                try:
-                    rel_path = ontology_file.relative_to(repo_root)
-                except ValueError:
-                    rel_path = ontology_file
-                all_errors[str(rel_path)] = errors
+    for ontology_file in files:
+        errors = validate_ontology(ontology_file, schema_path, corpus)
+        if ontology_file in same_id:
+            errors.append(same_id[ontology_file])
+        if errors:
+            try:
+                rel_path = ontology_file.relative_to(repo_root)
+            except ValueError:
+                rel_path = ontology_file
+            all_errors[str(rel_path)] = errors
 
     if total_files == 0:
         # Fail closed: a silent "0 files, 0 errors" pass is indistinguishable
