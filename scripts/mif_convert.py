@@ -60,7 +60,7 @@ def bundle_namespaces(bundle: Path) -> dict[str, str]:
     config_path = bundle / ".mif" / "config.yaml"
     try:
         config = yaml.safe_load(config_path.read_text())
-    except (OSError, yaml.YAMLError):
+    except (OSError, UnicodeDecodeError, yaml.YAMLError):
         return {}
     if not isinstance(config, dict):
         return {}
@@ -142,21 +142,34 @@ def stringify_datetimes(obj: Any) -> Any:
     if isinstance(obj, date):
         return obj.isoformat()
     if isinstance(obj, dict):
-        return {k: stringify_datetimes(v) for k, v in obj.items()}
+        return {stringify_datetimes(k): stringify_datetimes(v) for k, v in obj.items()}
     if isinstance(obj, list):
         return [stringify_datetimes(item) for item in obj]
     return obj
 
 
 def parse_markdown(md_text: str) -> tuple[dict, str]:
-    """Split a concept file into (frontmatter dict, body str)."""
-    match = FRONTMATTER_RE.match(md_text)
+    """Split a concept file into (frontmatter dict, body str).
+
+    Raises ValueError if there is no front matter, or if it is not a YAML mapping."""
+    # Some editors put a byte order mark before the first character.
+    match = FRONTMATTER_RE.match(md_text.removeprefix("\ufeff"))
     if not match:
         raise ValueError("No YAML frontmatter found")
-    frontmatter = yaml.safe_load(match.group(1)) or {}
+    try:
+        frontmatter = yaml.safe_load(match.group(1)) or {}
+    except yaml.YAMLError as exc:
+        raise ValueError(f"The frontmatter is not valid YAML: {exc}") from exc
+    if not isinstance(frontmatter, dict):
+        raise ValueError("The frontmatter is not a YAML mapping")
     frontmatter = stringify_datetimes(frontmatter)
     body = match.group(2)
     return frontmatter, body
+
+
+def to_json(jsonld: dict) -> str:
+    """The projection as text. Raises ValueError for .nan and .inf, which JSON does not have."""
+    return json.dumps(jsonld, indent=2, ensure_ascii=False, allow_nan=False)
 
 
 def clean_body(body: str) -> str:
@@ -211,7 +224,7 @@ def md_to_jsonld(frontmatter: dict, body: str, namespaces: dict[str, str] | None
             jsonld[key] = fm[key]
 
     # OKF-recommended mirror fields.
-    jsonld["timestamp"] = fm.get("modified", fm.get("created"))
+    jsonld["timestamp"] = fm.get("modified") or fm.get("created")
     if "summary" in fm:
         jsonld["description"] = fm["summary"]
 
@@ -251,11 +264,12 @@ def roundtrip_file(md_path: Path) -> str | None:
     only consumes @id/conceptType/the fixed passthrough key list), so a
     bundle's namespace map cannot affect this check's outcome either way.
     """
-    original = md_path.read_text()
-    frontmatter, body = parse_markdown(original)
-    jsonld = md_to_jsonld(frontmatter, body)
-    # Serialize and re-parse the JSON-LD to mimic a real on-disk projection.
-    jsonld = json.loads(json.dumps(jsonld))
+    try:
+        frontmatter, body = parse_markdown(md_path.read_text())
+        # Serialize and re-parse the JSON-LD to mimic a real on-disk projection.
+        jsonld = json.loads(to_json(md_to_jsonld(frontmatter, body)))
+    except ValueError as exc:
+        return f"{md_path}: {exc}"
     fm2, body2 = jsonld_to_md(jsonld)
     recovered = serialize_markdown(fm2, body2)
     expected = serialize_markdown(frontmatter, body)
@@ -283,11 +297,17 @@ def cmd_roundtrip(bundles: list[Path]) -> int:
     total = 0
     errors: list[str] = []
     for bundle in bundles:
+        if not bundle.is_dir():
+            errors.append(f"{bundle}: bundle directory not found")
+            continue
+        before = total
         for md_path in iter_concepts(bundle):
             total += 1
             err = roundtrip_file(md_path)
             if err:
                 errors.append(err)
+        if total == before:
+            errors.append(f"{bundle}: no concept was found, so nothing was tested")
     print(f"Round-trip: tested {total} concept(s) across {len(bundles)} bundle(s)")
     if errors:
         print("ROUND-TRIP FAILED:")
@@ -301,12 +321,15 @@ def cmd_roundtrip(bundles: list[Path]) -> int:
 def cmd_to_jsonld(
     src: Path, out: Path | None, bundle: Path | None = None, strict: bool = False
 ) -> int:
-    frontmatter, body = parse_markdown(src.read_text())
-    if report_unknown_keys(src, unknown_frontmatter_keys(frontmatter), strict):
+    try:
+        frontmatter, body = parse_markdown(src.read_text())
+        if report_unknown_keys(src, unknown_frontmatter_keys(frontmatter), strict):
+            return 1
+        namespaces = bundle_namespaces(bundle) if bundle else None
+        text = to_json(md_to_jsonld(frontmatter, body, namespaces))
+    except ValueError as exc:
+        print(f"error: {src}: {exc}", file=sys.stderr)
         return 1
-    namespaces = bundle_namespaces(bundle) if bundle else None
-    jsonld = md_to_jsonld(frontmatter, body, namespaces)
-    text = json.dumps(jsonld, indent=2, ensure_ascii=False)
     if out:
         out.write_text(text + "\n")
         print(f"Created: {out}")
@@ -330,26 +353,35 @@ def cmd_to_markdown(src: Path, out: Path | None, strict: bool = False) -> int:
 
 
 def cmd_emit_jsonld(bundles: list[Path], out_dir: Path, strict: bool = False) -> int:
-    # Read and check every concept before writing any file, so that a strict
-    # run that fails leaves no partial output.
-    pending: list[tuple[Path, dict]] = []
+    # Read and check every concept before writing any file, so that a run that
+    # fails leaves no partial output.
+    pending: dict[Path, tuple[Path, str]] = {}
     stop = False
     for bundle in bundles:
         namespaces = bundle_namespaces(bundle)
         for md_path in iter_concepts(bundle):
-            frontmatter, body = parse_markdown(md_path.read_text())
-            if report_unknown_keys(md_path, unknown_frontmatter_keys(frontmatter), strict):
+            try:
+                frontmatter, body = parse_markdown(md_path.read_text())
+                if report_unknown_keys(md_path, unknown_frontmatter_keys(frontmatter), strict):
+                    stop = True
+                    continue
+                text = to_json(md_to_jsonld(frontmatter, body, namespaces))
+            except ValueError as exc:
+                print(f"error: {md_path}: {exc}", file=sys.stderr)
                 stop = True
                 continue
-            jsonld = md_to_jsonld(frontmatter, body, namespaces)
-            rel = md_path.relative_to(bundle).with_suffix(".jsonld")
-            pending.append((out_dir / bundle.name / rel, jsonld))
+            dest = out_dir / bundle.name / md_path.relative_to(bundle).with_suffix(".jsonld")
+            if dest in pending:
+                print(f"error: {md_path} and {pending[dest][0]} have the same output file, {dest}", file=sys.stderr)
+                stop = True
+                continue
+            pending[dest] = (md_path, text)
     if stop:
-        print("Emitted nothing: --strict and at least one unknown top-level key", file=sys.stderr)
+        print("Emitted nothing, because of the errors above", file=sys.stderr)
         return 1
-    for dest, jsonld in pending:
+    for dest, (_, text) in pending.items():
         dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_text(json.dumps(jsonld, indent=2, ensure_ascii=False) + "\n")
+        dest.write_text(text + "\n")
     print(f"Emitted {len(pending)} JSON-LD projection(s) to {out_dir}")
     return 0
 

@@ -87,3 +87,35 @@ def test_discovery_patterns_are_kept(expanded):
     discovery = values(expanded, "discoveryConfig")[0]
     assert values(discovery, "contentPatterns")[0]["@value"] == SOURCE["discovery"]["content_patterns"]
     assert values(discovery, "filePatterns")[0]["@value"] == SOURCE["discovery"]["file_patterns"]
+
+
+def test_a_date_is_written_as_text_and_a_failure_keeps_the_old_file(tmp_path):
+    source, target = tmp_path / "a.ontology.yaml", tmp_path / "a.jsonld"
+    entity = "ontology: { id: a, version: 1.0.0 }\nentity_types:\n  - { name: t, base: semantic, schema: { properties: { d: { enum: [%s] } } } }\n"
+    source.write_text(entity % "2026-01-01")
+    _mod.convert_file(source, target)
+    good = target.read_text()
+    assert '"2026-01-01"' in good
+    source.write_text(entity % ".nan")
+    with pytest.raises(ValueError):
+        _mod.convert_file(source, target)
+    assert target.read_text() == good
+
+
+def test_patterns_of_two_ontologies_have_different_identifiers():
+    ids = [
+        _mod.yaml_to_jsonld({"ontology": {"id": name}, "discovery": {"patterns": [{"content_pattern": "x"}]}})["discovery"]["patterns"][0]["@id"]
+        for name in ("harbor", "farm")
+    ]
+    assert ids == ["mif:pattern/harbor/0", "mif:pattern/farm/0"]
+
+
+@pytest.mark.parametrize("folder", ["missing", "with-a-bad-file"])
+def test_all_reports_a_failure(folder, tmp_path, monkeypatch):
+    (tmp_path / "with-a-bad-file").mkdir()
+    (tmp_path / "with-a-bad-file/good.ontology.yaml").write_text("ontology: { id: a, version: 1.0.0 }\n")
+    (tmp_path / "with-a-bad-file/bad.ontology.yaml").write_text("ontology: [\n")
+    monkeypatch.setattr("sys.argv", ["yaml2jsonld.py", "--all", "--path", str(tmp_path / folder)])
+    with pytest.raises(SystemExit) as stop:
+        _mod.main()
+    assert stop.value.code == 1

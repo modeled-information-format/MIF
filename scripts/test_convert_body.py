@@ -40,3 +40,60 @@ def test_memory_type_alone_becomes_type():
 def test_concept_type_wins_over_memory_type():
     frontmatter, _ = mif_convert.jsonld_to_md({"conceptType": "semantic", "memoryType": "episodic"})
     assert frontmatter["type"] == "semantic"
+
+
+def bundle(root, name, **files):
+    folder = root / name
+    folder.mkdir(parents=True)
+    for stem, text in files.items():
+        (folder / f"{stem}.md").write_text(text)
+    return folder
+
+
+def with_field(line):
+    return HEAD.replace("type: semantic\n", f"type: semantic\n{line}\n") + "\nText\n"
+
+
+def test_two_bundles_with_one_folder_name_do_not_overwrite_each_other(tmp_path, capsys):
+    bundles = [bundle(tmp_path / side, "kb", a=HEAD + f"\n{side}\n") for side in ("left", "right")]
+    assert mif_convert.cmd_emit_jsonld(bundles, tmp_path / "out") == 1
+    assert "same output file" in capsys.readouterr().err
+    assert not (tmp_path / "out").exists()
+
+
+@pytest.mark.parametrize("text", ["---\nid: [x\n---\n\nText\n", "---\n- a\n---\n\nText\n", with_field("extensions: { x: .nan }")],
+                         ids=["bad-yaml", "a-list", "not-a-number"])
+def test_a_file_that_cannot_be_converted_is_named(text, tmp_path, capsys):
+    kb = bundle(tmp_path, "kb", bad=text, good=HEAD + "\nText\n")
+    assert mif_convert.cmd_roundtrip([kb]) == 1
+    seen = capsys.readouterr().out
+    assert "bad.md" in seen and "tested 2 concept(s)" in seen
+    assert mif_convert.cmd_to_jsonld(kb / "bad.md", tmp_path / "bad.jsonld") == 1
+    assert mif_convert.cmd_emit_jsonld([kb], tmp_path / "out") == 1
+    assert "bad.md" in capsys.readouterr().err
+    assert not (tmp_path / "bad.jsonld").exists() and not (tmp_path / "out").exists()
+
+
+def test_a_round_trip_that_tests_nothing_fails(tmp_path):
+    assert mif_convert.cmd_roundtrip([bundle(tmp_path, "empty")]) == 1
+    kb = bundle(tmp_path, "kb", a=HEAD)
+    assert mif_convert.cmd_roundtrip([kb]) == 0
+    assert mif_convert.cmd_roundtrip([kb, tmp_path / "empty"]) == 1
+    assert mif_convert.cmd_roundtrip([kb, tmp_path / "missing"]) == 1
+
+
+def test_a_date_as_a_key_and_an_empty_modified(tmp_path):
+    frontmatter, body = mif_convert.parse_markdown(with_field("modified:\nextensions: { 2026-01-01: x }"))
+    projection = mif_convert.md_to_jsonld(frontmatter, body)
+    assert projection["extensions"] == {"2026-01-01": "x"}
+    assert projection["timestamp"] == "2026-01-01T00:00:00Z"
+
+
+def test_a_byte_order_mark_is_skipped():
+    assert mif_convert.parse_markdown("\ufeff" + HEAD)[0]["type"] == "semantic"
+
+
+def test_a_configuration_that_is_not_utf8_gives_no_namespaces(tmp_path):
+    (tmp_path / ".mif").mkdir()
+    (tmp_path / ".mif/config.yaml").write_bytes(b"namespaces: \xff\n")
+    assert mif_convert.bundle_namespaces(tmp_path) == {}

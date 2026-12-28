@@ -13,6 +13,7 @@ Usage:
 import argparse
 import json
 import sys
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Dict, Optional
 
@@ -153,10 +154,11 @@ def transform_relationship(rel_name: str, rel_data: Dict[str, Any]) -> Dict[str,
     return result
 
 
-def transform_discovery_pattern(pattern: Dict[str, Any], index: int) -> Dict[str, Any]:
-    """Transform a discovery pattern to JSON-LD format."""
+def transform_discovery_pattern(pattern: Dict[str, Any], index: int, ontology_id: str = "") -> Dict[str, Any]:
+    """Transform a discovery pattern to JSON-LD format. With `ontology_id`, the
+    identifier is different from that of a pattern in another ontology."""
     result = {
-        "@id": f"mif:pattern/{index}",
+        "@id": "/".join(["mif:pattern", *([ontology_id] if ontology_id else []), str(index)]),
         "@type": "mif:DiscoveryPattern",
     }
 
@@ -239,11 +241,20 @@ def yaml_to_jsonld(yaml_data: Dict[str, Any]) -> Dict[str, Any]:
                 jsonld["discovery"][key] = discovery[key]
         if "patterns" in discovery:
             jsonld["discovery"]["patterns"] = [
-                transform_discovery_pattern(p, i)
+                transform_discovery_pattern(p, i, str(ont_data.get("id") or ""))
                 for i, p in enumerate(discovery["patterns"])
             ]
 
     return jsonld
+
+
+def _date_text(value: Any) -> str:
+    """An unquoted date in YAML as ISO 8601 text."""
+    if isinstance(value, datetime):
+        return value.isoformat().replace("+00:00", "Z")
+    if isinstance(value, date):
+        return value.isoformat()
+    raise TypeError(f"{value!r} has no form in JSON")
 
 
 def convert_file(input_path: Path, output_path: Optional[Path] = None) -> Path:
@@ -265,9 +276,10 @@ def convert_file(input_path: Path, output_path: Optional[Path] = None) -> Path:
     # Convert to JSON-LD
     jsonld_data = yaml_to_jsonld(yaml_data)
 
-    # Write output
+    # Make the whole text first: a failure must not leave half a file.
+    text = json.dumps(jsonld_data, indent=2, allow_nan=False, default=_date_text)
     with open(output_path, "w") as f:
-        json.dump(jsonld_data, f, indent=2)
+        f.write(text)
 
     return output_path
 
@@ -275,16 +287,22 @@ def convert_file(input_path: Path, output_path: Optional[Path] = None) -> Path:
 def convert_all_ontologies(ontologies_dir: Path | None = None) -> list:
     """Convert all ontology YAML files under `ontologies_dir` (default: this repo's
     own ontologies/, which no longer exists since ontology content moved to the
-    ontologies repo -- ADR-018)."""
+    ontologies repo -- ADR-018). Returns the files that were written."""
+    return _convert_all(ontologies_dir)[0]
+
+
+def _convert_all(ontologies_dir: Path | None = None) -> tuple[list, int]:
+    """(written files, number of failures). A missing folder counts as a failure."""
     if ontologies_dir is None:
         script_dir = Path(__file__).parent
         ontologies_dir = script_dir.parent / "ontologies"
 
     if not ontologies_dir.exists():
         print(f"Ontologies directory not found: {ontologies_dir}", file=sys.stderr)
-        return []
+        return [], 1
 
     converted = []
+    failed = 0
 
     # Find all .ontology.yaml files
     for yaml_file in ontologies_dir.rglob("*.ontology.yaml"):
@@ -294,8 +312,9 @@ def convert_all_ontologies(ontologies_dir: Path | None = None) -> list:
             converted.append(output_path)
         except Exception as e:
             print(f"Error converting {yaml_file}: {e}", file=sys.stderr)
+            failed += 1
 
-    return converted
+    return converted, failed
 
 
 def main():
@@ -327,9 +346,9 @@ def main():
     args = parser.parse_args()
 
     if args.all:
-        converted = convert_all_ontologies(args.path)
+        converted, failed = _convert_all(args.path)
         print(f"\nConverted {len(converted)} files")
-        sys.exit(0)
+        sys.exit(1 if failed or not converted else 0)
 
     if not args.input:
         parser.print_help()
