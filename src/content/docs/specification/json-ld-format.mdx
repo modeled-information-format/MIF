@@ -49,8 +49,9 @@ concept's frontmatter `id` ([Concept](/specification/data-model/#concept)). Any 
 including a relationship `target`, MUST use this form. The following
 sub-namespaces of `urn:mif:` are reserved and never identify a concept:
 `urn:mif:entity:…` (entities, [Entity Types](/specification/entity-types/)), `urn:mif:agent:…` and `urn:mif:activity:…`
-(provenance, [Provenance](/specification/provenance/)), `urn:mif:conversation:…` (provenance sources, [Provenance](/specification/provenance/)), and
-`urn:mif:vector:…` (embedding vectors, [Embedding References](/specification/embeddings/)). Because a UUID can never equal a
+(provenance, [Provenance](/specification/provenance/)), `urn:mif:conversation:…` (provenance sources, [Provenance](/specification/provenance/)),
+`urn:mif:vector:…` (embedding vectors, [Embedding References](/specification/embeddings/)), and `urn:mif:bundle:…` (bundles, in the
+[Container Profile](https://github.com/modeled-information-format/MIF/blob/main/docs/CONTAINER-PROFILE.md)). Because a UUID can never equal a
 sub-namespace name, a consumer distinguishes a concept URN by whether the
 remainder after `urn:mif:` parses as a UUID.
 

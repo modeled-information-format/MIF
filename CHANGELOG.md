@@ -48,6 +48,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Documentation
 
+- **A container does not carry file paths or bundle settings.** CONTAINER-PROFILE.md said
+  that a bundle can be rebuilt from one. It now says what is missing, where a producer can
+  put it, and which provenance relations the schema checks.
+- `urn:mif:bundle:` is reserved (§6.1), and `okf_validate.py --resolve-links` no longer
+  reports such a target as malformed. The `mif://` form is reserved and not defined for use (§10.6). §19 says
+  that MIF has registered nothing with IANA. §18.2 says that only the provider that wrote
+  a hash under `extensions` can verify it.
 - §12.3 says that PROV statements belong to the provenance node in RDF, and §14.2 which
   values depend on the address of a document.
 - §10.8 describes three fields of an entity type and `confidence_threshold`. §10.8.6 says

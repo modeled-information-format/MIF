@@ -153,17 +153,15 @@ reserved_prefixes:
 
 ### Namespace URIs
 
-Full URI form for cross-system references:
+The `mif://` form is **reserved**. This version does not define how to resolve it, and no
+schema or tool here uses it. To refer to a concept in another system, use its identifier,
+`urn:mif:{uuid}` ([Links to Another Bundle](/specification/markdown-format/#links-to-another-bundle)). The reserved form is:
 
 ```text
-mif://{domain}/{namespace}/{concept-id}
+mif://{authority}/{namespace}/{concept-id}
 ```
 
-Examples:
-
-- `mif://github.com/modeled-information-format/acme-corp/project-x/550e8400...`
-- `mif://registry/_public/python/async-patterns/abc123...`
-- `mif://local/_local/scratch/concept-123`
+For example, `mif://registry/_public/python/async-patterns/550e8400-e29b-41d4-a716-446655440000`.
 
 ### Namespace Inheritance
 

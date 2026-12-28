@@ -992,8 +992,9 @@ concept's frontmatter `id` (§4.1). Any `urn:mif:` reference to a concept,
 including a relationship `target`, MUST use this form. The following
 sub-namespaces of `urn:mif:` are reserved and never identify a concept:
 `urn:mif:entity:…` (entities, §7), `urn:mif:agent:…` and `urn:mif:activity:…`
-(provenance, §12), `urn:mif:conversation:…` (provenance sources, §12), and
-`urn:mif:vector:…` (embedding vectors, §11). Because a UUID can never equal a
+(provenance, §12), `urn:mif:conversation:…` (provenance sources, §12),
+`urn:mif:vector:…` (embedding vectors, §11), and `urn:mif:bundle:…` (bundles, in the
+[Container Profile](docs/CONTAINER-PROFILE.md)). Because a UUID can never equal a
 sub-namespace name, a consumer distinguishes a concept URN by whether the
 remainder after `urn:mif:` parses as a UUID.
 
@@ -1864,17 +1865,15 @@ reserved_prefixes:
 
 ### 10.6 Namespace URIs
 
-Full URI form for cross-system references:
+The `mif://` form is **reserved**. This version does not define how to resolve it, and no
+schema or tool here uses it. To refer to a concept in another system, use its identifier,
+`urn:mif:{uuid}` (§5.3.1). The reserved form is:
 
 ```text
-mif://{domain}/{namespace}/{concept-id}
+mif://{authority}/{namespace}/{concept-id}
 ```
 
-Examples:
-
-- `mif://github.com/modeled-information-format/acme-corp/project-x/550e8400...`
-- `mif://registry/_public/python/async-patterns/abc123...`
-- `mif://local/_local/scratch/concept-123`
+For example, `mif://registry/_public/python/async-patterns/550e8400-e29b-41d4-a716-446655440000`.
 
 ### 10.7 Namespace Inheritance
 
@@ -2655,8 +2654,8 @@ see [`profiles/ai-memory/SPECIFICATION.md`](profiles/ai-memory/SPECIFICATION.md)
 ### 18.2 Integrity
 
 - Implementations SHOULD compute content hashes
-- The `extensions.hash` field MAY store integrity hashes
-- Import functions SHOULD verify integrity when hashes present
+- A provider MAY store a hash in its own block under `extensions`. This version does not say which bytes such a hash covers, or with which algorithm, so only the provider that wrote it can verify it
+- Import functions SHOULD verify a hash that they can compute, such as the `hash` of a document reference (§4.5)
 
 ### 18.3 Provenance Trust
 
@@ -2676,28 +2675,29 @@ see [`profiles/ai-memory/SPECIFICATION.md`](profiles/ai-memory/SPECIFICATION.md)
 
 ## 19. IANA Considerations
 
-### 19.1 Media Type Registration
+MIF has registered nothing with IANA. This section says which names MIF uses.
+
+### 19.1 Media Types
+
+MIF uses two media types that exist already, with these parameters:
 
 #### Markdown Format
 
 - Type name: text
 - Subtype name: markdown
-- Required parameters: variant=mif
-- Optional parameters: version
+- Parameters: `variant=mif`, and optionally `version`
 
 #### JSON-LD Format
 
 - Type name: application
 - Subtype name: ld+json
-- Required parameters: `profile="https://mif-spec.dev"`
+- Parameters: `profile="https://mif-spec.dev"`
 
-### 19.2 URI Scheme
+### 19.2 Identifiers
 
-MIF URIs use the `mif:` scheme:
-
-```text
-mif://{authority}/{namespace}/{concept-id}
-```
+- **`urn:mif:`** begins every MIF identifier (§6.1). `mif` is not a registered URN
+  namespace. A registration would follow RFC 8141.
+- **`mif:`** is a reserved URI scheme, not registered and not yet defined for use (§10.6).
 
 ---
 

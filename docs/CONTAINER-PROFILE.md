@@ -25,7 +25,7 @@ they derive from can move across a wire boundary as a single artifact.
   "@type": "MemoryCorpus",
   "containerProfileVersion": "0.1.0",
   "records": [
-    { "kind": "memory", "payload": { "...": "a full MIF memory JSON-LD projection, conceptType required" } },
+    { "kind": "memory", "payload": { "...": "the full JSON-LD projection of a concept" } },
     { "kind": "document", "payload": { "@type": "DocumentReference", "url": "https://...", "hash": { "algorithm": "sha256", "value": "..." } } }
   ],
   "provenance": {
@@ -41,22 +41,16 @@ See `examples/container/ncp-requirements.corpus.json` for a complete,
 schema-valid worked example (two memory records, one document record, and a
 vendor `extensions` block).
 
-> **Canonical URL availability.** `https://mif-spec.dev/schema/` serves the
-> committed `public/schema/` mirror, which moves with releases
-> (`public/schema/VERSIONING.md`) — so the container schema/context URLs
-> above resolve only once the first schema release including them is
-> snapshotted (see `docs/RELEASING.md` §1c). Until then, validate against
-> the repo-local `schema/container.schema.json` and
-> `schema/container-context.jsonld` (which `scripts/validate_container.py`
-> and the fidelity test already do).
+The schema and the context are published at `https://mif-spec.dev/schema/`, since version
+1.3.0. `scripts/validate_container.py` reads the copies in `schema/`.
 
 ## 2. `records[]`, `kind`-discriminated
 
 Every entry is `{ "kind": "memory" | "document", "payload": {...} }`.
 
 - **`kind: "memory"`** payloads validate against `schema/mif.schema.json`
-  unmodified — `conceptType` is required, exactly as for any standalone
-  memory unit. A `payload` is exactly the JSON-LD projection of some
+  unmodified. `conceptType` is required, as for any concept; the deprecated
+  `memoryType` is still accepted in its place. A `payload` is exactly the JSON-LD projection of some
   canonical `.md` unit; nothing about an individual memory changes inside a
   container.
 - **`kind: "document"`** payloads MUST be a `DocumentReference`
@@ -75,8 +69,8 @@ applies to every MIF memory outside a container — there is no
 | Field | Meaning |
 | --- | --- |
 | `containerProfileVersion` | The Container Profile schema's own version — independent of `mif_version` (which already means an implementation's declared spec-conformance version in `.mif/config.yaml`, §13.4). |
-| `provenance` | Corpus-level provenance, reusing SPECIFICATION.md §12.3's PROV shape exactly: plain keys except `@type`; `wasDerivedFrom` (and any other PROV relation) is `schema/mif.schema.json`'s `$defs.ProvNode` — a plain IRI string, an open node object keyed by `@id` or `id`, or an array of either — the same full latitude the per-unit rule already has. |
-| `editChain` | Corpus-transport edit/transfer lineage only — **not** a substitute for a memory record's own `Supersedes`/`SupersededBy` relationship (§8.2). If a record's own relationship disagrees with an `editChain` entry about the same pair, the per-record relationship wins. |
+| `provenance` | Corpus-level provenance, reusing SPECIFICATION.md §12.3's PROV shape exactly: plain keys except `@type`; a PROV relation is a plain IRI string, an open node object keyed by `@id` or `id`, or an array of either. The container schema checks only `@type` and `wasDerivedFrom`. It accepts any value for the other relations, such as `wasGeneratedBy`. |
+| `editChain` | A list of transfers. Each has `transferId` and `supersedes` (both required) and `createdAt` (optional, a date-time), and nothing else. Corpus-transport edit/transfer lineage only — **not** a substitute for a memory record's own `Supersedes`/`SupersededBy` relationship (§8.2). If a record's own relationship disagrees with an `editChain` entry about the same pair, the per-record relationship wins. |
 | `extensions` | See below. |
 
 ## 4. `extensions`: vendor-owned, unvalidated, and that is the point
@@ -141,7 +135,28 @@ Exit code `0` means every `*.corpus.json` file found conforms.
 
 A container's `kind: "memory"` records are exactly the JSON-LD projections
 `scripts/mif_convert.py`'s `emit-jsonld` command already produces for any
-Bundle. Reconstructing a Bundle from a container is the reverse projection
-the same tool already performs for any other JSON-LD projection —
-Invariant 2 (markdown is canonical, JSON-LD is derived) applies per-record,
-not to the envelope as a whole.
+Bundle. Each record converts back to one Markdown file, with its frontmatter
+and body — Invariant 2 (markdown is canonical, JSON-LD is derived) applies per
+record, not to the envelope as a whole. No command here reads a
+`*.corpus.json` file. Save a `payload` as a `.jsonld` file, and convert it with
+`python scripts/mif_convert.py to-markdown <file>`.
+
+**A container does not carry the whole Bundle.** Two things are missing:
+
+- **File paths.** A record does not say where its file was. Links between concepts of one
+  Bundle are usually paths (SPECIFICATION.md §5.3), so a receiver cannot tell which record
+  such a link means.
+- **Settings.** The content of `.mif/`, such as relationship types and linked bundles.
+
+A producer whose receiver has to rebuild the Bundle SHOULD put both in the corpus-level
+`extensions`, under its own prefix:
+
+```json
+"extensions": {
+  "acme:paths": {
+    "urn:mif:11111111-1111-4111-8111-111111111111": "semantic/compute-node-certification.md"
+  }
+}
+```
+
+The receiver has to know that key. Links in the form `urn:mif:<uuid>` need no path.
