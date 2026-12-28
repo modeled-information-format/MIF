@@ -9,7 +9,7 @@ tags:
   - schema
 status: proposed
 created: 2026-12-17
-updated: 2026-12-18
+updated: 2026-12-27
 author: MIF Maintainers
 project: MIF
 technologies:
@@ -208,7 +208,40 @@ ontology declare: `follow: [realizes]`.
 
 Not chosen. `follow` names relationship types only.
 
+### Option 6: Read an empty `from` or `to` as absent
+
+Added on 2026-12-27. The owner has not decided it. It is about one point of Option 4 and
+goes with any of the others.
+
+**Description**: The schema goes on accepting an empty list. The specification says that an
+empty `from` or `to` means the same as an absent one: any entity type is allowed.
+
+**Advantages**:
+
+- `mif-base` stays valid as it is published, and so do its earlier releases. Four of its
+  relationships have empty lists, and its own comment says that an empty list "admits any
+  entity type".
+- The YAML form and the projection say the same, because an empty set in the projection
+  sets no restriction either. The conflict that led to the refusal exists only if an empty
+  list is read as "no type".
+- One sentence in §10.8, and no change of the schema for this point.
+
+**Disadvantages**:
+
+- Two ways to write one thing.
+- An author who means "no type" gets no error.
+
+**Risk Assessment**:
+
+- **Technical Risk**: Low.
+- **Schedule Risk**: Low.
+- **Ecosystem Risk**: Low.
+
 ## Decision
+
+> **To settle before this record is accepted:** the refusal of an empty `from` or `to`,
+> below, or Option 6. The refusal makes the published `mif-base` invalid, on which other
+> ontologies build.
 
 `discovery` MAY have:
 
@@ -328,7 +361,7 @@ settle its content, and accepting it is a separate step.
 1. A plain name in `follow`: the type may be crossed from either end. An entry with a direction narrows it.
 2. An empty `from` or `to`: not allowed. The schema refuses it, and an absent one sets no restriction. The owner first chose that an empty list allows no type, and changed that on the same day when review showed that the projection cannot carry it. `mif-base` drops its empty lists for `relates-to`, `supersedes`, and `derived-from`.
 3. `kiro-traceability`: `design-spec` is added to the `from` of `realized-by` in the `mif-docs` ontology. The description of the route stays.
-4. Version: the next minor version, with the change named under "Changed" in the changelog. Not held for a major version.
+4. Version: the next minor version, with the change named under "Changed" in the changelog. Not held for a major version. Version 1.6.0 was released without it, so this now means a minor version after the record is accepted.
 
 ## Consequences
 
@@ -363,7 +396,8 @@ settle its content, and accepting it is a separate step.
    (ADR-016). Released mirrors are not edited. The change is not only an
    addition: the schema begins to check two keys that it leaves open today
    (Negative 3), and to refuse an empty `from` or `to` (Negative 4). `CONTRIBUTING.md` ("Backward Compatibility") asks a major version for a
-   breaking change. The owner of the specification decided on 2026-12-18 that it goes into the next minor version, named under "Changed" in the changelog.
+   breaking change. The owner of the specification decided on 2026-12-18 that it goes into a
+   minor version, after the record is accepted, named under "Changed" in the changelog.
 
 ## Decision Outcome
 

@@ -10,7 +10,7 @@ tags:
   - composition
 status: accepted
 created: 2026-01-27
-updated: 2026-12-24
+updated: 2026-12-27
 author: MIF Maintainers
 project: MIF
 technologies:
@@ -304,6 +304,12 @@ the owner on 2026-12-24.
 
 The statements of the limit above (under Option 3 and under Consequences,
 Negative 1) are kept as written, as the record of the original decision.
+
+### 2026-12-27: where the limit is stated
+
+The amendment above names Option 3 as one place that states the limit of three levels.
+The limit is stated under Option 4 (the chosen one), under Consequences, Negative 1, and
+in the Decision Outcome. Option 3 is unlimited depth. The text there is kept as written.
 
 ## Audit
 

@@ -9,7 +9,7 @@ tags:
   - resolution
 status: accepted
 created: 2026-12-24
-updated: 2026-12-24
+updated: 2026-12-27
 author: MIF Maintainers
 project: MIF
 technologies:
@@ -298,3 +298,21 @@ document-set check), which follows as a change of its own.
 | The validator skips a target that starts with `urn:` | `scripts/okf_validate.py` | `_resolve` | confirmed |
 | The validator does not read a target outside the bundle tree | `scripts/okf_validate.py` | `_temporal_findings` | confirmed |
 | The configuration file is open to other keys | `schema/relationship-types-config.schema.json` | the root `additionalProperties` | confirmed |
+
+### 2026-12-27
+
+The entry above describes the state before this decision was carried out. This one
+describes the released state.
+
+**Audited revision:** `5615baaab440f26a97447b0a76b57f7f8d0c1166` (v1.6.0)
+
+**Status:** Compliant
+
+**Findings:**
+
+| Finding | Files | Reference | Assessment |
+|---------|-------|-----------|------------|
+| The specification has the resolution rule | `SPECIFICATION.md` | §5.3.1 | compliant |
+| A configuration may list `linked_bundles`, with a name and a location | `schema/relationship-types-config.schema.json` | `$defs.LinkedBundle` | compliant |
+| `--resolve-links` resolves a target, and reports one that does not resolve as a warning | `scripts/okf_validate.py` | `--resolve-links` | compliant |
+| Tests cover the order, a missing bundle, and a refused location | `scripts/test_linked_bundles.py` | the listed checks | compliant |

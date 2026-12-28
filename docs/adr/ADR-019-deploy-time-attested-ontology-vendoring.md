@@ -12,7 +12,7 @@ tags:
   - registry
 status: accepted
 created: 2026-06-30
-updated: 2026-07-11
+updated: 2026-12-27
 author: MIF Maintainers
 project: MIF
 technologies:
@@ -33,7 +33,7 @@ related:
 
 ## Status
 
-Accepted
+Accepted (amended 2026-12: the `ontologies` repository serves its files; see Amendment section)
 
 This ADR amends [ADR-018](ADR-018-ontology-corpus-dedicated-repository-and-serving.md).
 ADR-018 is unchanged and stays Accepted for everything it decided: the
@@ -320,6 +320,28 @@ The invariant to audit once implemented: the bytes served at
 signed `ontologies` release tarball, enriched but not recomputed. If the
 served core `{version, file, sha256, extends[]}` for any ontology differs
 from the attested tarball's `index.json`, this decision has been violated.
+
+## Amendment
+
+### 2026-12-27: the `ontologies` repository serves its files
+
+- **Who serves the files.** `https://mif-spec.dev/ontologies/` is the GitHub Pages site of
+  the `ontologies` repository. Its own deploy downloads each release archive, checks its
+  attestation, and publishes nothing if a check fails. So the rule of this record holds,
+  and another repository carries it out.
+- **What `scripts/vendor-ontologies.py` does today.** Since 2026-12-24, the organization's
+  site repository, `modeled-information-format.github.io`, builds the specification, and
+  its `deploy.yml` runs this script with the same check. A visitor does not get that copy,
+  because the site of the `ontologies` repository has the address. The build still needs
+  the script. The `deploy.yml` of this repository, which the audits below cite, is removed.
+- **The Implementation section is history.** It says "Not yet implemented"; the mechanism
+  was in place on 2026-07-02.
+- **ADR-016 is no precedent.** This record says that it follows ADR-016's pattern of
+  versioned output that is not committed. ADR-016 decided the opposite: its mirror is
+  committed source. This decision departs from it, because the attested archive takes the
+  place of committed source as what can be checked.
+- **"ADR-011" means the organization's record** of its GitHub Apps, in the `.github`
+  repository, and not ADR-011 of this repository.
 
 ## Audit
 

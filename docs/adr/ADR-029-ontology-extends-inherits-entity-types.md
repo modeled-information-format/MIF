@@ -9,7 +9,7 @@ tags:
   - entity-types
 status: accepted
 created: 2026-12-24
-updated: 2026-12-24
+updated: 2026-12-27
 author: MIF Maintainers
 project: MIF
 technologies:
@@ -222,3 +222,21 @@ the description of `ontology.extends` in
 | The chain is fixed at three levels | `docs/adr/ADR-004-three-tier-trait-inheritance.md` | Option 3, "Technical Characteristics"; Consequences, Negative 1 | confirmed; amended with this record |
 | Relationship fields across `extends` are resolved field by field, and the order of `extends` has no meaning for them | `docs/adr/ADR-023-relationship-inverse-and-weight.md` | "Decision" | confirmed; proposed, not in effect |
 | The ontology crate of `mif-rs` collects entity types and relationships across the chain, a later one replacing an earlier one | `mif-rs`, `crates/mif-ontology/src/resolved.rs` | `ResolvedOntology::resolve` | confirmed at `8512f99` |
+
+### 2026-12-27
+
+The entry above describes the state before this decision was carried out. This one
+describes the released state.
+
+**Audited revision:** `5615baaab440f26a97447b0a76b57f7f8d0c1166` (v1.6.0)
+
+**Status:** Compliant, with two gaps that are closed after this revision
+
+**Findings:**
+
+| Finding | Files | Reference | Assessment |
+|---------|-------|-----------|------------|
+| The schema says that an ontology inherits entity types, traits and relationships | `schema/ontology/ontology.schema.json` | `properties.ontology.properties.extends.description` | compliant |
+| Types resolve parents first, and a later definition replaces an earlier one whole | `scripts/validate-ontologies.py` | `visible_types` | compliant |
+| A cycle in `extends` is an error, and an unknown parent is reported | `scripts/validate-ontologies.py` | `extends_problems` | missing at this revision; added after it |
+| The JSON-LD export keeps `extends` | `scripts/yaml2jsonld.py` | `transform_trait`, `yaml_to_jsonld` | missing at this revision; added after it |

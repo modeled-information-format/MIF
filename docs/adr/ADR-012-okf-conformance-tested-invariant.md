@@ -11,7 +11,7 @@ tags:
   - quality-gate
 status: accepted
 created: 2026-06-18
-updated: 2026-07-11
+updated: 2026-12-27
 author: MIF Maintainers
 project: MIF
 technologies:
@@ -33,7 +33,7 @@ related:
 
 ## Status
 
-Accepted (amended 2026-07-11 — see Amendment section)
+Accepted (amended 2026-07-11 and 2026-12-27 — see Amendment section)
 
 ## Context
 
@@ -243,6 +243,13 @@ above once that assumption was checked against the `ontologies` repo's
 actual CI and found false. Editorial accuracy to what the job runs, plus an
 honest accounting of the resulting coverage gap — not a design change to
 `validate.yml` itself, which this amendment does not touch.
+
+### 2026-12-27: the gap in the `ontologies` repository is closed
+
+[ontologies#51](https://github.com/modeled-information-format/ontologies/issues/51), which
+this record calls open, was closed as completed on 2026-07-11. The `ci.yml` of that
+repository has a job, `validate-ontologies`, that checks each ontology against
+`ontology.schema.json`.
 
 ## Audit
 

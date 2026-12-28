@@ -11,7 +11,7 @@ tags:
   - amendment
 status: accepted
 created: 2026-01-27
-updated: 2026-06-18
+updated: 2026-12-27
 author: MIF Maintainers
 project: MIF
 technologies:
@@ -24,13 +24,14 @@ audience:
 related:
   - ADR-002-dual-format-design.md
   - ADR-011-markdown-canonical-derived-jsonld.md
+  - ADR-016-versioned-schema-mirror-publication.md
 ---
 
 # ADR-007: GitHub Raw URLs for Schema IDs (Amended to mif-spec.dev)
 
 ## Status
 
-Accepted (amended 2026-02 and 2026-06 — see Amendment section)
+Accepted (amended 2026-02, 2026-06, and 2026-12 — see Amendment section)
 
 ## Context
 
@@ -314,6 +315,18 @@ schema `$id` scheme on `mif-spec.dev` removes the personal-account dependency an
 keeps all normative identifiers on a single location-independent domain. The
 one-time `@context` rewrite is the same class of change the 2026-02 amendment
 deferred; it is taken now alongside the org transfer.
+
+### 2026-12-27: content negotiation, and data with the old vocabulary address
+
+- **Content negotiation is not provided.** GitHub Pages serves one fixed file for each
+  address. A custom domain makes it possible to move to a host that negotiates. The page
+  at `/ns/` and the file `/ns/vocabulary.jsonld` are two addresses for that reason.
+- **Data expanded before June 2026 has the old address.** The change of the vocabulary
+  address applies to new expansions. Triples made with the 0.1.0 context as it was
+  released keep `https://raw.githubusercontent.com/zircote/MIF/main/ns/`. `MIGRATION.md`
+  says what to do.
+- [ADR-016](ADR-016-versioned-schema-mirror-publication.md) adds an address for each
+  version, beside the stable one.
 
 ## Audit
 

@@ -12,7 +12,7 @@ tags:
   - provenance
 status: accepted
 created: 2026-07-10
-updated: 2026-07-11
+updated: 2026-12-27
 author: MIF Maintainers
 project: MIF
 technologies:
@@ -35,7 +35,8 @@ related:
 ## Status
 
 Accepted (implemented in the same change; accepted by maintainer decision
-2026-07-11, merged with the implementation)
+2026-07-11, merged with the implementation; amended 2026-12, see Amendment
+section)
 
 ## Context
 
@@ -648,6 +649,22 @@ below.
 - **Source of the constraints this ADR resolves:** `SPECIFICATION.md` §4 (fact/event via namespace), §5.2 (`extensions:` field, provider-namespaced), §8.2 (Supersedes/SupersededBy), §12.3 (PROV provenance shape), §13.4 (`mif_version` in `.mif/config.yaml`); `docs/adr/ADR-014-document-reference-not-embed.md`; `schema/mif.schema.json` (`conceptType` required, `$defs.DocumentReference`, `extensions` with `additionalProperties: true`); `schema/context.jsonld`'s per-unit `extensions` term (its `@container: @index` mapping was the pattern this ADR's corpus-level `extensions` deliberately did not reuse — see Decision point 8; the per-unit term's own instance of that bug was independently fixed as issue #224, see the Neutral consequences above).
 - **Verification performed before drafting:** live `ajv` schema validation and `pyld.jsonld.expand()`/`compact()` against real schema and context files, including empirically confirming the `ajv-cli` `$defs`-fragment limitation and the `@container: @index` content-loss defect this ADR's Decision points 8-9 resolve.
 - **Related ADRs:** ADR-006, ADR-009, ADR-010, ADR-011, ADR-013, ADR-014.
+
+## Amendment
+
+### 2026-12-27: what a container leaves out, and what is checked
+
+- **A bundle cannot be rebuilt from a container alone.** Each record keeps its frontmatter
+  and body. The file paths and the content of `.mif/` are not carried, while links between
+  concepts are usually paths. A producer puts them in the corpus-level `extensions`. An
+  optional `path` on a record needs a decision of its own, because validators with the
+  schema of today refuse it.
+- **Only `wasDerivedFrom` is checked.** The Decision says that every PROV relation of the
+  corpus is checked as `$defs.ProvNode`. The schema checks `@type` and `wasDerivedFrom`,
+  and accepts any value for the others.
+- **`memoryType` is accepted** in place of `conceptType` in a memory record, since
+  2026-07-15.
+- **`urn:mif:bundle:` is reserved** (SPECIFICATION.md §6.1).
 
 ## Audit
 

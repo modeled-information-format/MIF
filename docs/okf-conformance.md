@@ -2,11 +2,11 @@
 
 # OKF Conformance (pinned)
 
-**Conforms to OKF v0.1, criteria copied 2026-06.**
+**Conforms to OKF v0.1 as restated here in 2026-06.**
 
-This document is **normative within MIF**. It embeds a pinned copy of Google's
-Open Knowledge Format (OKF) v0.1 conformance criteria. MIF conforms to *this
-pinned copy*, not to whatever OKF publishes next. Updates to OKF are reviewed
+This document is **normative within MIF**. It restates the conformance criteria of
+Google's Open Knowledge Format (OKF) v0.1 in MIF's words. MIF conforms to *this
+pinned text*, not to whatever OKF publishes next. Updates to OKF are reviewed
 deliberately and adopted only by an explicit MIF revision (see
 [SPECIFICATION.md, Invariant 5](../SPECIFICATION.md#invariants) — "No floating
 dependency on OKF").
@@ -14,10 +14,18 @@ dependency on OKF").
 > **Provenance note.** The criteria below are reconstructed from the OKF v0.1
 > interoperability surface (a directory of markdown files with YAML frontmatter,
 > a single required `type` field, a concept graph built from standard markdown
-> links, and the reserved filenames `index.md` and `log.md`). Where the upstream
-> wording is unavailable, the criteria are stated in MIF's words and frozen here.
+> links, and the reserved filenames `index.md` and `log.md`). They are stated in MIF's
+> words and frozen here.
 > A future MIF revision MAY replace this section verbatim with upstream text;
 > until then, **this pinned text is authoritative for MIF conformance.**
+
+> **Compared with the original on 2026-12-27.** OKF 0.1 has three conformance criteria
+> ([`SPEC.md` of 2026-06-12, §9](https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/ee67a5ca2704/okf/SPEC.md#9-conformance)).
+> The text below covers the first two. It does not cover the third: where `index.md` and
+> `log.md` are present, they follow the structure of OKF §6 and §7. For example, an
+> `index.md` has no frontmatter, except `okf_version` at the root of the bundle, and the date
+> headings of a `log.md` have the form `YYYY-MM-DD`. `okf_validate.py` does not check
+> this, so a bundle that passes can still fail OKF's own criteria on that point.
 
 ---
 

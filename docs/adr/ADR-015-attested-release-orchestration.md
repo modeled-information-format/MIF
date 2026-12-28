@@ -12,7 +12,7 @@ tags:
   - security
 status: accepted
 created: 2026-06-27
-updated: 2026-07-11
+updated: 2026-12-27
 author: MIF Maintainers
 project: MIF
 technologies:
@@ -36,7 +36,7 @@ related:
 
 ## Status
 
-Accepted (amended 2026-07-11 — see Amendment section)
+Accepted (amended 2026-07-11 and 2026-12-27 — see Amendment section)
 
 ## Context
 
@@ -393,6 +393,17 @@ supply-chain concern was always that *every* reference be pinned to a full
 SHA, never that they share one value. The prose above is corrected to
 describe that policy rather than naming a single value doomed to go stale
 on the very next routine bump.
+
+### 2026-12-27: check the tag, and which releases have files
+
+- **The commands above do not check the tag.** They accept a file that `release.yml`
+  attested from any branch, and the workflow can be started by hand on a branch. Add
+  `--source-ref refs/tags/vX.Y.Z`. `SECURITY.md` and `docs/RELEASING.md` have the full
+  commands. They passed for both archives of 1.6.0.
+- **Not every version has files to verify.** The releases of v1.1.0 and v1.2.1 have none.
+  v0.1.0 and v1.2.0 have a tag and no release, and v1.4.1 was withdrawn.
+- **The action versions in the Decision are those of the first release.** `release.yml`
+  has the current ones.
 
 ## Audit
 

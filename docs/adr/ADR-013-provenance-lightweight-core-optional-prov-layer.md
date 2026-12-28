@@ -12,7 +12,7 @@ tags:
   - backward-compatibility
 status: accepted
 created: 2026-06-26
-updated: 2026-12-24
+updated: 2026-12-27
 author: MIF Maintainers
 project: MIF
 technologies:
@@ -34,7 +34,7 @@ related:
 
 ## Status
 
-Accepted (amended 2026-12: two more optional PROV fields; see Amendment section)
+Accepted (amended 2026-12: two more optional PROV fields, and what the statements are about; see Amendment section)
 
 ## Context
 
@@ -260,6 +260,17 @@ Its schema leaves `provenance` open and does not check their form.
 Audited at `d407763ff41ddc046918320bc10a4c6df007ef24`: `schema/mif.schema.json`, `$defs.Provenance.properties`;
 `schema/context.jsonld`, the terms `wasRevisionOf` and `invalidatedAtTime`;
 `SPECIFICATION.md` §12.3.
+
+### 2026-12-27: what the PROV statements are about
+
+In the JSON-LD projection, the PROV fields are keys of the `provenance` object. That
+object is a node of its own, without a name. So in RDF the statement is "this provenance
+node was derived from X", and a PROV query for the concept's own identifier finds nothing.
+The options above did not consider this.
+
+SPECIFICATION.md §12.3 now says so, and that a consumer reads the statements as being
+about the concept. To move them to the concept would change the linked data of every
+document that has them. That is a question for a major version.
 
 ## Audit
 

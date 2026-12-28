@@ -9,7 +9,7 @@ tags:
   - specification
 status: proposed
 created: 2026-12-17
-updated: 2026-12-18
+updated: 2026-12-27
 author: MIF Maintainers
 project: MIF
 technologies:
@@ -27,7 +27,11 @@ related:
 
 ## Status
 
-Proposed
+Proposed, except the formula. The owner accepted `0.5^(t / halfLife)` on 2026-12-27, as
+the correction of a contradiction with the accepted
+[ADR-008](ADR-008-decay-model-rationale.md). SPECIFICATION.md §9.2 and §9.3 and the AI
+Memory profile have it. Everything else in this record is still proposed. "Today's text"
+below means the text before that day.
 
 ## Context
 
@@ -329,6 +333,21 @@ temporal:
 | 2 half-lives | 0.14 | 0.25 |
 | 3 half-lives | 0.05 | 0.13 |
 
+### Open questions
+
+Added on 2026-12-27, to be answered before the rest is accepted:
+
+1. **Does `modified` count?** `t` starts at the latest of four times, and `modified` is not
+   among them. So a concept that was revised yesterday and recorded a year ago is as stale
+   as one that nobody touched.
+2. **Does a concept with the model `none` expire?** The rule for `ttl` covers "any model".
+   §9.2 calls `none` "Permanent concepts".
+3. **What is the strength when a duration is missing?** `linear` and `step` need a `ttl`,
+   and `exponential` needs a `halfLife`. Both are optional. §9.2 now says that a tool then
+   computes no decay.
+
+§9.2 also says that this version does not state where `t` starts. This record would.
+
 ### Decided by the owner on 2026-12-18
 
 Review of this record raised these questions. The owner of the specification
@@ -341,7 +360,7 @@ settle its content, and accepting it is a separate step.
 4. What an access does under `exponential`: it resets. Slower decay is a longer `halfLife` in the concept.
 5. An access that a tool records outside the concept: it does not move the strength of the concept. A tool shows such a figure as its own and does not write it into the concept. The Obsidian plugin changes.
 6. `reinforcementHistory`: a record only. It does not move `t`.
-7. Version: the next minor version, with the change named under "Changed" in the changelog. Not held for a major version.
+7. Version: the next minor version, with the change named under "Changed" in the changelog. Not held for a major version. Version 1.6.0 was released without it, so this now means a minor version after the record is accepted.
 
 ## Consequences
 
@@ -393,14 +412,15 @@ settle its content, and accepting it is a separate step.
    gives both formulas and the table above. `CONTRIBUTING.md`
    ("Backward Compatibility") asks a major version for a breaking change, and
    a changed normative formula is one, as is the end of "slow" as a reading
-   of §9.3. The owner of the specification decided on 2026-12-18 that it goes into the
-   next minor version, named under "Changed" in the changelog.
+   of §9.3. The owner of the specification decided on 2026-12-18 that it goes into a
+   minor version, after the record is accepted, named under "Changed" in the changelog.
 2. The schema gets a mirror of its own for the release (ADR-016). Released
    mirrors are not edited.
 
 ## Decision Outcome
 
-Not implemented. If accepted, the change touches:
+The formula is in place (see Status). The rest is not implemented. If accepted, the change
+touches:
 
 - `SPECIFICATION.md` §9.2 (the formula of `exponential`, and what `t` counts
   from in each of `linear`, `exponential`, and `step`, how long a year and a
@@ -425,7 +445,7 @@ Not implemented. If accepted, the change touches:
 - `CHANGELOG.md`: an entry under "Changed"
 - The specification pages that are generated from `SPECIFICATION.md`
 - ADR-008: an Amendment section, as `docs/adr/README.md` describes for an amended
-  decision. It amends the text of the decision itself and does not only point
+  decision. It has one for the formula since 2026-12-27; the rest is open. It amends the text of the decision itself and does not only point
   here: the curve `e^(-t/halfLife)` under "Technical Characteristics" and in
   "Decision Outcome", the `initialStrength` in "Decay Calculation", and the
   words "reset or slow" in its second secondary driver and "slow or reset" in

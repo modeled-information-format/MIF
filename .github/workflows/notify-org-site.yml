@@ -21,7 +21,7 @@ name: Notify the org site
 # It does not build the spec: the org site builds it and publishes nothing if
 # that build fails.
 #
-# Token: the org `pages` app (ADR-011), scoped to the one target repo and
+# Token: the org `pages` app (ADR-011 of the .github repository), scoped to the one target repo and
 # narrowed to contents:write, the permission GitHub requires for
 # POST /repos/{owner}/{repo}/dispatches. The payload carries this commit's SHA
 # only, taken from the runner's environment.
