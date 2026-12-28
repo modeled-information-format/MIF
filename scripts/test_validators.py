@@ -12,6 +12,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import _ajv_common  # noqa: E402  (local module, path set above)
 import okf_validate  # noqa: E402  (local module, path set above)
+from _ontology_files import ontology_files  # noqa: E402  (local module, path set above)
 
 
 def run(script, *args):
@@ -142,6 +143,21 @@ def test_ontologies(tmp_path):
     code, seen = run("validate-ontologies.py", "--path", bad)
     assert code == 1
     assert seen.count("'same' is also in") == 2 and "'tug' is defined 2 times" in seen
+
+
+def test_which_ontology_files_are_read(tmp_path):
+    def read(*names):
+        root = tmp_path / str(len(list(tmp_path.iterdir())))
+        for name in names:
+            ontology(root / f"{name}.ontology.yaml", "x")
+        return [str(f.relative_to(root)).removesuffix(".ontology.yaml") for f in ontology_files([root, root / "sub"])]
+
+    assert read("a", "latest/a", "1.0.0/a") == ["a"]
+    assert read("1.0.0/a", "1.0.0-rc.1/a") == ["1.0.0/a"]
+    assert read("1.9.0/a", "1.10.0/a") == ["1.10.0/a"]
+    assert read("1.0.0/a", "v1/a", "latest/a") == ["latest/a"]
+    assert read("latest/b/a", "latest/c/a", "1.0.0/c/a") == ["latest/b/a", "latest/c/a"]
+    assert read("sub/a", "sub/latest/a") == ["sub/a"]
 
 
 def test_containers(tmp_path):
