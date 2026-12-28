@@ -51,6 +51,15 @@ entity_types:
     color: teal
 ```
 
+The `name` here is a display name. In a concept, `entityType` holds one of the five
+core names exactly as written, or a custom type in lowercase with hyphens and
+without a prefix: `Project` is written `project`, and `BoardGame` is written
+`board-game`.
+
+These entries are not the `entity_types` of an ontology file ([Entity Type Definition](/specification/namespace-model/#entity-type-definition)), although the
+key has the same name. An ontology's entity types always use lowercase names and
+have a `base`.
+
 ### Core Entity Types (Recommended)
 
 For maximum interoperability, implementations SHOULD recognize these five core types:
@@ -63,9 +72,13 @@ For maximum interoperability, implementations SHOULD recognize these five core t
 | `Concept` | Abstract idea or topic | Dark Mode | `mif:Concept` |
 | `File` | Document or code file | src/main.py | `mif:File` |
 
+`mif:Concept` is also the class of every MIF document ([JSON-LD Projection (derived)](/specification/json-ld-format/)). An entity whose type is
+`Concept` is an abstract idea; its `urn:mif:entity:` identifier tells the two apart.
+
 ### Custom Entity Types
 
-Providers MAY define additional entity types using namespaced URIs:
+Providers MAY define additional entity types using namespaced URIs. In a concept's
+`entityType`, this type is written `animal` ([Entity Type Architecture](#entity-type-architecture)):
 
 ```yaml
 # Custom type definition
@@ -187,7 +200,51 @@ entities:
   {
     "@type": "EntityReference",
     "entity": {"@id": "urn:mif:entity:person:jane-doe"},
+    "entityType": "Person",
+    "name": "Jane Doe",
     "role": "mentions"
+  },
+  {
+    "@type": "EntityReference",
+    "entity": {"@id": "urn:mif:entity:technology:python"},
+    "entityType": "Technology",
+    "name": "Python",
+    "role": "uses"
   }
 ]
 ```
+
+### The Entity a Concept Describes
+
+A concept can describe one entity of a type that its ontology defines. The singular
+`entity` block holds that entity's data. It is not the `entities` array ([Entity References in Concepts](#entity-references-in-concepts)), which
+lists the entities that a concept mentions.
+
+| Field | Required | Type | Description |
+| --- | --- | --- | --- |
+| `name` | REQUIRED | String | Human-readable name |
+| `entity_type` | OPTIONAL | String | The entity type, by the name that the ontology gives it ([Entity Type Definition](/specification/namespace-model/#entity-type-definition)): lowercase with hyphens |
+| `entity_id` | OPTIONAL | String | Identifier of the entity |
+
+All other keys are fields that the ontology's entity type declares, directly or through
+its traits:
+
+```yaml
+type: semantic
+ontology:
+  id: regenerative-agriculture
+entity:
+  name: North pasture
+  entity_type: field
+  acres: 30
+  farm_id: hillside-farm
+```
+
+The ontology describes these fields, and a tool that has the ontology MAY check them.
+The MIF schema checks only the three fields in the table. All fields are in the JSON-LD
+document. In RDF that is made from it, the name of a field decides:
+
+- A name that is not a term of the MIF context, such as `acres`, is left out.
+- A name that is a MIF term, such as `summary`, gets the meaning of that term.
+- An ontology SHOULD NOT name a field `id`. In JSON-LD, `id` is the identifier of the
+  entity, not a value.

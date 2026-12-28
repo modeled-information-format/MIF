@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Validate that memory namespaces exist in their declared ontologies."""
+"""List the namespaces that memories use, next to their declared ontologies.
+
+This script reports no errors today: every finding is accepted, and it always exits
+with 0. A namespace is free to use paths that no ontology declares (ADR-005), so do not
+use this script as a check.
+"""
 
 import argparse
 import re

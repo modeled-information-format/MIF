@@ -191,6 +191,7 @@ definition of every property is [`schema/mif.schema.json`](./schema/mif.schema.j
 | `citations` | Citation references with rich metadata | [Citations](./docs/SCHEMA-REFERENCE.md#citations) |
 | `summary` | Compressed content summary (max 500 chars) | [Compression](./docs/SCHEMA-REFERENCE.md#compression-level-3) |
 | `compressedAt` | When compression was applied | [Compression](./docs/SCHEMA-REFERENCE.md#compression-level-3) |
+| `documents` | Source documents that travel with the concept, by reference (level proposed in ADR-025) | [Specification §4.5](./SPECIFICATION.md#45-properties-and-documents) |
 | `extensions` | Provider-specific extension data | [Extensions](./docs/SCHEMA-REFERENCE.md#extensions) |
 
 ## LLM-friendly documentation

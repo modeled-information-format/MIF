@@ -44,7 +44,7 @@ relationship_types:
     inverse: UsedBy
     icon: 🔧
   - name: Created
-    description: Authored by an entity
+    description: The concept created the target
     inverse: CreatedBy
     icon: ✍️
   - name: MentionedIn
@@ -97,6 +97,18 @@ pattern, `^[a-z0-9][a-z0-9-]*(:[a-z0-9][a-z0-9-]*)?$`. Rule 1 splits at every
 capital, so names SHOULD NOT contain consecutive capitals: write `HttpProxy`
 (→ `http-proxy`), not `HTTPProxy` (→ `h-t-t-p-proxy`).
 
+A relationship SHOULD be stored in the forward direction. Only the nine core types
+of [Core Relationship Types (Recommended)](#core-relationship-types-recommended) have published `mif:` IRIs; the tokens of their inverses, such as
+`superseded-by`, have none.
+
+##### Relationships that an ontology defines
+
+An ontology file defines relationships of its own ([Relationships](/specification/namespace-model/#relationships)). Such a relationship
+is written as the ontology names it, in lowercase with hyphens and without a prefix:
+`uses-claim`, `located-on`. The concept's `ontology` reference ([Ontology Reference](/specification/data-model/#ontology-reference)) gives the name
+its meaning, and the name has no published `mif:` IRI. A name with an underscore
+does not match the token pattern above, so a concept cannot use it.
+
 ### Core Relationship Types (Recommended)
 
 For maximum interoperability, implementations SHOULD recognize these nine core types:
@@ -110,7 +122,7 @@ For maximum interoperability, implementations SHOULD recognize these nine core t
 | `PartOf` | Component of larger whole | `Contains` | No |
 | `Implements` | Realizes a concept/pattern | `ImplementedBy` | No |
 | `Uses` | Utilizes a technology/tool | `UsedBy` | No |
-| `Created` | Authored by entity | `CreatedBy` | No |
+| `Created` | The concept created the target | `CreatedBy` | No |
 | `MentionedIn` | Referenced in concept | `Mentions` | No |
 
 ### Custom Relationship Types
@@ -118,7 +130,9 @@ For maximum interoperability, implementations SHOULD recognize these nine core t
 Providers MAY define additional relationship types using namespaced URIs:
 
 ```yaml
-# Custom relationship type definition
+# .mif/config.yaml
+namespaces:
+  farm: https://example.org/farm/   # the IRI of the prefix; ends with / or #
 relationship_types:
   - name: BreedsWith
     namespace: farm           # Results in type token: farm:breeds-with (§8.1.1)
@@ -130,6 +144,9 @@ relationship_types:
       - name: success
         type: boolean
 ```
+
+`namespaces` gives each prefix its IRI. The converter writes it into the `@context` of
+the projection. A prefix without an entry stays plain text in RDF.
 
 #### JSON-LD representation of custom relationship types
 

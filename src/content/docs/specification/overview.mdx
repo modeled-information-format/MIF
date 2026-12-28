@@ -69,7 +69,9 @@ enumerated list they refer back to.
   link.** Typed relationships are authoritative in frontmatter `relationships[]`
   but MUST also be mirrored in the body as standard markdown links, so an
   OKF-only consumer (which understands markdown links but not frontmatter
-  relationship types) still sees the edge ([Relationship Syntax](/specification/markdown-format/#relationship-syntax); `MIGRATION.md`).
+  relationship types) still sees the edge ([Relationship Syntax](/specification/markdown-format/#relationship-syntax); `MIGRATION.md`). An edge to
+  another bundle has a `urn:mif:` target ([Links to Another Bundle](/specification/markdown-format/#links-to-another-bundle)). It has the form of a
+  Markdown link, but an OKF-only consumer cannot follow it.
 - **Invariant 4 — lossless round-trip for conformance-level data.** A
   `markdown → json-ld → markdown` round trip through `scripts/mif_convert.py`
   MUST NOT lose any conformance-level data (ADR-002's Audit;
@@ -103,6 +105,7 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "S
 - **Namespace**: A hierarchical scope for organizing concepts (e.g., `org/user/project/session`).
 - **Bundle**: A directory tree of `.md` concept files; a valid OKF bundle.
 - **Provider**: An implementation that can import or export MIF format.
+- **Domain profile**: A normative overlay that adds entity types, traits, defaults, and rationale for one domain, without changing the core. The AI Memory profile ([`profiles/ai-memory/`](https://github.com/modeled-information-format/MIF/blob/main/profiles/ai-memory/)) is an example.
 
 ## Design Principles
 
@@ -126,7 +129,7 @@ The Markdown format is plain, vendor-neutral CommonMark — readable in any text
 
 - **Aliases**: The `aliases` frontmatter property lets a concept be referred to by alternative names.
 
-- **Tags**: Both inline `#tags` and frontmatter `tags: [a, b]` are supported, with hierarchical tags using forward slashes (`#category/subcategory`).
+- **Tags**: The frontmatter `tags: [a, b]` property holds a concept's tags. A tag can be hierarchical, with forward slashes (`category/subcategory`). An inline `#tag` in the body is ordinary text: MIF does not read it as a tag.
 
 - **Standard Markdown**: All content uses CommonMark-compatible Markdown, ensuring portability across tools and platforms.
 

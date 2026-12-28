@@ -21,6 +21,8 @@ Where `{root}` is either:
   control sharing scope, and **base-type prefixes** that name the base
   knowledge type. Both are defined in [Reserved Namespace Prefixes](#reserved-namespace-prefixes).
 
+Each segment contains only letters, digits, underscores, and hyphens.
+
 ### Reserved Namespace Prefixes
 
 Names beginning with underscore (`_`) are reserved for special namespaces. Two
@@ -51,6 +53,10 @@ implementations. Each base-type prefix corresponds to a base knowledge `type`
 | `_episodic` | `episodic` | Events, experiences, timelines - time-bound records |
 | `_procedural` | `procedural` | Step-by-step processes - how-to knowledge |
 
+`type` is authoritative for the base knowledge type. A base-type prefix SHOULD match it:
+a concept with `type: semantic` belongs under `_semantic`, not under `_episodic`. A
+base-type prefix says nothing about visibility.
+
 #### Examples
 
 ```text
@@ -61,7 +67,7 @@ _public/security/owasp-top-10
 
 # Shared between organizations (requires agreement)
 _shared/cncf/kubernetes/patterns           # CNCF member consortium
-_shared/acme+bigcorp/integration-api       # Bilateral agreement
+_shared/acme-bigcorp/integration-api       # Bilateral agreement
 _shared/industry-healthcare/hipaa-compliance
 
 # Organization-private (default)
@@ -93,16 +99,16 @@ Examples:
 The `_shared` prefix requires explicit agreements between organizations:
 
 ```yaml
-# .mif/shared-agreements/acme+bigcorp.yaml
-id: acme+bigcorp
+# .mif/shared-agreements/acme-bigcorp.yaml
+id: acme-bigcorp
 type: bilateral
 parties:
   - acme-corp
   - bigcorp-inc
 created: 2026-01-15T00:00:00Z
 namespaces:
-  - _shared/acme+bigcorp/integration-api
-  - _shared/acme+bigcorp/data-formats
+  - _shared/acme-bigcorp/integration-api
+  - _shared/acme-bigcorp/data-formats
 access:
   read: [acme-corp, bigcorp-inc]
   write: [acme-corp, bigcorp-inc]
@@ -179,7 +185,7 @@ default_tags: [project-x]
 
 ### Ontology Definition
 
-Ontologies define namespace hierarchies, entity types, and discovery patterns.
+Ontologies define namespace hierarchies, entity types, relationships, and discovery patterns.
 They enable domain-specific customization while maintaining MIF compatibility.
 
 #### Ontology Files
@@ -196,8 +202,8 @@ Ontologies are defined in YAML files with optional JSON-LD export:
 
 #### Base Type Hierarchy
 
-The base ontology uses a three-tier hierarchy based on the base knowledge types.
-Its three top-level roots are the base-type prefixes defined in [Reserved Namespace Prefixes](#reserved-namespace-prefixes):
+The base ontology has three roots, one for each base knowledge type, and each root has
+children. The roots are the base-type prefixes defined in [Reserved Namespace Prefixes](#reserved-namespace-prefixes):
 
 ```yaml
 namespaces:
@@ -381,3 +387,27 @@ SHOULD report it. A tool SHOULD report an id in `extends` that it cannot find.
 
 This section does not say whether namespaces and discovery patterns are
 inherited.
+
+#### Relationships
+
+An ontology defines its relationships under `relationships`, by name:
+
+```yaml
+relationships:
+  located-on:
+    description: The herd or equipment is on this land
+    from: [herd, equipment]
+    to: [field, farm]
+    symmetric: false
+```
+
+| Key | Required | Description |
+| --- | --- | --- |
+| `description` | No | What the relationship means |
+| `from` | No | Entity types that the relationship can start from |
+| `to` | No | Entity types that it can lead to |
+| `symmetric` | No | `true` when the relationship holds in both directions |
+
+A concept uses the name as its relationship `type` ([Type Tokens](/specification/relationship-types/#type-tokens)), so a name SHOULD be in
+lowercase with hyphens, not underscores. `schema/ontology/ontology.schema.json` is the
+field reference for the whole ontology file.

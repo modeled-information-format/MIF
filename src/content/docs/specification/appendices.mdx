@@ -11,7 +11,7 @@ description: "Quick references for YAML frontmatter, relationship types, entity 
 ```yaml
 ---
 # Required
-id: uuid-v4
+id: uuid                         # any version
 type: semantic|episodic|procedural
 created: ISO-8601-datetime
 
@@ -28,10 +28,16 @@ tags: [tag1, tag2]
 # Optional
 aliases: ["Alt Name 1", "Alt Name 2"]
 
+entity:                          # the entity this concept describes (§7.6)
+  name: string                   # required
+  entity_type: kebab-case-name   # optional
+  entity_id: string              # optional
+  # other keys: fields that the ontology's entity type declares
+
 entities:
   - "@type": EntityReference
     entity: { "@id": urn:mif:entity:<type>:<slug> }
-    entityType: Person|Organization|Technology|Concept|File   # optional
+    entityType: Person|Organization|Technology|Concept|File|custom-type   # optional
     name: string                 # optional
     role: string                 # optional
 relationships:
@@ -58,6 +64,7 @@ temporal:
     model: none|linear|exponential|step
     halfLife: ISO-8601-duration
     strength: 0.0-1.0
+    lastReinforced: ISO-8601-datetime
   accessCount: integer
   lastAccessed: ISO-8601-datetime
 
@@ -65,15 +72,19 @@ provenance:
   sourceType: user_explicit|user_implicit|agent_inferred|external_import|system_generated
   sourceRef: uri
   agent: string
+  agentVersion: string
   confidence: 0.0-1.0
   trustLevel: verified|user_stated|high_confidence|moderate_confidence|low_confidence|uncertain
-  # Optional W3C-PROV-aligned layer (see §12.3): wasGeneratedBy, wasAttributedTo, wasDerivedFrom
+  # Optional W3C-PROV-aligned layer (see §12.3): wasGeneratedBy, wasAttributedTo,
+  # wasDerivedFrom, wasRevisionOf, invalidatedAtTime
 
 embedding:
   model: string
   modelVersion: string
   dimensions: integer
   sourceText: string
+  normalized: boolean
+  vectorUri: uri
 
 extensions:
   provider_name:
@@ -109,7 +120,7 @@ identifier ([Relationship Syntax](/specification/markdown-format/#relationship-s
 | `- part-of [X](<target>)` | `part-of` | Component of |
 | `- implements [X](<target>)` | `implements` | Realizes |
 | `- uses [X](<target>)` | `uses` | Utilizes |
-| `- created [X](<target>)` | `created` | Authored by |
+| `- created [X](<target>)` | `created` | The concept created the target |
 | `- mentioned-in [X](<target>)` | `mentioned-in` | Referenced in |
 
 ## Appendix C: Entity Reference Syntax
@@ -121,7 +132,7 @@ Entity references are declared in the frontmatter `entities[]` array as `EntityR
 | --- | --- | --- |
 | `@type` | REQUIRED | Always `EntityReference` |
 | `entity.@id` | REQUIRED | Entity URN (`urn:mif:entity:<type>:<slug>`) |
-| `entityType` | OPTIONAL | `Person`, `Organization`, `Technology`, `Concept`, `File`, or a custom ontology type |
+| `entityType` | OPTIONAL | `Person`, `Organization`, `Technology`, `Concept`, `File`, or a custom type in lowercase with hyphens ([Entity Type Architecture](/specification/entity-types/#entity-type-architecture)) |
 | `name` | OPTIONAL | Display name |
 | `role` | OPTIONAL | Role in the concept (e.g. `author`, `mentions`, `uses`) |
 
@@ -258,8 +269,7 @@ Record it as a field of the subject:
 
 - a field that the ontology's entity type declares ([Entity Type Definition](/specification/namespace-model/#entity-type-definition)), where the
   ontology can give it a form and require it. A concept carries those fields
-  in its `entity` block, which `schema/mif.schema.json` defines as
-  `EntityData` and the body of this specification does not yet describe; the
+  in its `entity` block ([The Entity a Concept Describes](/specification/entity-types/#the-entity-a-concept-describes)); the
   examples under `docs/examples/memories/` use it. Or
 - a key in `properties`, for a scalar value with no ontology behind it.
 
