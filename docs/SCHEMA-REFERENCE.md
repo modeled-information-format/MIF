@@ -4,17 +4,22 @@ diataxis_type: reference
 
 # MIF Schema Reference
 
-This document provides a complete reference for all MIF JSON Schemas.
+This document describes the MIF JSON Schemas for concepts, citations, and ontologies. The
+schema files are the authority; they also have the limits that these tables leave out.
 
 ## Overview
 
-MIF provides three JSON Schemas for validation:
+MIF provides these JSON Schemas for validation:
 
 | Schema | Purpose | Location |
 |--------|---------|----------|
 | `mif.schema.json` | Complete MIF document validation | `schema/mif.schema.json` |
 | `citation.schema.json` | Standalone citation validation | `schema/citation.schema.json` |
 | `ontology.schema.json` | Ontology definition validation | `schema/ontology/ontology.schema.json` |
+| `container.schema.json` | A `*.corpus.json` container; see [Container Profile](./CONTAINER-PROFILE.md) | `schema/container.schema.json` |
+| `document-reference.schema.json` | A document reference by itself | `schema/document-reference.schema.json` |
+| `entity-reference.schema.json` | An entity reference, used by the first two | `schema/definitions/entity-reference.schema.json` |
+| `relationship-types-config.schema.json` | `.mif/config.yaml`; see SPECIFICATION.md §8.1 | `schema/relationship-types-config.schema.json` |
 
 All schemas use JSON Schema Draft 2020-12.
 
@@ -113,9 +118,26 @@ Ontologies can define extended types that map to these base types via namespace 
 |-------|----------|-------------|
 | `@type` | Yes | Must be `"EntityReference"` |
 | `entity` | Yes | Object with `@id` (pattern: `^urn:mif:entity:`) |
-| `entityType` | No | `Person`, `Organization`, `Technology`, `Concept`, `File` |
+| `entityType` | No | `Person`, `Organization`, `Technology`, `Concept`, `File`, or a custom type of an ontology (pattern: `^[a-z][a-z0-9-]*$`) |
 | `name` | No | Display name |
 | `role` | No | Role in memory context |
+
+#### Entity
+
+The entity that the concept describes, typed by its ontology (SPECIFICATION.md §7.6).
+
+| Field | Required | Description |
+|-------|----------|-------------|
+| `name` | Yes | Display name |
+| `entity_type` | No | Entity type, by its name in the ontology |
+| `entity_id` | No | Identifier of the entity |
+| any other | No | Fields that the entity type defines. The MIF schema does not check them |
+
+#### Documents
+
+Source documents, by reference (SPECIFICATION.md §4.5). Each entry has `"@type":
+"DocumentReference"` and a `url` or an `id`, and may have `title`, `documentType`,
+`contentType`, `byteLength`, `hash`, `version`, and `retrievedAt`.
 
 #### Relationships
 
@@ -148,7 +170,7 @@ Ontologies can define extended types that map to these base types via namespace 
 | `part-of` | Component of larger whole |
 | `implements` | Realizes a concept/pattern |
 | `uses` | Utilizes a technology/tool |
-| `created` | Authored by entity |
+| `created` | The concept created the target |
 | `mentioned-in` | Referenced in memory |
 
 #### Temporal Metadata
@@ -201,7 +223,7 @@ Ontologies can define extended types that map to these base types via namespace 
 | `P14D` | Medium-term project context |
 | `P30D` | Long-term knowledge, semantic memories |
 
-These values are pragmatic defaults inspired by Ebbinghaus's forgetting curve research, adapted for AI memory systems. See [SPECIFICATION.md Section 9.3](../SPECIFICATION.md#93-decay-rationale) for detailed rationale and scientific background.
+These values are pragmatic defaults inspired by Ebbinghaus's forgetting curve research, adapted for AI memory systems. See [SPECIFICATION.md Section 9.3](../SPECIFICATION.md#93-freshness-rationale) for detailed rationale and scientific background.
 
 #### Provenance
 
@@ -219,6 +241,12 @@ These values are pragmatic defaults inspired by Ebbinghaus's forgetting curve re
 | `sourceType` | `user_explicit`, `user_implicit`, `agent_inferred`, `external_import`, `system_generated` | How memory was created |
 | `confidence` | 0.0-1.0 | Confidence score |
 | `trustLevel` | `verified`, `user_stated`, `high_confidence`, `moderate_confidence`, `low_confidence`, `uncertain` | Trust classification |
+| `sourceRef` | URI | Optional. The original source |
+| `agent` | string | Optional. The tool or person that made the record |
+| `agentVersion` | string | Optional. Version of the agent |
+| `wasGeneratedBy` | A PROV node | Optional. The activity that made the record (`prov:wasGeneratedBy`) |
+| `wasAttributedTo` | A PROV node | Optional. The agent that the record is attributed to (`prov:wasAttributedTo`) |
+| `wasDerivedFrom` | A PROV node, or a list of them | Optional. What the record was derived from (`prov:wasDerivedFrom`) |
 | `wasRevisionOf` | A PROV node, or a list of them | Optional. The earlier version or versions that this record revises (`prov:wasRevisionOf`) |
 | `invalidatedAtTime` | A date-time with a zone | Optional. When this record was withdrawn (`prov:invalidatedAtTime`). Not the end of the fact's validity, which is `temporal.validUntil` |
 
@@ -380,7 +408,7 @@ ontology:
   schema_url: https://example.com/schema
 
 namespaces:
-  semantic:
+  _semantic:
     description: "Facts and concepts"
     type_hint: semantic
     children:
@@ -477,8 +505,13 @@ lowest confidence, from 0 to 1, at which a pattern gives a suggestion (default 0
 |-------|----------|-------------|
 | `content_pattern` | No | Regex to match content |
 | `file_pattern` | No | Glob to match files |
-| `suggest_entity` | Yes | Entity type to suggest |
+| `suggest_entity` | No | Entity type to suggest |
 | `suggest_namespace` | No | Namespace to suggest |
+
+These are the entries of `patterns`. `discovery` may have two other lists instead:
+`content_patterns` and `file_patterns`. Their entries have a required `pattern`, and
+optionally `namespaces`, `suggest_entity`, and `context`. An entry of `content_patterns`
+may also have `namespace`, for a single one.
 
 ---
 
@@ -508,27 +541,14 @@ npx ajv validate -s schema/mif.schema.json -r "schema/definitions/*.schema.json"
 
 ### Using Python
 
-```python
-import json
-import jsonschema
-
-# Load schema
-with open('schema/mif.schema.json') as f:
-    schema = json.load(f)
-
-# Load document
-with open('memory.json') as f:
-    document = json.load(f)
-
-# Validate
-jsonschema.validate(document, schema)
-```
+See [JSON Schema Validation](./API-REFERENCE.md#json-schema-validation) in the API reference.
+It has a function that also finds the referenced schemas and checks dates.
 
 ### Common Validation Errors
 
 | Error | Cause | Fix |
 |-------|-------|-----|
-| `@id must match pattern` | Invalid URN format | Use `urn:mif:` prefix |
+| `@id must match pattern` | Not a concept identifier | Use `urn:mif:` and a UUID |
 | `conceptType must be equal to one of` | Invalid type | Use valid concept type |
 | `created must match format date-time` | Bad timestamp | Use ISO 8601 format |
 | `namespace must match pattern` | Invalid namespace | Use alphanumeric with `/` separators |

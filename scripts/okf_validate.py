@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """OKF conformance validator for MIF v1.0 bundles.
 
-Implements the conformance test pinned in ``docs/okf-conformance.md`` (spec
-section 7). A *bundle* is a directory tree of ``.md`` concept files. For every
+Implements the conformance test pinned in ``docs/okf-conformance.md``
+(section 3). A *bundle* is a directory tree of ``.md`` concept files. For every
 concept the validator enforces:
 
 1. the file has YAML frontmatter containing a ``type`` field;
-2. no concept document uses a reserved filename (``index.md`` / ``log.md``);
+2. a file with a reserved name (``index.md`` / ``log.md``) is not read as a concept;
 3. every frontmatter ``relationships`` entry has a corresponding body markdown
    link in a ``## Relationships`` section, and every such body link maps back to
-   a frontmatter entry (Invariant 3, section 4.4 synchronization);
+   a frontmatter entry (Invariant 3, section 5.3 synchronization);
 4. broken bundle-relative links are tolerated -- reported as warnings, never
    failures (OKF tolerates broken links);
 5. the ``markdown -> json-ld -> markdown`` projection round-trips losslessly

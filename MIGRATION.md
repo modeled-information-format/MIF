@@ -4,8 +4,9 @@
 
 MIF v1.0.0 repositions MIF as an **OKF-compliant opinionated knowledge content
 model**. AI memory is now the first *profile* of MIF, not its identity. This
-guide is the how-to for upgrading an existing `0.1.0-draft` bundle. The
-mechanical steps are automated by `scripts/migrate_0_1_to_1_0.py`.
+guide is the how-to for upgrading an existing `0.1.0-draft` bundle.
+`scripts/migrate_0_1_to_1_0.py` does a part of the steps. The rest is under
+[Manual follow-up](#manual-follow-up).
 
 ## TL;DR
 
@@ -13,6 +14,10 @@ mechanical steps are automated by `scripts/migrate_0_1_to_1_0.py`.
 python scripts/migrate_0_1_to_1_0.py <old-bundle> <new-bundle>
 python scripts/okf_validate.py <new-bundle>     # should print PASS
 ```
+
+The scripts need `pip install pyyaml jsonschema`. The second one checks the OKF rules only.
+A bundle can pass it and still have old field names. Do the manual follow-up, and end with
+the schema check there.
 
 ## What changed (and why)
 
@@ -51,6 +56,21 @@ python scripts/mif_convert.py emit-jsonld <new-bundle> --out-dir jsonld
 
 ## Manual follow-up
 
+- **Rename old fields.** The script keeps these as they are, and the schema refuses most
+  of them:
+
+  | In 0.1.0-draft | In 1.0.0 |
+  | --- | --- |
+  | `temporal`: `valid_from`, `valid_until`, `recorded_at`, `access_count`, `last_accessed` | `validFrom`, `validUntil`, `recordedAt`, `accessCount`, `lastAccessed` |
+  | `temporal.decay`: `half_life`, `last_reinforced` | `halfLife`, `lastReinforced` |
+  | `provenance`: `source_type`, `source_ref`, `agent_version`, `trust_level` | `sourceType`, `sourceRef`, `agentVersion`, `trustLevel` |
+  | `embedding`: `model_version`, `source_text`, `vector_uri` | `modelVersion`, `sourceText`, `vectorUri` |
+  | `citations[]`: `type`, `role` | `citationType`, `citationRole`, and `"@type": Citation` |
+
+- **Move entities to the frontmatter.** A body line such as `@[[React|Technology]]` stays
+  text. Add an entry to `entities[]` (SPECIFICATION.md §7.5).
+- **Copy the other files.** The script copies only `*.memory.md`. Files such as `index.md`
+  stay behind.
 - **Relink targets.** Migrated relationship links point at `/target-slug.md`.
   Where the target concept exists in your bundle, adjust the link to its real
   bundle-relative path. Broken links are tolerated (warnings), so this can be
@@ -59,12 +79,23 @@ python scripts/mif_convert.py emit-jsonld <new-bundle> --out-dir jsonld
   (forgetting curves, recall, sessions), move that narrative under your own
   profile and keep the core concepts general. See `profiles/ai-memory/` for the
   reference profile.
-- **Regenerate examples / validate.** Run `python scripts/okf_validate.py` and
-  the schema validation in CI (`.github/workflows/validate.yml`) before
-  publishing.
+- **Check against the schema, as the last step.** This finds old names inside the blocks
+  above. Run it in a checkout of the MIF repository:
+
+  ```bash
+  npm ci   # once: installs ajv
+  python scripts/mif_convert.py emit-jsonld <new-bundle> --out-dir jsonld
+  find jsonld -name '*.jsonld' -exec sh -c 'cp "$1" "${1%.jsonld}.json"' _ {} \;
+  npx ajv validate -s schema/mif.schema.json -r "schema/definitions/*.schema.json" \
+    -d "jsonld/**/*.json" --spec=draft2020 -c ajv-formats
+  ```
+
+  The converter warns about each top-level key that is not a MIF field.
 
 ## Coming from another memory system?
 
-System-specific migration guides (Mem0, Zep, Letta, Subcog, Basic-Memory, MemPalace) now
-live in the AI Memory profile: see
-[`profiles/ai-memory/SPECIFICATION.md`](profiles/ai-memory/SPECIFICATION.md).
+The AI Memory profile maps the fields of Mem0, Zep, Letta, Subcog, Basic-Memory, and
+MemPalace: see
+[`profiles/ai-memory/SPECIFICATION.md`](profiles/ai-memory/SPECIFICATION.md). Conversion
+scripts for Mem0, Zep, Letta, Subcog, and LangMem are in
+[`docs/MIGRATION-GUIDE.md`](docs/MIGRATION-GUIDE.md).

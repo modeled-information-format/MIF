@@ -48,6 +48,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Documentation
 
+- **The guides give valid documents.** GETTING-STARTED used ids that are not UUIDs, and
+  every script in MIGRATION-GUIDE wrote documents that the schema refuses: the ids were not
+  UUIDs, and the Python times had two time zones. A test now runs the examples.
+- **The checks are named for what they check.** The tutorial, the README, and MIGRATION.md
+  say that `okf_validate.py` covers the OKF rules only, and add the schema check.
+  MIGRATION.md lists the old field names that its script leaves in place.
+- The Python validation example in API-REFERENCE finds referenced schemas without a network
+  and checks dates. SCHEMA-REFERENCE has the missing schemas and fields.
+- The site's introduction no longer calls MIF a format for AI memory (Invariant 6).
 - **Decision records:** dated amendments to ADR-004, 005, 007, 009, 010, 012, 013, 015 to
   019, and 021. ADR-005: the underscore belongs to the `namespace` value, not to folders.
   ADR-019: the `ontologies` repository serves its files, with the same check of the

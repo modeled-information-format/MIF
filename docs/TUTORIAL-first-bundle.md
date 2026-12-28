@@ -3,7 +3,7 @@ diataxis_type: tutorial
 diataxis_learning_goals:
   - Create a valid MIF v1.0 / OKF concept bundle from scratch
   - Add a typed relationship as an OKF-legible body markdown link
-  - Validate the bundle and emit its derived JSON-LD projection
+  - Check the bundle and emit its derived JSON-LD projection
 ---
 
 # Tutorial: Build Your First MIF Bundle
@@ -21,7 +21,8 @@ OKF conformance and round-trips losslessly to JSON-LD.
 
 ## Prerequisites
 
-- Python 3.12+ with `pyyaml` installed (`pip install pyyaml`)
+- Python 3.12+ with two packages (`pip install pyyaml jsonschema`)
+- Node.js, for the last step
 - A clone of this repository (the scripts live in `scripts/`)
 
 ## Step 1: Create the bundle directory
@@ -125,11 +126,30 @@ Open `my-bundle-jsonld/my-bundle/semantic/welcome.jsonld` — that's the
 machine-processable projection of your canonical markdown. You never edit it by
 hand; you regenerate it.
 
+## Step 7: Check the fields against the schema
+
+Step 4 checked the OKF rules: each file has a `type`, and the links match the
+frontmatter. It does not check that `id` is a UUID or that `created` is a date. The JSON
+Schema does. `ajv-cli` reads files that end in `.json`, so copy the projections first:
+
+```bash
+find my-bundle-jsonld -name '*.jsonld' -exec sh -c 'cp "$1" "${1%.jsonld}.json"' _ {} \;
+npx --yes -p ajv-cli -p ajv-formats ajv validate -s schema/mif.schema.json -r "schema/definitions/*.schema.json" \
+  -d "my-bundle-jsonld/**/*.json" --spec=draft2020 -c ajv-formats
+```
+
+Expected:
+
+```
+my-bundle-jsonld/my-bundle/procedural/say-hello.json valid
+my-bundle-jsonld/my-bundle/semantic/welcome.json valid
+```
+
 ## What you've accomplished
 
 You built a valid MIF v1.0 / OKF bundle with two concepts and a typed
 relationship, validated its conformance, confirmed the lossless markdown↔JSON-LD
-round trip, and generated the derived projection.
+round trip, generated the derived projection, and checked it against the schema.
 
 ## Next steps
 

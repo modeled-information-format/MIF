@@ -93,6 +93,9 @@ jobs:
       - name: Converter body and type regression suite
         run: python -m pytest scripts/test_convert_body.py -q
 
+      - name: Guide examples regression suite
+        run: python -m pytest scripts/test_guides.py -q
+
       - name: Ontology JSON-LD export regression suite
         run: python -m pytest scripts/test_yaml2jsonld.py -q
 
