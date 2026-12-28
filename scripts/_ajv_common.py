@@ -54,6 +54,10 @@ def _parse_stream(
     return True
 
 
+# How many files one command names. The system limits the length of a command.
+BATCH_SIZE = 1000
+
+
 def ajv_validate_batch(
     schema: Path,
     instances: Mapping[str, object],
@@ -91,6 +95,12 @@ def ajv_validate_batch(
     for name in names:
         if "/" in name or "\\" in name:
             raise ValueError(f"instance name must not contain path separators: {name!r}")
+    if len(names) > BATCH_SIZE:
+        merged: dict[str, list[str]] = {}
+        for i in range(0, len(names), BATCH_SIZE):
+            part = {name: instances[name] for name in names[i : i + BATCH_SIZE]}
+            merged |= ajv_validate_batch(schema, part, extra_refs=extra_refs, use_npx=use_npx)
+        return merged
 
     binary = ["npx", "--no-install", "ajv"] if use_npx else ["ajv"]
 

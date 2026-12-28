@@ -16,12 +16,13 @@ import yaml
 
 from _ajv_common import ajv_validate
 from _ontology_files import ontology_files
+from mif_convert import stringify_datetimes
 
 
 def load_yaml(yaml_path: Path) -> dict:
-    """Load YAML file."""
+    """Load YAML file, with dates as text, because JSON has no dates."""
     with open(yaml_path) as f:
-        return yaml.safe_load(f)
+        return stringify_datetimes(yaml.safe_load(f))
 
 
 def _ajv_validate(data: dict, schema_path: Path) -> list[str]:

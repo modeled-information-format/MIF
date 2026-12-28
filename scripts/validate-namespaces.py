@@ -45,11 +45,10 @@ def get_ontology_namespaces(ontology: dict) -> set[str]:
         for name, config in ns_dict.items():
             path = f"{prefix}{name}" if prefix else name
             namespaces.add(path)
-            if isinstance(config, dict) and "children" in config:
-                traverse_namespaces(config["children"], f"{path}/")
+            if isinstance(config, dict):
+                traverse_namespaces(config.get("children") or {}, f"{path}/")
 
-    if "namespaces" in ontology:
-        traverse_namespaces(ontology["namespaces"])
+    traverse_namespaces(ontology.get("namespaces") or {})
 
     return namespaces
 
@@ -64,8 +63,8 @@ def load_all_ontologies(ontology_dirs: list[Path]) -> dict[str, set[str]]:
             ontology_id = data.get("ontology", {}).get("id", "")
             if ontology_id:
                 ontologies[ontology_id] = get_ontology_namespaces(data)
-        except Exception:
-            continue
+        except Exception as exc:
+            print(f"warning: {ontology_file} was not read: {exc}", file=sys.stderr)
 
     return ontologies
 

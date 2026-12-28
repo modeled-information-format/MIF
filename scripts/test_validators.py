@@ -10,6 +10,7 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
+import _ajv_common  # noqa: E402  (local module, path set above)
 import okf_validate  # noqa: E402  (local module, path set above)
 
 
@@ -31,9 +32,11 @@ def test_a_bad_file_does_not_hide_the_others(tmp_path):
     concept(tmp_path, "z", USES_K)
     (tmp_path / "a.md").write_text("---\nid: [x\n---\n\nText\n")
     (tmp_path / "b.md").write_text("---\n- a\n---\n\nText\n")
+    (tmp_path / "c.md").symlink_to(tmp_path / "nowhere")
+    concept(tmp_path, "d", "extensions: { x: !!binary aGk= }\n")
     errors, _, count = okf_validate.validate_bundle(tmp_path)
-    assert count == 3
-    assert [sum(f"{n}.md" in e for e in errors) > 0 for n in "abz"] == [True] * 3
+    assert count == 5
+    assert [sum(f"{n}.md" in e for e in errors) > 0 for n in "abcdz"] == [True] * 5
 
 
 def test_an_empty_bundle_fails(tmp_path):
@@ -49,6 +52,18 @@ def test_relationships_must_be_a_list(value, tmp_path):
     concept(tmp_path, "a", f"relationships:{value}\n")
     errors, _, _ = okf_validate.validate_bundle(tmp_path, resolve_links=True)
     assert any("must be a list" in e for e in errors)
+
+
+def test_each_relationship_must_have_fields(tmp_path):
+    concept(tmp_path, "a", "relationships:\n- derived-from /k.md\n")
+    errors, _, _ = okf_validate.validate_bundle(tmp_path)
+    assert len(errors) == 1 and "relationships[0]" in errors[0]
+
+
+def test_broken_links(tmp_path):
+    concept(tmp_path, "a", body="[Plan [draft]](/gone.md)\n\n```\n[Text](/path/to/target.md)\n```")
+    _, warnings, _ = okf_validate.validate_bundle(tmp_path)
+    assert len(warnings) == 1 and warnings[0].endswith("/gone.md")
 
 
 @pytest.mark.parametrize(
@@ -112,6 +127,13 @@ def test_ontologies(tmp_path):
     code, seen = run("validate-ontologies.py", "--path", good)
     assert code == 1 and "farm.ontology.yaml" in seen
 
+    # Of an ontology that is only in version folders, the newest version counts.
+    old = tmp_path / "old"
+    ontology(old / "0.9.0/x.ontology.yaml", "Not Valid")
+    ontology(old / "0.10.0/x.ontology.yaml", "x", "extra: 2026-01-01\n")
+    code, seen = run("validate-ontologies.py", "--path", old)
+    assert code == 0, seen
+
     bad = tmp_path / "bad"
     ontology(bad / "one.ontology.yaml", "same")
     ontology(bad / "domain/two.ontology.yaml", "same")
@@ -138,3 +160,25 @@ def test_namespaces_are_listed(tmp_path):
     assert "_procedural/lab-protocols (" in seen
     ontology(tmp_path / "b.ontology.yaml", "b", "namespaces:\n  procedural: { children: { lab-protocols: {} } }\n")
     assert "_procedural/lab-protocols (" not in run("validate-namespaces.py", "--path", tmp_path)[1]
+
+
+def test_an_ontology_that_cannot_be_read_is_named(tmp_path):
+    ontology(tmp_path / "a.ontology.yaml", "a", "namespaces: { _procedural: { children: { lab-protocols: { children: } } } }\n")
+    (tmp_path / "b.ontology.yaml").write_text("- a list\n")
+    _, seen = run("validate-namespaces.py", "--path", tmp_path)
+    assert "warning:" in seen and "b.ontology.yaml" in seen
+    assert "_procedural/lab-protocols (" not in seen
+
+
+def test_a_large_batch_is_checked_in_groups(monkeypatch):
+    calls = []
+
+    def fake_run(cmd, **_):
+        calls.append(cmd.count("-d"))
+        return subprocess.CompletedProcess(cmd, 0, "", "")
+
+    monkeypatch.setattr(_ajv_common.subprocess, "run", fake_run)
+    monkeypatch.setattr(_ajv_common, "BATCH_SIZE", 2)
+    names = {f"r{i}": {} for i in range(5)}
+    assert _ajv_common.ajv_validate_batch(ROOT / "schema/mif.schema.json", names) == {n: [] for n in names}
+    assert calls == [2, 2, 1]

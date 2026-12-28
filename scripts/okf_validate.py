@@ -91,7 +91,7 @@ REL_LINE_RE = re.compile(r"^-\s+([a-z0-9][a-z0-9-]*(?::[a-z0-9][a-z0-9-]*)?)\s+"
 FENCE_START_RE = re.compile(r"^\s*(?:(?:[-*+]|\d+[.)])\s+)*(`{3,}(?=[^`]*$)|~{3,})")
 FENCE_END_RE = re.compile(r"^(\s*)(`{3,}|~{3,})\s*$")
 # Any markdown link, for broken-link scanning.
-MD_LINK_RE = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
+MD_LINK_RE = re.compile(LINK_TEXT + r"\(([^)]+)\)")
 
 
 def _kebab(value: str) -> str:
@@ -654,7 +654,7 @@ def validate_bundle(
             rel_name = md_path
         try:
             frontmatter, body = mif_convert.parse_markdown(md_path.read_text())
-        except ValueError as exc:
+        except (OSError, ValueError) as exc:
             errors.append(f"{rel_name}: {exc}")
             continue
 
@@ -666,6 +666,9 @@ def validate_bundle(
         if relationships is not None and not isinstance(relationships, list):
             errors.append(f"{rel_name}: 'relationships' must be a list, not {type(relationships).__name__}")
             frontmatter = {**frontmatter, "relationships": []}
+        for i, rel in enumerate(frontmatter.get("relationships") or []):
+            if not isinstance(rel, dict):
+                errors.append(f"{rel_name}: relationships[{i}] must have a type and a target, not {rel!r}")
 
         # (3) relationship <-> body-link synchronization.
         fm_rels = sorted(_frontmatter_relationships(frontmatter))
@@ -708,7 +711,7 @@ def validate_bundle(
                     errors.append(f"{rel_name}: relationship '{rel_type}' {prop_err}")
 
         # (4) broken links -> warnings only.
-        for match in MD_LINK_RE.finditer(body):
+        for match in MD_LINK_RE.finditer("\n".join(_lines_outside_code(body))):
             resolved = _resolve(match.group(1), md_path, bundle)
             if resolved is not None and resolved.suffix == ".md" and not resolved.exists():
                 warnings.append(f"{rel_name}: broken link -> {match.group(1)}")
