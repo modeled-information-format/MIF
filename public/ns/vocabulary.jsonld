@@ -1018,6 +1018,18 @@
       "rdfs:comment": "Container Profile: the records of the envelope."
     },
     {
+      "@id": "mif:reinforcementContext",
+      "@type": "rdf:Property",
+      "rdfs:label": "reinforcementContext",
+      "rdfs:comment": "More about a reinforcement."
+    },
+    {
+      "@id": "mif:reinforcementEvent",
+      "@type": "rdf:Property",
+      "rdfs:label": "reinforcementEvent",
+      "rdfs:comment": "What caused a reinforcement."
+    },
+    {
       "@id": "mif:reinforcementHistory",
       "@type": "rdf:Property",
       "rdfs:label": "reinforcementHistory",
@@ -1099,6 +1111,12 @@
       }
     },
     {
+      "@id": "mif:strengthDelta",
+      "@type": "rdf:Property",
+      "rdfs:label": "strengthDelta",
+      "rdfs:comment": "How much a reinforcement changed the strength."
+    },
+    {
       "@id": "mif:subtypeOf",
       "@type": "rdf:Property",
       "rdfs:label": "subtypeOf",
@@ -1150,7 +1168,7 @@
       "@id": "mif:timestamp",
       "@type": "rdf:Property",
       "rdfs:label": "timestamp",
-      "rdfs:comment": "OKF-recommended mirror of modified (or created when never modified).",
+      "rdfs:comment": "On a concept: the OKF-recommended mirror of modified (or created when never modified). In reinforcementHistory: when the reinforcement took place.",
       "rdfs:range": {
         "@id": "xsd:dateTime"
       }

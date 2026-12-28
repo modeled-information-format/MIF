@@ -278,7 +278,12 @@
     },
     "reinforcementHistory": {
       "@id": "mif:reinforcementHistory",
-      "@container": "@list"
+      "@container": "@list",
+      "@context": {
+        "event": "mif:reinforcementEvent",
+        "strengthDelta": "mif:strengthDelta",
+        "context": "mif:reinforcementContext"
+      }
     },
 
     "provenance": "mif:provenance",

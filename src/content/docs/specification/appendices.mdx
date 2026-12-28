@@ -67,6 +67,11 @@ temporal:
     lastReinforced: ISO-8601-datetime
   accessCount: integer
   lastAccessed: ISO-8601-datetime
+  reinforcementHistory:          # see §9.1
+    - timestamp: ISO-8601-datetime
+      event: string
+      strengthDelta: number
+      context: string
 
 provenance:
   sourceType: user_explicit|user_implicit|agent_inferred|external_import|system_generated

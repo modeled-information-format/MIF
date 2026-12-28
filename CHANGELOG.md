@@ -14,6 +14,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A field of an ontology keeps its meaning inside a container.** The terms of the container
+  stayed active in each record, so a field named `kind` became the kind of the record in RDF.
+  The `type` of a provenance node on a container also reaches RDF now.
+  This context is published with the next release.
+- **Linked data keeps `event`, `strengthDelta`, and `context` of a reinforcement.** The
+  context had no terms for them, so only the time was left. §9.1 lists the fields. This
+  context is published with the next release.
 - **The `ajv` command in the ontology schema's README called every file valid.** `ajv` took
   the piped input for an empty object. The command now writes a `.json` file first. If you
   used it to check an ontology, check that ontology again.
