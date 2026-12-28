@@ -17,14 +17,19 @@ A concept is the atomic element of MIF. It contains:
 | `created` | REQUIRED | DateTime | When the concept was created |
 | `modified` | RECOMMENDED | DateTime | When last modified |
 | `ontology` | RECOMMENDED | Object | Reference to applied ontology (see [Ontology Reference](#ontology-reference)) |
-| `namespace` | RECOMMENDED | String | Hierarchical scope |
+| `namespace` | RECOMMENDED | String | Hierarchical scope (see [Namespace Model](/specification/namespace-model/)) |
+| `title` | RECOMMENDED | String | Display title |
 | `tags` | OPTIONAL | Array | Classification tags |
-| `entities` | OPTIONAL | Array | Referenced entities |
+| `aliases` | OPTIONAL | Array | Alternative names |
+| `entity` | OPTIONAL | Object | The entity that the concept describes, typed by its ontology (see [The Entity a Concept Describes](/specification/entity-types/#the-entity-a-concept-describes)) |
+| `entities` | OPTIONAL | Array | Referenced entities (see [Entity References in Concepts](/specification/entity-types/#entity-references-in-concepts)) |
 | `relationships` | OPTIONAL | Array | Typed relationships |
 | `temporal` | OPTIONAL | Object | Temporal validity data |
 | `provenance` | OPTIONAL | Object | Source and trust data |
 | `embedding` | OPTIONAL | Object | Embedding reference |
 | `citations` | OPTIONAL | Array | Citation references (Level 3) |
+| `documents` | OPTIONAL | Array | Source documents, by reference (see [Properties and Documents](#properties-and-documents)) |
+| `properties` | OPTIONAL | Object | Scalar key/value pairs (see [Properties and Documents](#properties-and-documents)) |
 | `summary` | OPTIONAL | String | Compressed content summary (Level 3) |
 | `compressedAt` | OPTIONAL | DateTime | When compression was applied (Level 3) |
 | `extensions` | OPTIONAL | Object | Provider-specific data |
@@ -37,6 +42,9 @@ keys in Markdown.
 The frontmatter `type` field holds the base knowledge classification; in the
 JSON-LD projection produced by `scripts/mif_convert.py`, this value is
 surfaced as `conceptType`.
+
+`schema/mif.schema.json` defines the form of every property in the JSON-LD
+projection, including the details that these tables leave out.
 
 ### Knowledge Types
 
@@ -77,7 +85,7 @@ entity_types:
     description: "Production incident record"
 ```
 
-When using ontology-extended types, the `type` field uses the base type, while specific categorization is expressed through the namespace:
+When using ontology-extended types, the `type` field uses the base type. The `entity.entity_type` field names the extended type (see [The Entity a Concept Describes](/specification/entity-types/#the-entity-a-concept-describes)), and the namespace can carry the category as well:
 
 ```yaml
 ---
@@ -85,6 +93,9 @@ type: semantic
 namespace: _semantic/decisions
 ontology:
   id: mif-base
+entity:
+  name: Use PostgreSQL for order data
+  entity_type: decision
 ---
 ```
 
@@ -114,6 +125,9 @@ The `ontology.id` MUST match the `ontology.id` field in the referenced ontology 
 - Validation that namespace paths conform to the ontology's defined namespaces
 - Discovery pattern matching for entity type suggestions
 - Schema validation for entity-specific fields
+
+A tool MAY make these checks. The reference validator in this repository does not:
+it checks a concept against the MIF schema, not against the concept's ontology.
 
 #### The `version` of a reference
 
@@ -152,22 +166,21 @@ fetch anything to honor it.
 
 Common categories such as **Fact** and **Event** are already expressible with the
 fields defined above; MIF therefore does **not** define a separate flat
-`category` field. Domain categories are composed from two orthogonal axes that a
-concept can declare directly:
+`category` field. Domain categories are composed from these fields:
 
 1. **`type`** (REQUIRED, see [Knowledge Types](#knowledge-types)) — the base knowledge type: `semantic`,
    `episodic`, or `procedural`.
 2. **`namespace`** (RECOMMENDED, see [Namespace Model](/specification/namespace-model/)) — hierarchical scope that carries the
    finer-grained label (e.g. `_semantic/knowledge`, `_episodic/sessions`).
+3. **`entity.entity_type`** (OPTIONAL, see [The Entity a Concept Describes](/specification/entity-types/#the-entity-a-concept-describes)) — an extended type that the
+   concept's ontology defines, e.g. `incident`.
 
-A concept has no field to name an ontology-extended type directly. Instead,
-**ontologies define extended types and their namespace mappings** (OPTIONAL, see
-[Ontology-Extended Types](#ontology-extended-types) and [Ontology Definition](/specification/namespace-model/#ontology-definition)): an ontology declares each extended type as an `entity_types`
-entry with a `base` type, and implementations express that extended type by
-following the referenced ontology's namespace hierarchy on the `namespace` axis
-above (e.g. an `incident` extended type whose `base` is `episodic`, reached via
-`_episodic/incidents`). The extended type is therefore a richer label *on* the
-namespace axis, not a separate third axis the unit declares.
+An ontology declares each extended type as an `entity_types` entry with a `base`
+type (see [Ontology-Extended Types](#ontology-extended-types) and [Ontology Definition](/specification/namespace-model/#ontology-definition)), and `entity.entity_type` names it. The link between a
+namespace and an extended type is a convention: concepts about incidents are
+usually filed under `_episodic/incidents`, but the ontology format has no field
+that maps one to the other. Where the two disagree, `entity.entity_type` states
+the type.
 
 > **Note on namespace form.** Base-type roots use the underscore-prefixed form
 > (`_semantic`, `_episodic`, `_procedural`); these are reserved base-type
@@ -199,12 +212,10 @@ temporal:
 ---
 ```
 
-Finer distinctions are added through the namespace (e.g. `_episodic/incidents`),
-whose path MAY map to an ontology-extended type defined by a referenced ontology
-(e.g. an `incident` whose `base` is `episodic`) — not through a new unit-level
-field. Implementations SHOULD express domain categories through `type` +
-`namespace` (the namespace path mapping to an ontology-extended type where the
-referenced ontology defines one) rather than
+Finer distinctions are added through the namespace (e.g. `_episodic/incidents`)
+and, where a referenced ontology defines the type, through `entity.entity_type`
+(e.g. an `incident` whose `base` is `episodic`). Implementations SHOULD express
+domain categories through `type`, `namespace`, and `entity.entity_type` rather than
 introducing a separate flat `category` (or `memoryCategory`) field: such a field
 would duplicate the `type` taxonomy, fork it across implementations, and break
 the interoperability the base types provide.
@@ -212,3 +223,52 @@ the interoperability the base types provide.
 > **Note.** The entity types in [Entity Types](/specification/entity-types/) (Person, Organization, …) classify the
 > entities a concept *references* via its `entities` array; they are a distinct
 > axis and do not categorize the concept itself.
+
+### Properties and Documents
+
+#### `properties`
+
+`properties` holds simple facts about the concept that have no target concept, and
+so cannot be relationships. Each value MUST be a string, a number, a boolean, or
+null. Objects and arrays are not allowed.
+
+```yaml
+properties:
+  max_connections: 200
+  reviewed: true
+```
+
+#### `documents`
+
+`documents` lists the source documents that travel with the concept, by reference.
+MIF does not embed them. Each entry is a `DocumentReference`:
+
+| Field | Required | Type | Description |
+| --- | --- | --- | --- |
+| `@type` | REQUIRED | Const | Always `DocumentReference` |
+| `url` | `url` or `id` | URI | Where the document can be found |
+| `id` | `url` or `id` | String | Stable identifier, when there is no address. It SHOULD be an absolute identifier such as a URN |
+| `documentType` | OPTIONAL | String | `pdf`, `html`, `markdown`, `text`, `transcript`, `dataset`, `spreadsheet`, `presentation`, `image`, `audio`, `video`, `email`, `other`, or a type with a prefix, such as `acme:contract` |
+| `title` | OPTIONAL | String | Display title |
+| `hash` | OPTIONAL | Object | `algorithm` and `value`, to verify the document's bytes. The value SHOULD be lowercase hexadecimal |
+| `contentType` | OPTIONAL | String | Media type |
+| `byteLength` | OPTIONAL | Integer | Size in bytes |
+| `version` | OPTIONAL | String | Version of the document, such as a commit |
+| `retrievedAt` | OPTIONAL | DateTime | When the document was retrieved |
+
+```yaml
+documents:
+  - "@type": DocumentReference
+    url: https://example.org/reports/2026-q1.pdf
+    documentType: pdf
+    title: First quarter report
+```
+
+Four fields can name where a concept comes from:
+
+| Use | For |
+| --- | --- |
+| `documents` | A file that the concept was made from, and that travels with it |
+| `citations` (5.4) | A published source that supports or disputes the content |
+| `provenance.sourceRef` (12) | The event or record that produced the concept, such as a conversation |
+| `provenance.wasDerivedFrom` (12.3) | Another resource, as a W3C PROV statement |

@@ -5,12 +5,16 @@ description: "Level 1, 2, and 3 conformance requirements for MIF implementations
 
 {/* GENERATED from SPECIFICATION.md by scripts/build_spec_pages.py. Do not edit; edit SPECIFICATION.md and re-run the script. */}
 
+The levels grade implementations, not documents. An implementation supports a field
+when it reads the field, keeps it, and writes it back.
+
 ### Level 1: Core (REQUIRED for conformance)
 
 - `id` (UUID), `type`, `created` frontmatter fields and a non-empty Markdown body
   (projected as the `content` property in JSON-LD; see [Concept](/specification/data-model/#concept))
 - Valid OKF bundle shape (a directory of `.md` concept files)
-- Markdown-link relationship edges in a `## Relationships` section
+- Relationships, when the concept has them: the frontmatter `relationships[]` entries and
+  the matching Markdown links in a `## Relationships` section ([Relationship Syntax](/specification/markdown-format/#relationship-syntax))
 
 ### Level 2: Standard (RECOMMENDED)
 
@@ -37,9 +41,27 @@ Implementations SHOULD declare their conformance level:
 
 ```yaml
 # .mif/config.yaml
-mif_version: "1.0.0"
+mif_version: "1.6.0"
 conformance_level: 2
 extensions:
   - subcog
   - custom-provider
+```
+
+`mif_version` is the version of this specification that the implementation declares it
+conforms to. It is not the version of a schema or of the bundle.
+
+### Checking a Bundle
+
+Two checks together show that a bundle is valid. The first covers the OKF rules, the
+relationship mirror, and the round trip. It does not notice a missing `id` or a wrong
+`type`; the second does, against `schema/mif.schema.json`.
+
+```bash
+python scripts/okf_validate.py <bundle>
+
+python scripts/mif_convert.py emit-jsonld <bundle> --out-dir dist/jsonld
+# ajv reads .json files, so check a .json copy of each emitted .jsonld file
+npx ajv validate -s schema/mif.schema.json -r "schema/definitions/*.schema.json" \
+  -d <file>.json --spec=draft2020 -c ajv-formats
 ```

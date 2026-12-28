@@ -14,7 +14,7 @@ import check_version_sync  # noqa: E402  (local module, path set above)
 FILES = {
     "VERSION.json": json.dumps({"specification": "2.1.0", "schemas": {"mif": "1.0.0"}}),
     "CHANGELOG.md": "## [Unreleased]\n\n## [2.1.0] - 2030-02-03\n\n## [2.0.1] - 2030-01-01 [YANKED]\n",
-    "SPECIFICATION.md": '**Version**: 2.1.0\n**Last Updated**: 2030-02-03\n\n```yaml\nversion: "1.0.0"\n```\n',
+    "SPECIFICATION.md": '**Version**: 2.1.0\n**Last Updated**: 2030-02-03\n\n```yaml\nmif_version: "2.1.0"\nversion: "1.0.0"\n```\n',
     "README.md": (
         "[![Spec](https://img.shields.io/badge/spec-v2.1.0-blue.svg)](./SPECIFICATION.md)\n"
         "> **Brand note (v1.0.0):** historical.\n"

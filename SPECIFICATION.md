@@ -73,7 +73,9 @@ enumerated list they refer back to.
   link.** Typed relationships are authoritative in frontmatter `relationships[]`
   but MUST also be mirrored in the body as standard markdown links, so an
   OKF-only consumer (which understands markdown links but not frontmatter
-  relationship types) still sees the edge (§5.3; `MIGRATION.md`).
+  relationship types) still sees the edge (§5.3; `MIGRATION.md`). An edge to
+  another bundle has a `urn:mif:` target (§5.3.1). It has the form of a
+  Markdown link, but an OKF-only consumer cannot follow it.
 - **Invariant 4 — lossless round-trip for conformance-level data.** A
   `markdown → json-ld → markdown` round trip through `scripts/mif_convert.py`
   MUST NOT lose any conformance-level data (ADR-002's Audit;
@@ -118,6 +120,17 @@ are added to this list when a normative citation first needs a number.
 18. [Security Considerations](#18-security-considerations)
 19. [IANA Considerations](#19-iana-considerations)
 
+Appendices:
+
+- [Appendix A: YAML Frontmatter Quick Reference](#appendix-a-yaml-frontmatter-quick-reference)
+- [Appendix B: Relationship Types Quick Reference](#appendix-b-relationship-types-quick-reference)
+- [Appendix C: Entity Reference Syntax](#appendix-c-entity-reference-syntax)
+- [Appendix D: Citations Quick Reference](#appendix-d-citations-quick-reference)
+- [Appendix E: Modeling Guidance](#appendix-e-modeling-guidance)
+
+There is no Section 5.5. The number is not reused, because other documents cite the
+sections after it.
+
 ---
 
 ## 1. Terminology
@@ -132,6 +145,7 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "S
 - **Namespace**: A hierarchical scope for organizing concepts (e.g., `org/user/project/session`).
 - **Bundle**: A directory tree of `.md` concept files; a valid OKF bundle.
 - **Provider**: An implementation that can import or export MIF format.
+- **Domain profile**: A normative overlay that adds entity types, traits, defaults, and rationale for one domain, without changing the core. The AI Memory profile ([`profiles/ai-memory/`](profiles/ai-memory/)) is an example.
 
 ---
 
@@ -156,7 +170,7 @@ The Markdown format is plain, vendor-neutral CommonMark — readable in any text
 
 - **Aliases**: The `aliases` frontmatter property lets a concept be referred to by alternative names.
 
-- **Tags**: Both inline `#tags` and frontmatter `tags: [a, b]` are supported, with hierarchical tags using forward slashes (`#category/subcategory`).
+- **Tags**: The frontmatter `tags: [a, b]` property holds a concept's tags. A tag can be hierarchical, with forward slashes (`category/subcategory`). An inline `#tag` in the body is ordinary text: MIF does not read it as a tag.
 
 - **Standard Markdown**: All content uses CommonMark-compatible Markdown, ensuring portability across tools and platforms.
 
@@ -279,14 +293,19 @@ A concept is the atomic element of MIF. It contains:
 | `created` | REQUIRED | DateTime | When the concept was created |
 | `modified` | RECOMMENDED | DateTime | When last modified |
 | `ontology` | RECOMMENDED | Object | Reference to applied ontology (see 4.3) |
-| `namespace` | RECOMMENDED | String | Hierarchical scope |
+| `namespace` | RECOMMENDED | String | Hierarchical scope (see 10) |
+| `title` | RECOMMENDED | String | Display title |
 | `tags` | OPTIONAL | Array | Classification tags |
-| `entities` | OPTIONAL | Array | Referenced entities |
+| `aliases` | OPTIONAL | Array | Alternative names |
+| `entity` | OPTIONAL | Object | The entity that the concept describes, typed by its ontology (see 7.6) |
+| `entities` | OPTIONAL | Array | Referenced entities (see 7.5) |
 | `relationships` | OPTIONAL | Array | Typed relationships |
 | `temporal` | OPTIONAL | Object | Temporal validity data |
 | `provenance` | OPTIONAL | Object | Source and trust data |
 | `embedding` | OPTIONAL | Object | Embedding reference |
 | `citations` | OPTIONAL | Array | Citation references (Level 3) |
+| `documents` | OPTIONAL | Array | Source documents, by reference (see 4.5) |
+| `properties` | OPTIONAL | Object | Scalar key/value pairs (see 4.5) |
 | `summary` | OPTIONAL | String | Compressed content summary (Level 3) |
 | `compressedAt` | OPTIONAL | DateTime | When compression was applied (Level 3) |
 | `extensions` | OPTIONAL | Object | Provider-specific data |
@@ -299,6 +318,9 @@ keys in Markdown.
 The frontmatter `type` field holds the base knowledge classification; in the
 JSON-LD projection produced by `scripts/mif_convert.py`, this value is
 surfaced as `conceptType`.
+
+`schema/mif.schema.json` defines the form of every property in the JSON-LD
+projection, including the details that these tables leave out.
 
 ### 4.2 Knowledge Types
 
@@ -339,7 +361,7 @@ entity_types:
     description: "Production incident record"
 ```
 
-When using ontology-extended types, the `type` field uses the base type, while specific categorization is expressed through the namespace:
+When using ontology-extended types, the `type` field uses the base type. The `entity.entity_type` field names the extended type (see 7.6), and the namespace can carry the category as well:
 
 ```yaml
 ---
@@ -347,6 +369,9 @@ type: semantic
 namespace: _semantic/decisions
 ontology:
   id: mif-base
+entity:
+  name: Use PostgreSQL for order data
+  entity_type: decision
 ---
 ```
 
@@ -376,6 +401,9 @@ The `ontology.id` MUST match the `ontology.id` field in the referenced ontology 
 - Validation that namespace paths conform to the ontology's defined namespaces
 - Discovery pattern matching for entity type suggestions
 - Schema validation for entity-specific fields
+
+A tool MAY make these checks. The reference validator in this repository does not:
+it checks a concept against the MIF schema, not against the concept's ontology.
 
 #### The `version` of a reference
 
@@ -414,22 +442,21 @@ fetch anything to honor it.
 
 Common categories such as **Fact** and **Event** are already expressible with the
 fields defined above; MIF therefore does **not** define a separate flat
-`category` field. Domain categories are composed from two orthogonal axes that a
-concept can declare directly:
+`category` field. Domain categories are composed from these fields:
 
 1. **`type`** (REQUIRED, see 4.2) — the base knowledge type: `semantic`,
    `episodic`, or `procedural`.
 2. **`namespace`** (RECOMMENDED, see 10) — hierarchical scope that carries the
    finer-grained label (e.g. `_semantic/knowledge`, `_episodic/sessions`).
+3. **`entity.entity_type`** (OPTIONAL, see 7.6) — an extended type that the
+   concept's ontology defines, e.g. `incident`.
 
-A concept has no field to name an ontology-extended type directly. Instead,
-**ontologies define extended types and their namespace mappings** (OPTIONAL, see
-4.2.1 and 10.8): an ontology declares each extended type as an `entity_types`
-entry with a `base` type, and implementations express that extended type by
-following the referenced ontology's namespace hierarchy on the `namespace` axis
-above (e.g. an `incident` extended type whose `base` is `episodic`, reached via
-`_episodic/incidents`). The extended type is therefore a richer label *on* the
-namespace axis, not a separate third axis the unit declares.
+An ontology declares each extended type as an `entity_types` entry with a `base`
+type (see 4.2.1 and 10.8), and `entity.entity_type` names it. The link between a
+namespace and an extended type is a convention: concepts about incidents are
+usually filed under `_episodic/incidents`, but the ontology format has no field
+that maps one to the other. Where the two disagree, `entity.entity_type` states
+the type.
 
 > **Note on namespace form.** Base-type roots use the underscore-prefixed form
 > (`_semantic`, `_episodic`, `_procedural`); these are reserved base-type
@@ -461,12 +488,10 @@ temporal:
 ---
 ```
 
-Finer distinctions are added through the namespace (e.g. `_episodic/incidents`),
-whose path MAY map to an ontology-extended type defined by a referenced ontology
-(e.g. an `incident` whose `base` is `episodic`) — not through a new unit-level
-field. Implementations SHOULD express domain categories through `type` +
-`namespace` (the namespace path mapping to an ontology-extended type where the
-referenced ontology defines one) rather than
+Finer distinctions are added through the namespace (e.g. `_episodic/incidents`)
+and, where a referenced ontology defines the type, through `entity.entity_type`
+(e.g. an `incident` whose `base` is `episodic`). Implementations SHOULD express
+domain categories through `type`, `namespace`, and `entity.entity_type` rather than
 introducing a separate flat `category` (or `memoryCategory`) field: such a field
 would duplicate the `type` taxonomy, fork it across implementations, and break
 the interoperability the base types provide.
@@ -474,6 +499,55 @@ the interoperability the base types provide.
 > **Note.** The entity types in 7 (Person, Organization, …) classify the
 > entities a concept *references* via its `entities` array; they are a distinct
 > axis and do not categorize the concept itself.
+
+### 4.5 Properties and Documents
+
+#### `properties`
+
+`properties` holds simple facts about the concept that have no target concept, and
+so cannot be relationships. Each value MUST be a string, a number, a boolean, or
+null. Objects and arrays are not allowed.
+
+```yaml
+properties:
+  max_connections: 200
+  reviewed: true
+```
+
+#### `documents`
+
+`documents` lists the source documents that travel with the concept, by reference.
+MIF does not embed them. Each entry is a `DocumentReference`:
+
+| Field | Required | Type | Description |
+| --- | --- | --- | --- |
+| `@type` | REQUIRED | Const | Always `DocumentReference` |
+| `url` | `url` or `id` | URI | Where the document can be found |
+| `id` | `url` or `id` | String | Stable identifier, when there is no address. It SHOULD be an absolute identifier such as a URN |
+| `documentType` | OPTIONAL | String | `pdf`, `html`, `markdown`, `text`, `transcript`, `dataset`, `spreadsheet`, `presentation`, `image`, `audio`, `video`, `email`, `other`, or a type with a prefix, such as `acme:contract` |
+| `title` | OPTIONAL | String | Display title |
+| `hash` | OPTIONAL | Object | `algorithm` and `value`, to verify the document's bytes. The value SHOULD be lowercase hexadecimal |
+| `contentType` | OPTIONAL | String | Media type |
+| `byteLength` | OPTIONAL | Integer | Size in bytes |
+| `version` | OPTIONAL | String | Version of the document, such as a commit |
+| `retrievedAt` | OPTIONAL | DateTime | When the document was retrieved |
+
+```yaml
+documents:
+  - "@type": DocumentReference
+    url: https://example.org/reports/2026-q1.pdf
+    documentType: pdf
+    title: First quarter report
+```
+
+Four fields can name where a concept comes from:
+
+| Use | For |
+| --- | --- |
+| `documents` | A file that the concept was made from, and that travels with it |
+| `citations` (5.4) | A published source that supports or disputes the content |
+| `provenance.sourceRef` (12) | The event or record that produced the concept, such as a conversation |
+| `provenance.wasDerivedFrom` (12.3) | Another resource, as a W3C PROV statement |
 
 ---
 
@@ -509,7 +583,7 @@ Concept content in Markdown format.
 ```yaml
 ---
 # === REQUIRED ===
-id: 550e8400-e29b-41d4-a716-446655440000  # UUID v4
+id: 550e8400-e29b-41d4-a716-446655440000  # UUID (any version)
 type: semantic                              # Base type: semantic|episodic|procedural
 created: 2026-01-15T10:30:00Z              # ISO 8601 datetime
 
@@ -518,7 +592,7 @@ modified: 2026-01-20T14:22:00Z             # Last modification
 ontology:                                   # Applied ontology reference
   id: mif-base                             # Ontology identifier
   version: "1.0.0"                         # Ontology version
-  uri: https://mif-spec.dev/ontologies/mif-base  # Ontology identifier (not a resolvable URL)
+  uri: https://mif-spec.dev/ontologies/mif-base.ontology.yaml  # Address of the ontology file
 namespace: org/user/project                 # Hierarchical scope
 title: "Human-readable title"               # Display title
 tags:                                       # Classification
@@ -602,6 +676,10 @@ link that OKF consumers and Markdown tools can follow
 concepts outside the bundle. The frontmatter entry and its body line carry the
 same target, so this choice is made once, in frontmatter.
 
+The path of a concept file SHOULD NOT contain spaces or brackets. A target with a
+space is not a link in CommonMark, and a target with a closing bracket ends the
+link too early, so that its body line never matches the frontmatter.
+
 #### 5.3.1 Links to Another Bundle
 
 A bundle MAY declare the bundles it links to, in `.mif/config.yaml`:
@@ -637,7 +715,8 @@ target, as it reports a broken path link.
 
 A tool that cannot read a `location` (the folder is not there, or the tool
 does not read that URI scheme) treats that bundle as holding nothing, and
-SHOULD report the bundle by `name`. A `location` that is the root of the
+SHOULD report the bundle by `name`. A concept that it then finds in a later bundle
+can differ from the one that a tool with access to the unread bundle finds. A `location` that is the root of the
 declaring bundle, or a folder that holds it, is not another bundle: a tool
 SHOULD NOT read it, and SHOULD report it in the same way. When more than one linked bundle holds the
 UUID, the first in the order declared is the answer, and a validator SHOULD
@@ -1085,6 +1164,15 @@ entity_types:
     color: teal
 ```
 
+The `name` here is a display name. In a concept, `entityType` holds one of the five
+core names exactly as written, or a custom type in lowercase with hyphens and
+without a prefix: `Project` is written `project`, and `BoardGame` is written
+`board-game`.
+
+These entries are not the `entity_types` of an ontology file (§10.8.3), although the
+key has the same name. An ontology's entity types always use lowercase names and
+have a `base`.
+
 ### 7.2 Core Entity Types (Recommended)
 
 For maximum interoperability, implementations SHOULD recognize these five core types:
@@ -1097,9 +1185,13 @@ For maximum interoperability, implementations SHOULD recognize these five core t
 | `Concept` | Abstract idea or topic | Dark Mode | `mif:Concept` |
 | `File` | Document or code file | src/main.py | `mif:File` |
 
+`mif:Concept` is also the class of every MIF document (§6). An entity whose type is
+`Concept` is an abstract idea; its `urn:mif:entity:` identifier tells the two apart.
+
 ### 7.3 Custom Entity Types
 
-Providers MAY define additional entity types using namespaced URIs:
+Providers MAY define additional entity types using namespaced URIs. In a concept's
+`entityType`, this type is written `animal` (§7.1):
 
 ```yaml
 # Custom type definition
@@ -1221,10 +1313,54 @@ entities:
   {
     "@type": "EntityReference",
     "entity": {"@id": "urn:mif:entity:person:jane-doe"},
+    "entityType": "Person",
+    "name": "Jane Doe",
     "role": "mentions"
+  },
+  {
+    "@type": "EntityReference",
+    "entity": {"@id": "urn:mif:entity:technology:python"},
+    "entityType": "Technology",
+    "name": "Python",
+    "role": "uses"
   }
 ]
 ```
+
+### 7.6 The Entity a Concept Describes
+
+A concept can describe one entity of a type that its ontology defines. The singular
+`entity` block holds that entity's data. It is not the `entities` array (§7.5), which
+lists the entities that a concept mentions.
+
+| Field | Required | Type | Description |
+| --- | --- | --- | --- |
+| `name` | REQUIRED | String | Human-readable name |
+| `entity_type` | OPTIONAL | String | The entity type, by the name that the ontology gives it (§10.8.3): lowercase with hyphens |
+| `entity_id` | OPTIONAL | String | Identifier of the entity |
+
+All other keys are fields that the ontology's entity type declares, directly or through
+its traits:
+
+```yaml
+type: semantic
+ontology:
+  id: regenerative-agriculture
+entity:
+  name: North pasture
+  entity_type: field
+  acres: 30
+  farm_id: hillside-farm
+```
+
+The ontology describes these fields, and a tool that has the ontology MAY check them.
+The MIF schema checks only the three fields in the table. All fields are in the JSON-LD
+document. In RDF that is made from it, the name of a field decides:
+
+- A name that is not a term of the MIF context, such as `acres`, is left out.
+- A name that is a MIF term, such as `summary`, gets the meaning of that term.
+- An ontology SHOULD NOT name a field `id`. In JSON-LD, `id` is the identifier of the
+  entity, not a value.
 
 ---
 
@@ -1269,7 +1405,7 @@ relationship_types:
     inverse: UsedBy
     icon: 🔧
   - name: Created
-    description: Authored by an entity
+    description: The concept created the target
     inverse: CreatedBy
     icon: ✍️
   - name: MentionedIn
@@ -1322,6 +1458,18 @@ pattern, `^[a-z0-9][a-z0-9-]*(:[a-z0-9][a-z0-9-]*)?$`. Rule 1 splits at every
 capital, so names SHOULD NOT contain consecutive capitals: write `HttpProxy`
 (→ `http-proxy`), not `HTTPProxy` (→ `h-t-t-p-proxy`).
 
+A relationship SHOULD be stored in the forward direction. Only the nine core types
+of §8.2 have published `mif:` IRIs; the tokens of their inverses, such as
+`superseded-by`, have none.
+
+##### Relationships that an ontology defines
+
+An ontology file defines relationships of its own (§10.8.8). Such a relationship
+is written as the ontology names it, in lowercase with hyphens and without a prefix:
+`uses-claim`, `located-on`. The concept's `ontology` reference (§4.3) gives the name
+its meaning, and the name has no published `mif:` IRI. A name with an underscore
+does not match the token pattern above, so a concept cannot use it.
+
 ### 8.2 Core Relationship Types (Recommended)
 
 For maximum interoperability, implementations SHOULD recognize these nine core types:
@@ -1335,7 +1483,7 @@ For maximum interoperability, implementations SHOULD recognize these nine core t
 | `PartOf` | Component of larger whole | `Contains` | No |
 | `Implements` | Realizes a concept/pattern | `ImplementedBy` | No |
 | `Uses` | Utilizes a technology/tool | `UsedBy` | No |
-| `Created` | Authored by entity | `CreatedBy` | No |
+| `Created` | The concept created the target | `CreatedBy` | No |
 | `MentionedIn` | Referenced in concept | `Mentions` | No |
 
 ### 8.3 Custom Relationship Types
@@ -1343,7 +1491,9 @@ For maximum interoperability, implementations SHOULD recognize these nine core t
 Providers MAY define additional relationship types using namespaced URIs:
 
 ```yaml
-# Custom relationship type definition
+# .mif/config.yaml
+namespaces:
+  farm: https://example.org/farm/   # the IRI of the prefix; ends with / or #
 relationship_types:
   - name: BreedsWith
     namespace: farm           # Results in type token: farm:breeds-with (§8.1.1)
@@ -1355,6 +1505,9 @@ relationship_types:
       - name: success
         type: boolean
 ```
+
+`namespaces` gives each prefix its IRI. The converter writes it into the `@context` of
+the projection. A prefix without an entry stays plain text in RDF.
 
 #### JSON-LD representation of custom relationship types
 
@@ -1549,6 +1702,8 @@ Where `{root}` is either:
   control sharing scope, and **base-type prefixes** that name the base
   knowledge type. Both are defined in 10.2.
 
+Each segment contains only letters, digits, underscores, and hyphens.
+
 ### 10.2 Reserved Namespace Prefixes
 
 Names beginning with underscore (`_`) are reserved for special namespaces. Two
@@ -1579,6 +1734,10 @@ implementations. Each base-type prefix corresponds to a base knowledge `type`
 | `_episodic` | `episodic` | Events, experiences, timelines - time-bound records |
 | `_procedural` | `procedural` | Step-by-step processes - how-to knowledge |
 
+`type` is authoritative for the base knowledge type. A base-type prefix SHOULD match it:
+a concept with `type: semantic` belongs under `_semantic`, not under `_episodic`. A
+base-type prefix says nothing about visibility.
+
 #### Examples
 
 ```text
@@ -1589,7 +1748,7 @@ _public/security/owasp-top-10
 
 # Shared between organizations (requires agreement)
 _shared/cncf/kubernetes/patterns           # CNCF member consortium
-_shared/acme+bigcorp/integration-api       # Bilateral agreement
+_shared/acme-bigcorp/integration-api       # Bilateral agreement
 _shared/industry-healthcare/hipaa-compliance
 
 # Organization-private (default)
@@ -1621,16 +1780,16 @@ Examples:
 The `_shared` prefix requires explicit agreements between organizations:
 
 ```yaml
-# .mif/shared-agreements/acme+bigcorp.yaml
-id: acme+bigcorp
+# .mif/shared-agreements/acme-bigcorp.yaml
+id: acme-bigcorp
 type: bilateral
 parties:
   - acme-corp
   - bigcorp-inc
 created: 2026-01-15T00:00:00Z
 namespaces:
-  - _shared/acme+bigcorp/integration-api
-  - _shared/acme+bigcorp/data-formats
+  - _shared/acme-bigcorp/integration-api
+  - _shared/acme-bigcorp/data-formats
 access:
   read: [acme-corp, bigcorp-inc]
   write: [acme-corp, bigcorp-inc]
@@ -1707,7 +1866,7 @@ default_tags: [project-x]
 
 ### 10.8 Ontology Definition
 
-Ontologies define namespace hierarchies, entity types, and discovery patterns.
+Ontologies define namespace hierarchies, entity types, relationships, and discovery patterns.
 They enable domain-specific customization while maintaining MIF compatibility.
 
 #### 10.8.1 Ontology Files
@@ -1724,8 +1883,8 @@ Ontologies are defined in YAML files with optional JSON-LD export:
 
 #### 10.8.2 Base Type Hierarchy
 
-The base ontology uses a three-tier hierarchy based on the base knowledge types.
-Its three top-level roots are the base-type prefixes defined in 10.2:
+The base ontology has three roots, one for each base knowledge type, and each root has
+children. The roots are the base-type prefixes defined in 10.2:
 
 ```yaml
 namespaces:
@@ -1910,6 +2069,30 @@ SHOULD report it. A tool SHOULD report an id in `extends` that it cannot find.
 This section does not say whether namespaces and discovery patterns are
 inherited.
 
+#### 10.8.8 Relationships
+
+An ontology defines its relationships under `relationships`, by name:
+
+```yaml
+relationships:
+  located-on:
+    description: The herd or equipment is on this land
+    from: [herd, equipment]
+    to: [field, farm]
+    symmetric: false
+```
+
+| Key | Required | Description |
+| --- | --- | --- |
+| `description` | No | What the relationship means |
+| `from` | No | Entity types that the relationship can start from |
+| `to` | No | Entity types that it can lead to |
+| `symmetric` | No | `true` when the relationship holds in both directions |
+
+A concept uses the name as its relationship `type` (§8.1.1), so a name SHOULD be in
+lowercase with hyphens, not underscores. `schema/ontology/ontology.schema.json` is the
+field reference for the whole ontology file.
+
 ---
 
 ## 11. Embedding References
@@ -2063,12 +2246,16 @@ as current.
 
 ## 13. Conformance Levels
 
+The levels grade implementations, not documents. An implementation supports a field
+when it reads the field, keeps it, and writes it back.
+
 ### 13.1 Level 1: Core (REQUIRED for conformance)
 
 - `id` (UUID), `type`, `created` frontmatter fields and a non-empty Markdown body
   (projected as the `content` property in JSON-LD; see §4.1)
 - Valid OKF bundle shape (a directory of `.md` concept files)
-- Markdown-link relationship edges in a `## Relationships` section
+- Relationships, when the concept has them: the frontmatter `relationships[]` entries and
+  the matching Markdown links in a `## Relationships` section (§5.3)
 
 ### 13.2 Level 2: Standard (RECOMMENDED)
 
@@ -2095,11 +2282,29 @@ Implementations SHOULD declare their conformance level:
 
 ```yaml
 # .mif/config.yaml
-mif_version: "1.0.0"
+mif_version: "1.6.0"
 conformance_level: 2
 extensions:
   - subcog
   - custom-provider
+```
+
+`mif_version` is the version of this specification that the implementation declares it
+conforms to. It is not the version of a schema or of the bundle.
+
+### 13.5 Checking a Bundle
+
+Two checks together show that a bundle is valid. The first covers the OKF rules, the
+relationship mirror, and the round trip. It does not notice a missing `id` or a wrong
+`type`; the second does, against `schema/mif.schema.json`.
+
+```bash
+python scripts/okf_validate.py <bundle>
+
+python scripts/mif_convert.py emit-jsonld <bundle> --out-dir dist/jsonld
+# ajv reads .json files, so check a .json copy of each emitted .jsonld file
+npx ajv validate -s schema/mif.schema.json -r "schema/definitions/*.schema.json" \
+  -d <file>.json --spec=draft2020 -c ajv-formats
 ```
 
 ---
@@ -2419,7 +2624,7 @@ mif://{authority}/{namespace}/{concept-id}
 ```yaml
 ---
 # Required
-id: uuid-v4
+id: uuid                         # any version
 type: semantic|episodic|procedural
 created: ISO-8601-datetime
 
@@ -2436,10 +2641,16 @@ tags: [tag1, tag2]
 # Optional
 aliases: ["Alt Name 1", "Alt Name 2"]
 
+entity:                          # the entity this concept describes (§7.6)
+  name: string                   # required
+  entity_type: kebab-case-name   # optional
+  entity_id: string              # optional
+  # other keys: fields that the ontology's entity type declares
+
 entities:
   - "@type": EntityReference
     entity: { "@id": urn:mif:entity:<type>:<slug> }
-    entityType: Person|Organization|Technology|Concept|File   # optional
+    entityType: Person|Organization|Technology|Concept|File|custom-type   # optional
     name: string                 # optional
     role: string                 # optional
 relationships:
@@ -2466,6 +2677,7 @@ temporal:
     model: none|linear|exponential|step
     halfLife: ISO-8601-duration
     strength: 0.0-1.0
+    lastReinforced: ISO-8601-datetime
   accessCount: integer
   lastAccessed: ISO-8601-datetime
 
@@ -2473,15 +2685,19 @@ provenance:
   sourceType: user_explicit|user_implicit|agent_inferred|external_import|system_generated
   sourceRef: uri
   agent: string
+  agentVersion: string
   confidence: 0.0-1.0
   trustLevel: verified|user_stated|high_confidence|moderate_confidence|low_confidence|uncertain
-  # Optional W3C-PROV-aligned layer (see §12.3): wasGeneratedBy, wasAttributedTo, wasDerivedFrom
+  # Optional W3C-PROV-aligned layer (see §12.3): wasGeneratedBy, wasAttributedTo,
+  # wasDerivedFrom, wasRevisionOf, invalidatedAtTime
 
 embedding:
   model: string
   modelVersion: string
   dimensions: integer
   sourceText: string
+  normalized: boolean
+  vectorUri: uri
 
 extensions:
   provider_name:
@@ -2518,7 +2734,7 @@ identifier (§5.3).
 | `- part-of [X](<target>)` | `part-of` | Component of |
 | `- implements [X](<target>)` | `implements` | Realizes |
 | `- uses [X](<target>)` | `uses` | Utilizes |
-| `- created [X](<target>)` | `created` | Authored by |
+| `- created [X](<target>)` | `created` | The concept created the target |
 | `- mentioned-in [X](<target>)` | `mentioned-in` | Referenced in |
 
 ---
@@ -2531,7 +2747,7 @@ Entity references are declared in the frontmatter `entities[]` array as `EntityR
 | --- | --- | --- |
 | `@type` | REQUIRED | Always `EntityReference` |
 | `entity.@id` | REQUIRED | Entity URN (`urn:mif:entity:<type>:<slug>`) |
-| `entityType` | OPTIONAL | `Person`, `Organization`, `Technology`, `Concept`, `File`, or a custom ontology type |
+| `entityType` | OPTIONAL | `Person`, `Organization`, `Technology`, `Concept`, `File`, or a custom type in lowercase with hyphens (§7.1) |
 | `name` | OPTIONAL | Display name |
 | `role` | OPTIONAL | Role in the concept (e.g. `author`, `mentions`, `uses`) |
 
@@ -2670,8 +2886,7 @@ Record it as a field of the subject:
 
 - a field that the ontology's entity type declares (§10.8.3), where the
   ontology can give it a form and require it. A concept carries those fields
-  in its `entity` block, which `schema/mif.schema.json` defines as
-  `EntityData` and the body of this specification does not yet describe; the
+  in its `entity` block (§7.6); the
   examples under `docs/examples/memories/` use it. Or
 - a key in `properties`, for a scalar value with no ontology behind it.
 

@@ -63,7 +63,7 @@ the same PR, using the release date from the CHANGELOG heading in 1b:
 
 | File | Fields |
 |---|---|
-| `SPECIFICATION.md` | `**Version**` and `**Last Updated**` headers |
+| `SPECIFICATION.md` | `**Version**` and `**Last Updated**` headers, and `mif_version` in §13.4 |
 | `README.md` | Spec badge, "the complete vX.Y.Z specification", BibTeX `version` and `date` |
 | `CITATION.cff` | `version` and `date-released`, at the top level and under `preferred-citation` |
 
@@ -71,6 +71,13 @@ The snapshot script in 1c writes one more copy, `specVersion` in
 `public/schema/index.json`. Step 1d checks all of them. If the tag lands on a
 later day than the CHANGELOG heading (see 1f), update the heading and these
 dates in a PR before tagging.
+
+Then regenerate the specification pages of the site, which are made from
+`SPECIFICATION.md`. CI fails when they are out of date:
+
+```bash
+python3 scripts/build_spec_pages.py
+```
 
 ### 1b. Roll CHANGELOG.md
 
@@ -113,7 +120,8 @@ The script copies the files listed in `MIRRORED_FILES` from `public/schema/` int
 a released copy never changes. Review the diff, then commit everything:
 
 ```bash
-git add public/schema/ VERSION.json CHANGELOG.md CITATION.cff README.md SPECIFICATION.md
+git add public/schema/ src/content/docs/specification/ VERSION.json CHANGELOG.md \
+  CITATION.cff README.md SPECIFICATION.md
 git commit -m "chore: release vX.Y.Z"
 ```
 

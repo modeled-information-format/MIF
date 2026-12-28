@@ -29,6 +29,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Documentation
 
+- **The specification describes `entity`, `properties`, and `documents`** (new §4.5 and
+  §7.6). The schema and the converter already had them. §4.4 no longer says that a
+  concept cannot name its ontology type: `entity.entity_type` does.
+- **The specification says how a concept writes a relationship that its ontology
+  defines** (§8.1.1, new §10.8.8): the ontology's hyphenated name, without a prefix.
+- **`Created` was described backwards.** It means that the concept created the target,
+  as its name and its inverse, `CreatedBy`, say.
+- The conformance levels grade implementations, and §13 says what support means. New
+  §13.5 names the two checks that a valid bundle passes.
+- Examples that the schema refuses are corrected: custom entity types in a concept are
+  lowercase with hyphens, and shared namespaces have no `+`.
+- `type` is authoritative where it and the namespace prefix disagree (§10.2).
 - `public/schema/VERSIONING.md` explains how to pin a version, and names the four
   versions whose copy differs from its tag, or that lack a copy or a tag: 0.1.0, 1.1.0,
   1.3.0, and 1.4.1.

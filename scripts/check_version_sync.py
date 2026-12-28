@@ -49,6 +49,7 @@ def build_checks(root: Path) -> list[Check]:
     fields = (
         ("SPECIFICATION.md", "**Version** header", r"^\*\*Version\*\*: *(\S+)", version),
         ("SPECIFICATION.md", "**Last Updated** header", r"^\*\*Last Updated\*\*: *(\S+)", date),
+        ("SPECIFICATION.md", "mif_version example", r'^mif_version: "([^"]+)"', version),
         ("README.md", "spec badge", r"badge/spec-v([^-/]+)-", version),
         ("README.md", "specification link", r"the complete v(\S+) specification", version),
         ("README.md", "BibTeX version", r"^\s*version\s*=\s*\{([^}]*)\}", version),

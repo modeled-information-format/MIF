@@ -35,7 +35,7 @@ Concept content in Markdown format.
 ```yaml
 ---
 # === REQUIRED ===
-id: 550e8400-e29b-41d4-a716-446655440000  # UUID v4
+id: 550e8400-e29b-41d4-a716-446655440000  # UUID (any version)
 type: semantic                              # Base type: semantic|episodic|procedural
 created: 2026-01-15T10:30:00Z              # ISO 8601 datetime
 
@@ -44,7 +44,7 @@ modified: 2026-01-20T14:22:00Z             # Last modification
 ontology:                                   # Applied ontology reference
   id: mif-base                             # Ontology identifier
   version: "1.0.0"                         # Ontology version
-  uri: https://mif-spec.dev/ontologies/mif-base  # Ontology identifier (not a resolvable URL)
+  uri: https://mif-spec.dev/ontologies/mif-base.ontology.yaml  # Address of the ontology file
 namespace: org/user/project                 # Hierarchical scope
 title: "Human-readable title"               # Display title
 tags:                                       # Classification
@@ -128,6 +128,10 @@ link that OKF consumers and Markdown tools can follow
 concepts outside the bundle. The frontmatter entry and its body line carry the
 same target, so this choice is made once, in frontmatter.
 
+The path of a concept file SHOULD NOT contain spaces or brackets. A target with a
+space is not a link in CommonMark, and a target with a closing bracket ends the
+link too early, so that its body line never matches the frontmatter.
+
 #### Links to Another Bundle
 
 A bundle MAY declare the bundles it links to, in `.mif/config.yaml`:
@@ -163,7 +167,8 @@ target, as it reports a broken path link.
 
 A tool that cannot read a `location` (the folder is not there, or the tool
 does not read that URI scheme) treats that bundle as holding nothing, and
-SHOULD report the bundle by `name`. A `location` that is the root of the
+SHOULD report the bundle by `name`. A concept that it then finds in a later bundle
+can differ from the one that a tool with access to the unread bundle finds. A `location` that is the root of the
 declaring bundle, or a folder that holds it, is not another bundle: a tool
 SHOULD NOT read it, and SHOULD report it in the same way. When more than one linked bundle holds the
 UUID, the first in the order declared is the answer, and a validator SHOULD
