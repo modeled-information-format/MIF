@@ -150,6 +150,7 @@ def test_the_converter_beside_the_input_is_not_run(tmp_path):
 def test_validator_reports(text, message, tmp_path):
     code, seen = check(tmp_path, text)
     assert code == 1 and message in seen
+    assert "cannot be read" not in message or f"OK:    {message.split(' cannot')[0]}" not in seen
 
 
 def without(tmp_path: Path, tool: str) -> dict[str, str]:

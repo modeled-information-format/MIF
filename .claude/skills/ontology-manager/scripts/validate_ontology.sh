@@ -59,11 +59,13 @@ fi
 ok "Valid YAML syntax"
 JSON=$(yq -o=json '.' "$FILE")
 # query <filter> <what it reads>: puts the result in OUT. A query that fails is an error in
-# the file. It must not look like a check that passed.
+# the file. It must not look like a check that passed, so READ is then false.
 query() {
+	READ=true
 	if ! OUT=$(jq -r "$1" <<<"$JSON" 2>&1); then
 		err "$2 cannot be read (${OUT##*$'\n'})"
 		OUT=""
+		READ=false
 	fi
 }
 
@@ -99,7 +101,7 @@ while read -r hint; do
 	*) err "Invalid type_hint: '$hint' (must be semantic|episodic|procedural)" ;;
 	esac
 done <<<"$OUT"
-ok "Namespace type_hints validated"
+if $READ; then ok "Namespace type_hints validated"; fi
 
 # 6. Entity type checks
 ET_COUNT=$(yq -r '.entity_types | length' "$FILE" 2>/dev/null || echo 0)
@@ -142,7 +144,7 @@ while read -r trait; do
 		fi
 	fi
 done <<<"$(sort -u <<<"$OUT")"
-ok "Trait references checked"
+if $READ; then ok "Trait references checked"; fi
 if [[ -n "$INHERITED" ]]; then
 	echo "  NOTE:  Not defined here, so a parent ontology must define: $INHERITED"
 fi
