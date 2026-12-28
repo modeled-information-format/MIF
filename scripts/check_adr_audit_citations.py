@@ -40,7 +40,7 @@ TABLE_ROW = re.compile(r"^\s*\|")
 RAW_LINE_CITATION = re.compile(r"\bL\d+(?:-L\d+)?\b")
 
 DIFF_HEADER = re.compile(r"^\+\+\+ b/(.+)$")
-HUNK_HEADER = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@")
+HUNK_HEADER = re.compile(r"^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
 
 
 def run_diff(base: str, head: str) -> str:
@@ -82,9 +82,11 @@ def audit_lines(head: str, path: str) -> set[int]:
     text = subprocess.run(
         ["git", "show", f"{head}:{path}"], cwd=ROOT, capture_output=True, text=True, check=True
     ).stdout
-    lines, inside = set(), False
+    lines, inside, in_code = set(), False, False
     for number, line in enumerate(text.split("\n"), 1):
-        if re.match(r"##? ", line):
+        if re.match(r" {0,3}(```|~~~)", line):
+            in_code = not in_code
+        if not in_code and re.match(r"##? ", line):
             inside = bool(re.match(r"## Audit\b", line))
         elif inside:
             lines.add(number)
@@ -97,25 +99,28 @@ def find_violations(diff_text: str, head: str) -> list[tuple[str, int, str]]:
     violations: list[tuple[str, int, str]] = []
     current_file = None
     audit: set[int] = set()
-    next_line = None
+    next_line = 0
+    in_hunk = 0  # changed lines still to come
 
-    for line in diff_text.splitlines():
-        header_match = DIFF_HEADER.match(line)
+    for line in diff_text.split("\n"):
+        # Inside a hunk, a changed line can look like a header.
+        header_match = None if in_hunk else DIFF_HEADER.match(line)
         if header_match:
             current_file = header_match.group(1).rstrip("\t")  # git ends a name with spaces so
             audit = audit_lines(head, current_file)
-            next_line = None
             continue
 
-        hunk_match = HUNK_HEADER.match(line)
+        hunk_match = None if in_hunk else HUNK_HEADER.match(line)
         if hunk_match:
-            next_line = int(hunk_match.group(1))
+            next_line = int(hunk_match.group(2))
+            in_hunk = sum(1 if n is None else int(n) for n in hunk_match.group(1, 3))
             continue
 
-        if current_file is None or next_line is None:
+        if current_file is None or not in_hunk or not line.startswith(("+", "-")):
             continue
 
-        if line.startswith("+") and not line.startswith("+++"):
+        in_hunk -= 1
+        if line.startswith("+"):
             added = line[1:]
             if next_line in audit and TABLE_ROW.match(added) and RAW_LINE_CITATION.search(added):
                 violations.append((current_file, next_line, added.strip()))

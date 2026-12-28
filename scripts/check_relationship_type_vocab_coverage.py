@@ -70,7 +70,7 @@ def _mif_iris(node: object) -> set[str]:
     if isinstance(node, str):
         if node.startswith(MIF_NS) and not node.endswith(("/", "#")):
             local = node[len(MIF_NS):]
-            return {f"mif:{local}" if local.isalnum() else node}
+            return {f"mif:{local}" if not re.search(r"[/#]", local) else node}
         return {node} if node.startswith("mif:") else set()
     if isinstance(node, dict):
         return set().union(*(_mif_iris(v) for k, v in node.items() if k not in ("@vocab", "@base")))
