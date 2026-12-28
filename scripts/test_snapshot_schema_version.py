@@ -266,6 +266,9 @@ def test_a_schema_that_no_release_holds_must_match_its_source(repo):
     (root / "public/schema" / name).unlink()
     assert run("--aliases") == 1
     (root / "public/schema" / name).write_text("newer")
+    (root / "schema" / name).unlink()
+    assert run("--aliases") == 1
+    (root / "schema" / name).write_text("newer")
     assert run("1.7.0") == 0
     (root / "schema" / name).write_text("newest")
     assert run("--aliases") == 0  # released now, so the public copy may lag
