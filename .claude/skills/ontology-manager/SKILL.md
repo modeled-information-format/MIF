@@ -21,7 +21,7 @@ Schema at `schema/ontology/ontology.schema.json`.
 
 ```bash
 # Required
-brew install yq jq    # or equivalent package manager
+brew install yq jq    # or equivalent; yq 4, a recent one for files with merge keys (<<)
 # Required to validate against the JSON Schema
 pip install jsonschema    # or: npm install -g ajv-cli ajv-formats
 # Optional (for JSON-LD conversion)

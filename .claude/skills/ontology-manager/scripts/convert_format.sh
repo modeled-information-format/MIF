@@ -30,6 +30,20 @@ if [[ "$MODE" != json2yaml && "$(yq ea '[.] | length' "$INPUT")" -gt 1 ]]; then
 	echo "Error: $INPUT holds more than one YAML document" >&2
 	exit 1
 fi
+if [[ "$MODE" == json2yaml ]] && ! jq -es 'length == 1' "$INPUT" >/dev/null; then
+	echo "Error: $INPUT does not hold exactly one JSON value" >&2
+	exit 1
+fi
+if [[ "$MODE" != json2yaml ]]; then
+	# A key beside a merge key (<<) wins. An older yq has no option for this rule of YAML, and
+	# would give another value, so it does not get a file with merge keys.
+	if command yq --yaml-fix-merge-anchor-to-spec --version >/dev/null 2>&1; then
+		yq() { command yq --yaml-fix-merge-anchor-to-spec "$@"; }
+	elif [[ "$(yq ea '[... | select(tag == "!!merge")] | length' "$INPUT" 2>/dev/null)" != 0 ]]; then
+		echo "Error: $INPUT has merge keys (<<), which this version of yq reads wrongly. Update yq" >&2
+		exit 1
+	fi
+fi
 
 case "$MODE" in
 yaml2json)
@@ -49,9 +63,10 @@ json2yaml)
 
 yaml2jsonld)
 	OUTPUT="${OUTPUT:-$BASE.jsonld}"
-	# The converter of the MIF checkout that this skill is in. Never one that lies near the
-	# input: that file can come from someone else, and its folder must not run code here.
-	MIF_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd -P)"
+	# The converter of the MIF checkout that this skill is in, also through a symbolic link
+	# (-P). Never one that lies near the input: that file can come from someone else, and its
+	# folder must not run code here.
+	MIF_ROOT="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
 	if [[ -f "$MIF_ROOT/scripts/yaml2jsonld.py" && -d "$MIF_ROOT/schema/ontology" ]]; then
 		python3 "$MIF_ROOT/scripts/yaml2jsonld.py" "$INPUT" "$TMP/out" >/dev/null
 	else

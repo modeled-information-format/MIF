@@ -56,6 +56,14 @@ if [[ "$(yq ea '[.] | length' "$FILE")" -gt 1 ]]; then
 	err "The file holds more than one YAML document"
 	exit 1
 fi
+# A key beside a merge key (<<) wins. An older yq has no option for this rule of YAML, and
+# would give another value, so it does not get a file with merge keys.
+if command yq --yaml-fix-merge-anchor-to-spec --version >/dev/null 2>&1; then
+	yq() { command yq --yaml-fix-merge-anchor-to-spec "$@"; }
+elif [[ "$(yq ea '[... | select(tag == "!!merge")] | length' "$FILE" 2>/dev/null)" != 0 ]]; then
+	err "The file has merge keys (<<), which this version of yq reads wrongly. Update yq"
+	exit 1
+fi
 ok "Valid YAML syntax"
 JSON=$(yq -o=json '.' "$FILE")
 # query <filter> <what it reads>: puts the result in OUT. A query that fails is an error in
@@ -109,15 +117,14 @@ if [[ "$ET_COUNT" -gt 0 ]]; then
 	# Check each entity name format
 	# The loops read from <<<, not from a pipe: a loop behind a pipe runs in a
 	# subshell, and the errors it counts are lost.
-	query '.entity_types[] | "name:\(.name // "")"' "Entity types"
-	while read -r name; do
-		[[ -z "$name" ]] && continue
-		name="${name#name:}" # the mark keeps the line of an empty last name
-		if [[ -z "$name" ]]; then
-			err "An entity type has no name"
-		elif [[ ! "$name" =~ ^[a-z][a-z0-9-]*$ ]]; then
-			err "Entity name '$name' must match ^[a-z][a-z0-9-]*$"
-		fi
+	# In their JSON form, so that a line break or a space in a name stays visible.
+	query '.entity_types[] | .name // "" | tostring | select(test("\\A[a-z][a-z0-9-]*\\z") | not) | @json' "Entity types"
+	while IFS= read -r name; do
+		case "$name" in
+		"") ;;
+		'""') err "An entity type has no name" ;;
+		*) err "Entity name '${name:1:${#name}-2}' must match ^[a-z][a-z0-9-]*$" ;;
+		esac
 	done <<<"$OUT"
 	# Check base types
 	while read -r base; do

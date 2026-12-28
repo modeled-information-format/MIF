@@ -256,3 +256,54 @@ def test_scaffold_refuses_wrong_input():
         assert result.returncode == 1 and result.stdout == "" and result.stderr
     made = yaml.safe_load(run("scaffold_ontology.sh", "null", "0.1.0", "--extends", "no, b").stdout)["ontology"]
     assert (made["id"], made["extends"]) == ("null", ["no", "b"])
+
+
+def test_the_skill_behind_a_symbolic_link_uses_its_checkout(tmp_path):
+    (tmp_path / "skill").symlink_to(SKILL)
+    command = ["bash", str(tmp_path / "skill/scripts/convert_format.sh"), "yaml2jsonld", str(ontology_file(tmp_path, ""))]
+    result = subprocess.run(command, capture_output=True, text=True, timeout=60)
+    assert result.returncode == 0 and "Warning" not in result.stderr
+    assert json.loads((tmp_path / "a.ontology.jsonld").read_text())["@id"] == "mif:ontology/a"
+
+
+MERGE = "x-1: &one { base: semantic, name: wrong }\nx-2: &two { base: wrong }\nentity_types:\n- name: ship\n  <<: [*one, *two]\n"
+
+
+def test_a_key_wins_over_a_merge_key(tmp_path):
+    path = str(ontology_file(tmp_path, MERGE))
+    assert run("convert_format.sh", "yaml2json", path).returncode == 0
+    assert json.loads((tmp_path / "a.ontology.json").read_text()) == yaml.safe_load(Path(path).read_text())
+    assert "  ship [semantic]\n" in run("inspect_ontology.sh", path).stdout
+    result = run("validate_ontology.sh", path)
+    assert result.returncode == 0, result.stdout
+
+
+def test_an_old_yq_does_not_read_merge_keys(tmp_path):
+    env = without(tmp_path, "yq")
+    old = tmp_path / "bin/yq"
+    old.write_text(f'#!/bin/bash\n[[ "$1" == --yaml-fix* ]] && exit 1\nexec {shutil.which("yq")} "$@"\n')
+    old.chmod(0o755)
+    path = str(ontology_file(tmp_path, MERGE))
+    for args in (["convert_format.sh", "yaml2json", path], ["inspect_ontology.sh", path], ["validate_ontology.sh", path]):
+        result = run(*args, env=env)
+        assert result.returncode == 1 and "Update yq" in result.stdout + result.stderr
+    assert not (tmp_path / "a.ontology.json").exists()
+    plain = str(ontology_file(tmp_path, "entity_types: [{ name: ship, base: semantic }]\n", "b.yaml"))
+    for args in (["convert_format.sh", "yaml2json", plain], ["inspect_ontology.sh", plain], ["validate_ontology.sh", plain]):
+        assert run(*args, env=env).returncode == 0
+
+
+@pytest.mark.parametrize("text", ["", " \n", '{"a": 1} {"b": 2}', '{"a":'])
+def test_a_file_without_one_json_value_replaces_nothing(text, tmp_path):
+    source, target = tmp_path / "a.json", tmp_path / "a.yaml"
+    source.write_text(text)
+    target.write_text("old: 1\n")
+    result = run("convert_format.sh", "json2yaml", str(source))
+    assert result.returncode == 1 and "exactly one JSON value" in result.stderr
+    assert target.read_text() == "old: 1\n"
+
+
+@pytest.mark.parametrize("name", ["ship\n", "ship ", " ship", "ship\ntug", "Ship", 5])
+def test_the_whole_name_is_checked(name, tmp_path):
+    code, seen = check(tmp_path, yaml.safe_dump({"entity_types": [{"name": name, "base": "semantic"}]}))
+    assert code == 1 and "1 error(s)" in seen and "must match" in seen

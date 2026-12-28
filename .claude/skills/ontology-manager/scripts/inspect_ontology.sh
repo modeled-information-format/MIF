@@ -50,6 +50,14 @@ if [[ "$(yq ea '[.] | length' "$FILE")" -gt 1 ]]; then
 	echo "Error: $FILE holds more than one YAML document" >&2
 	exit 1
 fi
+# A key beside a merge key (<<) wins. An older yq has no option for this rule of YAML, and
+# would give another value, so it does not get a file with merge keys.
+if command yq --yaml-fix-merge-anchor-to-spec --version >/dev/null 2>&1; then
+	yq() { command yq --yaml-fix-merge-anchor-to-spec "$@"; }
+elif [[ "$(yq ea '[... | select(tag == "!!merge")] | length' "$FILE" 2>/dev/null)" != 0 ]]; then
+	echo "Error: $FILE has merge keys (<<), which this version of yq reads wrongly. Update yq" >&2
+	exit 1
+fi
 DATA=$(yq -o=json '.' "$FILE")
 query() { jq -r "$1" <<<"$DATA"; }
 
