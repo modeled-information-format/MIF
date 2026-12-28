@@ -39,13 +39,43 @@ if [[ ! -f "$FILE" ]]; then
 	exit 1
 fi
 
+for tool in yq jq; do
+	if ! command -v "$tool" >/dev/null 2>&1; then
+		err "$tool is missing, so nothing was checked"
+		exit 1
+	fi
+done
+
 # 2. Valid YAML
 if ! yq '.' "$FILE" >/dev/null 2>&1; then
 	err "Invalid YAML syntax"
 	yq '.' "$FILE" 2>&1 | head -5
 	exit 1
 fi
+if [[ "$(yq ea '[.] | length' "$FILE")" -gt 1 ]]; then
+	err "The file holds more than one YAML document"
+	exit 1
+fi
+# A key beside a merge key (<<) wins. An older yq has no option for this rule of YAML, and
+# would give another value, so it does not get a file with merge keys.
+if command yq --yaml-fix-merge-anchor-to-spec --version >/dev/null 2>&1; then
+	yq() { command yq --yaml-fix-merge-anchor-to-spec "$@"; }
+elif [[ "$(yq ea '[... | select(tag == "!!merge")] | length' "$FILE" 2>/dev/null)" != 0 ]]; then
+	err "The file has merge keys (<<), which this version of yq reads wrongly. Update yq"
+	exit 1
+fi
 ok "Valid YAML syntax"
+JSON=$(yq -o=json '.' "$FILE")
+# query <filter> <what it reads>: puts the result in OUT. A query that fails is an error in
+# the file. It must not look like a check that passed, so READ is then false.
+query() {
+	READ=true
+	if ! OUT=$(jq -r "$1" <<<"$JSON" 2>&1); then
+		err "$2 cannot be read (${OUT##*$'\n'})"
+		OUT=""
+		READ=false
+	fi
+}
 
 # 3. Required: ontology.id
 ID=$(yq -r '.ontology.id // ""' "$FILE")
@@ -72,16 +102,14 @@ else
 fi
 
 # 5. Namespace type_hint values
-NS_HINTS=$(yq -r '
-  [.. | .type_hint? // ""] | .[] | select(. != "")
-' "$FILE" 2>/dev/null || true)
-for hint in $NS_HINTS; do
+query '.namespaces | .. | objects | .type_hint? // empty | scalars' "Namespaces"
+while read -r hint; do
 	case "$hint" in
-	semantic | episodic | procedural) ;;
+	"" | semantic | episodic | procedural) ;;
 	*) err "Invalid type_hint: '$hint' (must be semantic|episodic|procedural)" ;;
 	esac
-done
-ok "Namespace type_hints validated"
+done <<<"$OUT"
+if $READ; then ok "Namespace type_hints validated"; fi
 
 # 6. Entity type checks
 ET_COUNT=$(yq -r '.entity_types | length' "$FILE" 2>/dev/null || echo 0)
@@ -89,11 +117,15 @@ if [[ "$ET_COUNT" -gt 0 ]]; then
 	# Check each entity name format
 	# The loops read from <<<, not from a pipe: a loop behind a pipe runs in a
 	# subshell, and the errors it counts are lost.
-	while read -r name; do
-		if [[ -n "$name" && ! "$name" =~ ^[a-z][a-z0-9-]*$ ]]; then
-			err "Entity name '$name' must match ^[a-z][a-z0-9-]*$"
-		fi
-	done <<<"$(yq -r '.entity_types[].name' "$FILE" 2>/dev/null || true)"
+	# In their JSON form, so that a line break or a space in a name stays visible.
+	query '.entity_types[] | .name // "" | tostring | select(test("\\A[a-z][a-z0-9-]*\\z") | not) | @json' "Entity types"
+	while IFS= read -r name; do
+		case "$name" in
+		"") ;;
+		'""') err "An entity type has no name" ;;
+		*) err "Entity name '${name:1:${#name}-2}' must match ^[a-z][a-z0-9-]*$" ;;
+		esac
+	done <<<"$OUT"
 	# Check base types
 	while read -r base; do
 		case "$base" in
@@ -108,56 +140,76 @@ fi
 DEFINED_TRAITS=$(yq -r '.traits | keys | .[]' "$FILE" 2>/dev/null || true)
 HAS_EXTENDS=$(yq -r '.ontology.extends | length' "$FILE" 2>/dev/null || echo 0)
 
-USED_TRAITS=$(yq -r '.entity_types[].traits[]?' "$FILE" 2>/dev/null || true)
-for trait in $USED_TRAITS; do
-	if ! echo "$DEFINED_TRAITS" | grep -qx "$trait"; then
+query '(.entity_types // [] | .[] | .traits // [] | .[]), (.traits // {} | .[] | objects | .extends // [] | .[])' "Trait references"
+INHERITED=""
+while read -r trait; do
+	if [[ -n "$trait" ]] && ! grep -qxF -- "$trait" <<<"$DEFINED_TRAITS"; then
 		if [[ "$HAS_EXTENDS" -eq 0 ]]; then
 			err "Trait '$trait' referenced but not defined"
+		else
+			INHERITED+="${INHERITED:+, }$trait"
 		fi
 	fi
-done
-ok "Trait references checked"
+done <<<"$(sort -u <<<"$OUT")"
+if $READ; then ok "Trait references checked"; fi
+if [[ -n "$INHERITED" ]]; then
+	echo "  NOTE:  Not defined here, so a parent ontology must define: $INHERITED"
+fi
 
 # 8. Discovery pattern regex validation
-PATTERNS=$(yq -r '
-  .discovery.content_patterns[]?.pattern // "",
-  .discovery.patterns[]?.content_pattern // ""
-' "$FILE" 2>/dev/null || true)
+# Each pattern stays in its JSON form, and goes to Python as an argument. It must never
+# become a part of the program text: the ontology can come from someone else. For the same
+# reason Python must not load modules from the current folder (-I).
 PAT_COUNT=0
 PAT_ERR=0
+query '.discovery | (.content_patterns[]?.pattern, .file_patterns[]?.pattern, .patterns[]?.content_pattern) // empty | @json' "Discovery patterns"
+if [[ -n "$OUT" ]] && ! command -v python3 >/dev/null 2>&1; then
+	warn "discovery patterns were not checked, because python3 is missing"
+	OUT=""
+fi
 while IFS= read -r pat; do
-	[[ -z "$pat" ]] && continue
+	[[ -z "$pat" || "$pat" == '""' ]] && continue
 	PAT_COUNT=$((PAT_COUNT + 1))
-	if ! python3 -c "import re; re.compile(r'''$pat''')" 2>/dev/null; then
+	if ! python3 -I -c 'import json, re, sys; re.compile(json.loads(sys.argv[1]))' "$pat" 2>/dev/null; then
 		err "Invalid regex in discovery pattern: $pat"
 		PAT_ERR=$((PAT_ERR + 1))
 	fi
-done <<<"$PATTERNS"
+done <<<"$OUT"
 if [[ "$PAT_COUNT" -gt 0 ]]; then
 	ok "Discovery patterns: $PAT_COUNT checked, $PAT_ERR invalid"
 fi
 
 # 9. JSON Schema validation (optional)
-if [[ -n "$SCHEMA" && -f "$SCHEMA" ]]; then
+if [[ -n "$SCHEMA" && ! -f "$SCHEMA" ]]; then
+	err "Schema not found: $SCHEMA"
+elif [[ -n "$SCHEMA" ]]; then
 	echo "---"
 	echo "JSON Schema validation against: $SCHEMA"
 	# Convert YAML to JSON then validate
-	TMPJSON=$(mktemp /tmp/ont-XXXXXX.json)
-	trap 'rm -f "$TMPJSON"' EXIT
-	yq -o=json '.' "$FILE" >"$TMPJSON"
+	# A folder, because macOS does not fill in XXXXXX before ".json".
+	TMPDIR_ONT=$(mktemp -d)
+	trap 'rm -rf "$TMPDIR_ONT"' EXIT
+	TMPJSON="$TMPDIR_ONT/ontology.json"
+	printf '%s\n' "$JSON" >"$TMPJSON"
 	# Prefer python3+jsonschema (supports draft 2020-12)
 	VALIDATED=false
 	if command -v python3 >/dev/null 2>&1; then
+		# Without the current folder on its path, but with the packages of the user.
 		if python3 -c "
-import json, sys
+import sys
+sys.path[:] = [p for p in sys.path if p]
+import json
 try:
-    from jsonschema import validate, ValidationError
+    from jsonschema import FormatChecker, ValidationError, validate
 except ImportError:
     sys.exit(2)
 try:
     with open(sys.argv[1]) as s, open(sys.argv[2]) as d:
-        validate(json.load(d), json.load(s))
+        checker = FormatChecker()
+        validate(json.load(d), json.load(s), format_checker=checker)
     print('  OK:    JSON Schema validation passed')
+    if 'uri' not in checker.checkers:
+        sys.exit(3)
 except ValidationError as e:
     print(f'  ERROR: {e.message}')
     sys.exit(1)
@@ -165,7 +217,10 @@ except ValidationError as e:
 			VALIDATED=true
 		else
 			RC=$?
-			if [[ "$RC" -eq 1 ]]; then
+			if [[ "$RC" -eq 3 ]]; then
+				warn "addresses were not checked (pip install rfc3987)"
+				VALIDATED=true
+			elif [[ "$RC" -eq 1 ]]; then
 				ERRORS=$((ERRORS + 1))
 				VALIDATED=true
 			fi

@@ -10,11 +10,14 @@
 set -euo pipefail
 
 usage() {
-	echo "Usage: $0 <id> <version> [--extends base1,base2]"
-	echo ""
-	echo "  id       Ontology ID (lowercase, hyphens)"
-	echo "  version  Semver version (e.g. 0.1.0)"
-	echo "  --extends  Comma-separated parent ontology IDs"
+	# To standard error: standard output usually goes into the new ontology file.
+	cat >&2 <<-EOF
+		Usage: $0 <id> <version> [--extends base1,base2]
+
+		  id         Ontology ID (lowercase, hyphens)
+		  version    Semver version (e.g. 0.1.0)
+		  --extends  Comma-separated parent ontology IDs
+	EOF
 	exit 1
 }
 
@@ -53,7 +56,12 @@ if [[ -n "$EXTENDS" ]]; then
 	EXTENDS_BLOCK=$'\n  extends:'
 	IFS=',' read -ra BASES <<<"$EXTENDS"
 	for base in "${BASES[@]}"; do
-		EXTENDS_BLOCK+=$'\n'"    - $base"
+		read -r base <<<"$base" # trims spaces
+		if [[ ! "$base" =~ ^[a-z][a-z0-9-]*$ ]]; then
+			echo "Error: parent ID '$base' must match ^[a-z][a-z0-9-]*$" >&2
+			exit 1
+		fi
+		EXTENDS_BLOCK+=$'\n'"    - \"$base\""
 	done
 fi
 
@@ -65,7 +73,7 @@ cat <<EOF
 # Schema: https://mif-spec.dev/schema/ontology/ontology.schema.json
 
 ontology:
-  id: $ID
+  id: "$ID"
   version: "$VERSION"
   description: >-
     TODO: Describe this ontology
