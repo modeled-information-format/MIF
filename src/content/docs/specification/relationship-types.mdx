@@ -76,8 +76,9 @@ relationship_types:
 
 #### Type Tokens
 
-A declared `name` (and `inverse`) is a PascalCase display name, as
-`schema/relationship-types-config.schema.json` requires. The token that is
+A declared `name` is a PascalCase display name, as
+`schema/relationship-types-config.schema.json` requires. An `inverse` SHOULD have the
+same form; the schema does not check it. The token that is
 stored in frontmatter `relationships[].type`, written in the body mirror
 ([Relationship Syntax](/specification/markdown-format/#relationship-syntax)), and emitted in JSON-LD is derived from it mechanically:
 
@@ -108,6 +109,13 @@ is written as the ontology names it, in lowercase with hyphens and without a pre
 `uses-claim`, `located-on`. The concept's `ontology` reference ([Ontology Reference](/specification/data-model/#ontology-reference)) gives the name
 its meaning, and the name has no published `mif:` IRI. A name with an underscore
 does not match the token pattern above, so a concept cannot use it.
+
+In RDF, such a name becomes an address in the MIF namespace, for example
+`https://mif-spec.dev/ns/located-on`. The MIF vocabulary does not define that address,
+and two ontologies that use one name for different things get the same one. A tool that
+reads the RDF needs the concept's `ontology` reference to tell them apart. A name that is
+a term of the MIF context, such as `author`, gets the address of that term instead, so an
+ontology SHOULD NOT use one.
 
 ### Core Relationship Types (Recommended)
 
@@ -146,7 +154,8 @@ relationship_types:
 ```
 
 `namespaces` gives each prefix its IRI. The converter writes it into the `@context` of
-the projection. A prefix without an entry stays plain text in RDF. An IRI SHOULD end
+the projection. A prefix without an entry is not expanded: RDF then has the address
+`farm:breeds-with` itself, which leads nowhere. An IRI SHOULD end
 with `/` or `#`, because JSON-LD does not expand the prefix otherwise. A prefix has only
 lowercase letters and digits. It SHOULD NOT be a term of the MIF context, such as
 `title`, because it would replace that term.

@@ -273,9 +273,10 @@ as its root. Bundle-relative paths start there.
 Keys in `.mif/` configuration files (`config.yaml`, namespace and entity
 definition files) use snake_case, e.g. `relationship_types`, `default_ttl`,
 `conformance_level`. Concept frontmatter fields use camelCase, e.g.
-`validFrom`, `sourceType`, `compressedAt`. The keys inside the free-form
-`extensions` and relationship `metadata` objects are not constrained by
-either convention.
+`validFrom`, `sourceType`, `compressedAt`. In the `entity` block, `entity_type` and
+`entity_id` are the exceptions (§7.6). The other keys of `entity`, and the keys inside
+`properties`, `extensions`, and relationship `metadata`, are not constrained by either
+convention.
 
 ---
 
@@ -1194,6 +1195,9 @@ For maximum interoperability, implementations SHOULD recognize these five core t
 | `Concept` | Abstract idea or topic | Dark Mode | `mif:Concept` |
 | `File` | Document or code file | src/main.py | `mif:File` |
 
+The URI applies where the type is written as `@type`. The value of `entityType` stays text
+in RDF: `Person`, not `mif:Person`.
+
 `mif:Concept` is also the class of every MIF document (§6). An entity whose type is
 `Concept` is an abstract idea; its `urn:mif:entity:` identifier tells the two apart.
 
@@ -1368,8 +1372,9 @@ document. In RDF that is made from it, the name of a field decides:
 
 - A name that is not a term of the MIF context, such as `acres`, is left out.
 - A name that is a MIF term, such as `summary`, gets the meaning of that term.
-- An ontology SHOULD NOT name a field `id`. In JSON-LD, `id` is the identifier of the
-  entity, not a value.
+- An ontology SHOULD NOT name a field `id` or `type`. In JSON-LD, `id` is the identifier
+  of the entity and `type` is its class, not values. If one of them is not text, the
+  whole concept cannot be converted to RDF.
 
 ---
 
@@ -1446,8 +1451,9 @@ relationship_types:
 
 #### 8.1.1 Type Tokens
 
-A declared `name` (and `inverse`) is a PascalCase display name, as
-`schema/relationship-types-config.schema.json` requires. The token that is
+A declared `name` is a PascalCase display name, as
+`schema/relationship-types-config.schema.json` requires. An `inverse` SHOULD have the
+same form; the schema does not check it. The token that is
 stored in frontmatter `relationships[].type`, written in the body mirror
 (§5.3), and emitted in JSON-LD is derived from it mechanically:
 
@@ -1478,6 +1484,13 @@ is written as the ontology names it, in lowercase with hyphens and without a pre
 `uses-claim`, `located-on`. The concept's `ontology` reference (§4.3) gives the name
 its meaning, and the name has no published `mif:` IRI. A name with an underscore
 does not match the token pattern above, so a concept cannot use it.
+
+In RDF, such a name becomes an address in the MIF namespace, for example
+`https://mif-spec.dev/ns/located-on`. The MIF vocabulary does not define that address,
+and two ontologies that use one name for different things get the same one. A tool that
+reads the RDF needs the concept's `ontology` reference to tell them apart. A name that is
+a term of the MIF context, such as `author`, gets the address of that term instead, so an
+ontology SHOULD NOT use one.
 
 ### 8.2 Core Relationship Types (Recommended)
 
@@ -1516,7 +1529,8 @@ relationship_types:
 ```
 
 `namespaces` gives each prefix its IRI. The converter writes it into the `@context` of
-the projection. A prefix without an entry stays plain text in RDF. An IRI SHOULD end
+the projection. A prefix without an entry is not expanded: RDF then has the address
+`farm:breeds-with` itself, which leads nowhere. An IRI SHOULD end
 with `/` or `#`, because JSON-LD does not expand the prefix otherwise. A prefix has only
 lowercase letters and digits. It SHOULD NOT be a term of the MIF context, such as
 `title`, because it would replace that term.
@@ -2211,6 +2225,9 @@ entirely, MAY use only the lightweight core, or MAY include the PROV-aligned
 fields. The PROV fields project to the W3C PROV vocabulary (`prov:`) through the
 JSON-LD context, so a full PROV graph is expressible but never required.
 
+`sourceRef` can be any text. RDF needs an identifier there, such as
+`conversation:conv-456` or a URL. A sentence is valid MIF, but it is left out of RDF.
+
 ### 12.1 Source Types
 
 | Type | Description | Confidence Range |
@@ -2765,7 +2782,7 @@ temporal:
 
 provenance:
   sourceType: user_explicit|user_implicit|agent_inferred|external_import|system_generated
-  sourceRef: uri
+  sourceRef: string              # RDF keeps it only if it is an identifier
   agent: string
   agentVersion: string
   confidence: 0.0-1.0

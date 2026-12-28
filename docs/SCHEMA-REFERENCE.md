@@ -241,7 +241,7 @@ These values are pragmatic defaults inspired by Ebbinghaus's forgetting curve re
 | `sourceType` | `user_explicit`, `user_implicit`, `agent_inferred`, `external_import`, `system_generated` | How memory was created |
 | `confidence` | 0.0-1.0 | Confidence score |
 | `trustLevel` | `verified`, `user_stated`, `high_confidence`, `moderate_confidence`, `low_confidence`, `uncertain` | Trust classification |
-| `sourceRef` | URI | Optional. The original source |
+| `sourceRef` | string | Optional. The original source. RDF keeps it only if it is an identifier |
 | `agent` | string | Optional. The tool or person that made the record |
 | `agentVersion` | string | Optional. Version of the agent |
 | `wasGeneratedBy` | A PROV node | Optional. The activity that made the record (`prov:wasGeneratedBy`) |

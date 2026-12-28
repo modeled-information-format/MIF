@@ -82,6 +82,7 @@ as its root. Bundle-relative paths start there.
 Keys in `.mif/` configuration files (`config.yaml`, namespace and entity
 definition files) use snake_case, e.g. `relationship_types`, `default_ttl`,
 `conformance_level`. Concept frontmatter fields use camelCase, e.g.
-`validFrom`, `sourceType`, `compressedAt`. The keys inside the free-form
-`extensions` and relationship `metadata` objects are not constrained by
-either convention.
+`validFrom`, `sourceType`, `compressedAt`. In the `entity` block, `entity_type` and
+`entity_id` are the exceptions ([The Entity a Concept Describes](/specification/entity-types/#the-entity-a-concept-describes)). The other keys of `entity`, and the keys inside
+`properties`, `extensions`, and relationship `metadata`, are not constrained by either
+convention.

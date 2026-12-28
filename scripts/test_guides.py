@@ -10,6 +10,7 @@ import ast
 import json
 import re
 import runpy
+import subprocess
 import sys
 from pathlib import Path
 
@@ -121,6 +122,13 @@ def test_identifiers_do_not_collide_and_do_not_move(guide, tmp_path):
     assert jane["@id"] != john["@id"]
     source.write_text("Likes long walks\ndrink: tea\n")
     assert guide["text_to_mif"](str(source), "jane")[1]["@id"] == jane["@id"]
+
+
+def test_no_page_pipes_a_file_to_ajv():
+    """ajv takes /dev/stdin for an empty object, and calls any input valid."""
+    listed = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-z", "*.md", "*.mdx"], capture_output=True, text=True, check=True)
+    pages = [ROOT / name for name in listed.stdout.split("\0") if name]
+    assert [str(p) for p in pages if "-d /dev/stdin" in p.read_text(encoding="utf-8")] == []
 
 
 def test_profile_mappings(guide):

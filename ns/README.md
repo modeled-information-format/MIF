@@ -104,9 +104,9 @@ The MIF vocabulary defines the terms of the JSON-LD projection.
 | `target` | `mif:target` | `@id` | The target of the relationship |
 | `strength` | `mif:strength` | `xsd:decimal` | Relationship strength (0.0-1.0) |
 | `entities` | `mif:entities` | `@set` | Entity references |
-| `entity` | `mif:entity` | `@id` | Reference to a single entity |
+| `entity` | `mif:entity` | `@id` | On a concept: the data of the entity it describes. In `entities`: the identifier of an entity it mentions |
 | `entityType` | `mif:entityType` | -- | Type classification of an entity |
-| `entity_type` | `mif:entity_type` | -- | Alias for entityType |
+| `entity_type` | `mif:entity_type` | -- | The type of the entity that a concept describes, by the name that an ontology gives it. Not `entityType` |
 | `entity_id` | `mif:entity_id` | -- | Entity identifier |
 | `relationships` | `mif:relationships` | `@set` | Relationship references |
 | `metadata` | `mif:metadata` | `@json` | Arbitrary relationship metadata, carried as a JSON literal |

@@ -801,7 +801,7 @@
       "@id": "mif:entity",
       "@type": "rdf:Property",
       "rdfs:label": "entity",
-      "rdfs:comment": "Reference to a single entity."
+      "rdfs:comment": "On a concept: the data of the entity that the concept describes. In an entry of entities: the identifier of the entity that the concept mentions."
     },
     {
       "@id": "mif:entitySchema",
@@ -828,7 +828,7 @@
       "@id": "mif:entity_type",
       "@type": "rdf:Property",
       "rdfs:label": "entity_type",
-      "rdfs:comment": "Alias for entityType."
+      "rdfs:comment": "The type of the entity that a concept describes, by the name that an ontology gives it. Not entityType, which is the type of an entity that a concept mentions."
     },
     {
       "@id": "mif:extends",

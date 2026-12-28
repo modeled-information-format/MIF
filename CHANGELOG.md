@@ -14,6 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The `ajv` command in the ontology schema's README called every file valid.** `ajv` took
+  the piped input for an empty object. The command now writes a `.json` file first. If you
+  used it to check an ontology, check that ontology again.
 - **The ontology skill's validator no longer reports a wrong file as valid.** It printed the
   errors in entity names and base types, and then ended with "VALID". Files that were wrongly
   accepted now fail.
