@@ -72,6 +72,9 @@ For maximum interoperability, implementations SHOULD recognize these five core t
 | `Concept` | Abstract idea or topic | Dark Mode | `mif:Concept` |
 | `File` | Document or code file | src/main.py | `mif:File` |
 
+The URI applies where the type is written as `@type`. The value of `entityType` stays text
+in RDF: `Person`, not `mif:Person`.
+
 `mif:Concept` is also the class of every MIF document ([JSON-LD Projection (derived)](/specification/json-ld-format/)). An entity whose type is
 `Concept` is an abstract idea; its `urn:mif:entity:` identifier tells the two apart.
 
@@ -246,5 +249,6 @@ document. In RDF that is made from it, the name of a field decides:
 
 - A name that is not a term of the MIF context, such as `acres`, is left out.
 - A name that is a MIF term, such as `summary`, gets the meaning of that term.
-- An ontology SHOULD NOT name a field `id`. In JSON-LD, `id` is the identifier of the
-  entity, not a value.
+- An ontology SHOULD NOT name a field `id` or `type`. In JSON-LD, `id` is the identifier
+  of the entity and `type` is its class, not values. If one of them is not text, the
+  whole concept cannot be converted to RDF.

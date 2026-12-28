@@ -7,7 +7,7 @@
     "citation": "1.0.0",
     "ontology": "1.1.1",
     "entity-reference": "1.0.0",
-    "container": "1.0.0",
+    "container": "0.1.0",
     "document-reference": "1.0.0",
     "relationship-types-config": "1.0.0"
   },

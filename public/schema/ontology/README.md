@@ -60,8 +60,10 @@ print('Valid')
 "
 
 # ajv validation (requires JSON conversion; npm install -g ajv-cli ajv-formats)
-yq -o=json '.' <path-to-ontology>.yaml | \
-  npx ajv validate -s ontology.schema.json -d /dev/stdin --spec=draft2020 -c ajv-formats
+# ajv reads the format from the file name, so write a .json file first. It takes
+# /dev/stdin for an empty object, and calls any input valid.
+yq -o=json '.' <path-to-ontology>.yaml > ontology-to-check.json
+npx ajv validate -s ontology.schema.json -d ontology-to-check.json --spec=draft2020 -c ajv-formats
 ```
 
 ### Converting to JSON-LD
