@@ -300,8 +300,10 @@ jobs:
             "${SCHEMAS_ARTIFACT}" \
             "mif-${VERSION}.sbom.cdx.json"
           # A fix of an older version must not take the mark "Latest" from a newer one.
-          HIGHEST="$({ gh release list --exclude-drafts --exclude-pre-releases --limit 1000 \
-            --json tagName --jq '.[].tagName'; echo "${TAG}"; } | sort -V | tail -n 1)"
+          # The list is read by itself, so that a failure stops here, before publication.
+          PUBLISHED="$(gh release list --exclude-drafts --exclude-pre-releases --limit 1000 \
+            --json tagName --jq '.[].tagName')"
+          HIGHEST="$(printf '%s\n' "${PUBLISHED}" "${TAG}" | sort -V | tail -n 1)"
           LATEST=false
           if [ "${HIGHEST}" = "${TAG}" ]; then LATEST=true; fi
           gh release edit "${TAG}" --draft=false --latest="${LATEST}"
