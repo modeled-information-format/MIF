@@ -221,7 +221,7 @@ rel_jsonld = transform_relationship("implements", {
 pattern_jsonld = transform_discovery_pattern({
     "content_pattern": r"\b(PostgreSQL|MySQL)\b",
     "suggest_entity": "technology"
-}, index=0)
+}, index=0, ontology_id="my-ontology")
 ```
 
 ---

@@ -71,6 +71,27 @@ def test_extends_must_be_a_list():
         _mod.yaml_to_jsonld({"ontology": {"id": "a", "extends": "mif-base"}})
 
 
+@pytest.mark.parametrize(
+    "rest",
+    [{"entity_types": [{"name": "t", "traits": "audit"}]}, {"relationships": {"r": {"from": "ship"}}}, {"relationships": {"r": {"to": "ship"}}}],
+    ids=["traits", "from", "to"],
+)
+def test_a_text_is_not_split_into_letters(rest):
+    with pytest.raises(ValueError, match="must be a list"):
+        _mod.yaml_to_jsonld({"ontology": {"id": "a"}, **rest})
+
+
+def test_an_empty_section_counts_as_absent():
+    empty = dict.fromkeys(["namespaces", "entity_types", "traits", "relationships", "discovery"])
+    alone = {"ontology": {"id": "a"}}
+    assert _mod.yaml_to_jsonld({**alone, **empty}) == _mod.yaml_to_jsonld(alone)
+
+
+def test_the_key_names_an_entity_type():
+    out = _mod.yaml_to_jsonld({"ontology": {"id": "a"}, "entity_types": {"ship": {"name": "other"}}})
+    assert [(e["name"], e["@id"]) for e in out["entity_types"]] == [("ship", "mif:entityType/ship")]
+
+
 def test_entity_schema_is_one_json_value(expanded):
     ship = values(expanded, "definesEntityType")[0]["@list"][0]
     assert values(ship, "entitySchema") == [{"@type": "@json", "@value": SOURCE["entity_types"][0]["schema"]}]
@@ -87,3 +108,47 @@ def test_discovery_patterns_are_kept(expanded):
     discovery = values(expanded, "discoveryConfig")[0]
     assert values(discovery, "contentPatterns")[0]["@value"] == SOURCE["discovery"]["content_patterns"]
     assert values(discovery, "filePatterns")[0]["@value"] == SOURCE["discovery"]["file_patterns"]
+
+
+def test_a_date_is_written_as_text_and_a_failure_keeps_the_old_file(tmp_path):
+    source, target = tmp_path / "a.ontology.yaml", tmp_path / "a.jsonld"
+    entity = "ontology: { id: a, version: 1.0.0 }\nentity_types:\n  - { name: t, base: semantic, schema: { properties: { d: { enum: [%s] } } } }\n"
+    source.write_text(entity % "2026-01-01")
+    _mod.convert_file(source, target)
+    good = target.read_text()
+    assert '"2026-01-01"' in good
+    source.write_text(entity % ".nan")
+    with pytest.raises(ValueError):
+        _mod.convert_file(source, target)
+    assert target.read_text() == good
+
+
+def test_patterns_of_two_ontologies_have_different_identifiers():
+    ids = [
+        _mod.yaml_to_jsonld({"ontology": {"id": name}, "discovery": {"patterns": [{"content_pattern": "x"}]}})["discovery"]["patterns"][0]["@id"]
+        for name in ("harbor", "farm")
+    ]
+    assert ids == ["mif:pattern/harbor/0", "mif:pattern/farm/0"]
+
+
+@pytest.mark.parametrize("folder", ["missing", "with-a-bad-file"])
+def test_all_reports_a_failure(folder, tmp_path, monkeypatch):
+    (tmp_path / "with-a-bad-file").mkdir()
+    (tmp_path / "with-a-bad-file/good.ontology.yaml").write_text("ontology: { id: a, version: 1.0.0 }\n")
+    (tmp_path / "with-a-bad-file/bad.ontology.yaml").write_text("ontology: [\n")
+    monkeypatch.setattr("sys.argv", ["yaml2jsonld.py", "--all", "--path", str(tmp_path / folder)])
+    with pytest.raises(SystemExit) as stop:
+        _mod.main()
+    assert stop.value.code == 1
+
+
+def test_a_name_without_content_is_empty():
+    made = _mod.yaml_to_jsonld({
+        "ontology": {"id": "a"},
+        "traits": {"t": None},
+        "relationships": {"r": None},
+        "discovery": {"patterns": None, "content_patterns": None},
+    })
+    assert made["traits"]["t"] == {"@id": "mif:trait/t", "@type": "mif:Trait", "name": "t"}
+    assert made["relationships"]["r"]["name"] == "r"
+    assert set(made["discovery"]) == {"enabled", "confidence_threshold"}

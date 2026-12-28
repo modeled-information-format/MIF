@@ -29,6 +29,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The converters lose nothing without a message.** `emit-jsonld` stops if two bundles would
+  write the same file. `emit-jsonld` and `roundtrip` fail for a missing folder and for a
+  bundle without concepts. A file that cannot be opened, or that has invalid YAML, `.nan`,
+  `.inf`, or a binary value, is named, and the other files are still checked. A date as a key,
+  an empty `modified`, and a byte order mark no longer cause a fault. `to-markdown` names a
+  file that is not JSON, or whose `@id` or `content` is not text. `emit-jsonld` with the
+  folder `.` or `..` writes to a folder with the bundle's name, inside the output folder.
+- **The JSON-LD export of an ontology** writes dates as text, keeps the old file if it fails,
+  and `--all` reports failures. A discovery pattern has the ontology's id in its identifier:
+  `mif:pattern/<ontology>/0`. It was the same in every ontology. An empty section or
+  pattern list counts as absent, and a trait or relationship can be a name only. The export
+  refuses `traits`, `from`, or `to` as text, which it split into letters.
 - **A field of an ontology keeps its meaning inside a container.** The terms of the container
   stayed active in each record, so a field named `kind` became the kind of the record in RDF.
   The `type` of a provenance node on a container also reaches RDF now.

@@ -13,6 +13,7 @@ Usage:
 import argparse
 import json
 import sys
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Dict, Optional
 
@@ -69,6 +70,14 @@ def transform_namespace(ns_name: str, ns_data: Dict[str, Any], parent_path: str 
     return result
 
 
+def _ids(data: Dict[str, Any], key: str, prefix: str) -> list:
+    """The list under `key` as identifiers. An empty key counts as an empty list."""
+    names = data.get(key) or []
+    if not isinstance(names, list):
+        raise ValueError(f"{key} must be a list, not {names!r}")
+    return [f"{prefix}/{name}" for name in names]
+
+
 def transform_entity_type(et_data: Dict[str, Any]) -> Dict[str, Any]:
     """Transform an entity type to JSON-LD format."""
     name = et_data.get("name", "unknown")
@@ -89,7 +98,7 @@ def transform_entity_type(et_data: Dict[str, Any]) -> Dict[str, Any]:
     if "negative_examples" in et_data:
         result["negative_examples"] = et_data["negative_examples"]
     if "traits" in et_data:
-        result["traits"] = [f"mif:trait/{t}" for t in et_data["traits"]]
+        result["traits"] = _ids(et_data, "traits", "mif:trait")
     if "subtype_of" in et_data:
         sub = et_data["subtype_of"]
         if isinstance(sub, list):
@@ -105,16 +114,9 @@ def transform_entity_type(et_data: Dict[str, Any]) -> Dict[str, Any]:
     return result
 
 
-def _parents(data: Dict[str, Any], prefix: str) -> list:
-    """The `extends` list as identifiers. An empty key counts as no parents."""
-    names = data.get("extends") or []
-    if not isinstance(names, list):
-        raise ValueError(f"extends must be a list, not {names!r}")
-    return [f"{prefix}/{name}" for name in names]
-
-
 def transform_trait(trait_name: str, trait_data: Dict[str, Any]) -> Dict[str, Any]:
     """Transform a trait to JSON-LD format."""
+    trait_data = trait_data or {}  # a name without content
     result = {
         "@id": f"mif:trait/{trait_name}",
         "@type": "mif:Trait",
@@ -123,7 +125,7 @@ def transform_trait(trait_name: str, trait_data: Dict[str, Any]) -> Dict[str, An
 
     if "description" in trait_data:
         result["description"] = trait_data["description"]
-    if parents := _parents(trait_data, "mif:trait"):
+    if parents := _ids(trait_data, "extends", "mif:trait"):
         result["extends"] = parents
     if "fields" in trait_data:
         result["fields"] = trait_data["fields"]
@@ -135,6 +137,7 @@ def transform_trait(trait_name: str, trait_data: Dict[str, Any]) -> Dict[str, An
 
 def transform_relationship(rel_name: str, rel_data: Dict[str, Any]) -> Dict[str, Any]:
     """Transform a relationship to JSON-LD format."""
+    rel_data = rel_data or {}  # a name without content
     result = {
         "@id": f"mif:relationship/{rel_name}",
         "@type": "mif:Relationship",
@@ -144,19 +147,20 @@ def transform_relationship(rel_name: str, rel_data: Dict[str, Any]) -> Dict[str,
     if "description" in rel_data:
         result["description"] = rel_data["description"]
     if "from" in rel_data:
-        result["from"] = [f"mif:entityType/{t}" for t in rel_data["from"]]
+        result["from"] = _ids(rel_data, "from", "mif:entityType")
     if "to" in rel_data:
-        result["to"] = [f"mif:entityType/{t}" for t in rel_data["to"]]
+        result["to"] = _ids(rel_data, "to", "mif:entityType")
     if "symmetric" in rel_data:
         result["symmetric"] = rel_data["symmetric"]
 
     return result
 
 
-def transform_discovery_pattern(pattern: Dict[str, Any], index: int) -> Dict[str, Any]:
-    """Transform a discovery pattern to JSON-LD format."""
+def transform_discovery_pattern(pattern: Dict[str, Any], index: int, ontology_id: str = "") -> Dict[str, Any]:
+    """Transform a discovery pattern to JSON-LD format. With `ontology_id`, the
+    identifier is different from that of a pattern in another ontology."""
     result = {
-        "@id": f"mif:pattern/{index}",
+        "@id": "/".join(["mif:pattern", *([ontology_id] if ontology_id else []), str(index)]),
         "@type": "mif:DiscoveryPattern",
     }
 
@@ -176,6 +180,10 @@ def yaml_to_jsonld(yaml_data: Dict[str, Any]) -> Dict[str, Any]:
     """Convert YAML ontology data to JSON-LD format."""
     context = load_context()
 
+    # An empty section counts as absent.
+    sections = ("namespaces", "entity_types", "traits", "relationships", "discovery")
+    yaml_data = {k: v for k, v in yaml_data.items() if v is not None or k not in sections}
+
     # Build the JSON-LD document
     jsonld = {
         "@context": context["@context"],
@@ -194,7 +202,7 @@ def yaml_to_jsonld(yaml_data: Dict[str, Any]) -> Dict[str, Any]:
         jsonld["description"] = ont_data["description"]
     if "schema_url" in ont_data:
         jsonld["schema_url"] = ont_data["schema_url"]
-    if parents := _parents(ont_data, "mif:ontology"):
+    if parents := _ids(ont_data, "extends", "mif:ontology"):
         jsonld["extends"] = parents
 
     # Transform namespaces
@@ -207,7 +215,7 @@ def yaml_to_jsonld(yaml_data: Dict[str, Any]) -> Dict[str, Any]:
     # Transform entity types
     entity_types = yaml_data.get("entity_types", [])
     if isinstance(entity_types, dict):
-        entity_types = [{"name": k, **v} for k, v in entity_types.items()]
+        entity_types = [{**(v or {}), "name": k} for k, v in entity_types.items()]
     if entity_types:
         jsonld["entity_types"] = [
             transform_entity_type(et) for et in entity_types
@@ -235,15 +243,24 @@ def yaml_to_jsonld(yaml_data: Dict[str, Any]) -> Dict[str, Any]:
             "confidence_threshold": discovery.get("confidence_threshold", 0.8),
         }
         for key in ("content_patterns", "file_patterns"):
-            if key in discovery:
+            if discovery.get(key) is not None:
                 jsonld["discovery"][key] = discovery[key]
-        if "patterns" in discovery:
+        if discovery.get("patterns") is not None:
             jsonld["discovery"]["patterns"] = [
-                transform_discovery_pattern(p, i)
+                transform_discovery_pattern(p, i, str(ont_data.get("id") or ""))
                 for i, p in enumerate(discovery["patterns"])
             ]
 
     return jsonld
+
+
+def _date_text(value: Any) -> str:
+    """An unquoted date in YAML as ISO 8601 text."""
+    if isinstance(value, datetime):
+        return value.isoformat().replace("+00:00", "Z")
+    if isinstance(value, date):
+        return value.isoformat()
+    raise TypeError(f"{value!r} has no form in JSON")
 
 
 def convert_file(input_path: Path, output_path: Optional[Path] = None) -> Path:
@@ -265,9 +282,10 @@ def convert_file(input_path: Path, output_path: Optional[Path] = None) -> Path:
     # Convert to JSON-LD
     jsonld_data = yaml_to_jsonld(yaml_data)
 
-    # Write output
+    # Make the whole text first: a failure must not leave half a file.
+    text = json.dumps(jsonld_data, indent=2, allow_nan=False, default=_date_text)
     with open(output_path, "w") as f:
-        json.dump(jsonld_data, f, indent=2)
+        f.write(text)
 
     return output_path
 
@@ -275,16 +293,22 @@ def convert_file(input_path: Path, output_path: Optional[Path] = None) -> Path:
 def convert_all_ontologies(ontologies_dir: Path | None = None) -> list:
     """Convert all ontology YAML files under `ontologies_dir` (default: this repo's
     own ontologies/, which no longer exists since ontology content moved to the
-    ontologies repo -- ADR-018)."""
+    ontologies repo -- ADR-018). Returns the files that were written."""
+    return _convert_all(ontologies_dir)[0]
+
+
+def _convert_all(ontologies_dir: Path | None = None) -> tuple[list, int]:
+    """(written files, number of failures). A missing folder counts as a failure."""
     if ontologies_dir is None:
         script_dir = Path(__file__).parent
         ontologies_dir = script_dir.parent / "ontologies"
 
     if not ontologies_dir.exists():
         print(f"Ontologies directory not found: {ontologies_dir}", file=sys.stderr)
-        return []
+        return [], 1
 
     converted = []
+    failed = 0
 
     # Find all .ontology.yaml files
     for yaml_file in ontologies_dir.rglob("*.ontology.yaml"):
@@ -294,8 +318,9 @@ def convert_all_ontologies(ontologies_dir: Path | None = None) -> list:
             converted.append(output_path)
         except Exception as e:
             print(f"Error converting {yaml_file}: {e}", file=sys.stderr)
+            failed += 1
 
-    return converted
+    return converted, failed
 
 
 def main():
@@ -327,9 +352,9 @@ def main():
     args = parser.parse_args()
 
     if args.all:
-        converted = convert_all_ontologies(args.path)
+        converted, failed = _convert_all(args.path)
         print(f"\nConverted {len(converted)} files")
-        sys.exit(0)
+        sys.exit(1 if failed or not converted else 0)
 
     if not args.input:
         parser.print_help()
