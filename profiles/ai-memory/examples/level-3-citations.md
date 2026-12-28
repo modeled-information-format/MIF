@@ -2,7 +2,7 @@
 id: a1b2c3d4-5e6f-7a8b-9c0d-1e2f3a4b5c6d
 type: semantic
 created: '2026-01-20T10:00:00Z'
-modified: '2026-01-22T15:30:00Z'
+modified: '2026-01-24T15:30:00Z'
 namespace: _semantic/decisions
 title: Adopt MIF for AI Memory Portability
 tags:
@@ -32,7 +32,7 @@ temporal:
   validUntil: null
   recordedAt: '2026-01-20T10:00:00Z'
   accessCount: 12
-  lastAccessed: '2026-01-22T15:30:00Z'
+  lastAccessed: '2026-01-24T15:30:00Z'
 provenance:
   sourceRef: meeting:arch-review-2026-01-20
   agent: claude-3-opus
@@ -52,11 +52,11 @@ citations:
 - '@type': Citation
   citationType: specification
   title: Modeled Information Format (MIF) Specification
-  url: https://github.com/zircote/subcog/blob/main/SPECIFICATION.md
+  url: https://github.com/modeled-information-format/MIF/blob/main/SPECIFICATION.md
   citationRole: source
   author: Robert Allen
   date: '2026-01-23'
-  accessed: '2026-01-20'
+  accessed: '2026-01-24'
   relevance: 1.0
   note: Primary specification document defining the format we are adopting
 - '@type': Citation
@@ -80,7 +80,7 @@ citations:
 - '@type': Citation
   citationType: paper
   title: Bi-temporal Data Models in Knowledge Systems
-  url: https://arxiv.org/abs/2024.54321
+  url: https://example.com/papers/bi-temporal-data-models
   citationRole: methodology
   author: Research Group
   date: '2024-08-20'
@@ -98,14 +98,14 @@ documents:
 - '@type': DocumentReference
   documentType: markdown
   title: Modeled Information Format (MIF) Specification
-  url: https://github.com/zircote/subcog/blob/9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0/SPECIFICATION.md
+  url: https://github.com/modeled-information-format/MIF/blob/9db6a24ab3c4081a6d5271b315010870cafacae8/SPECIFICATION.md
   contentType: text/markdown
-  byteLength: 48213
-  version: 9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+  byteLength: 42545
+  version: 9db6a24ab3c4081a6d5271b315010870cafacae8
   hash:
     algorithm: sha256
-    value: 7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e
-  retrievedAt: '2026-01-20T10:00:00Z'
+    value: 5eeeb341b6ee3a146eeca638918bf8928419faeec1bc5314a05cb5a8f373dd38
+  retrievedAt: '2026-01-24T15:30:00Z'
 extensions:
   subcog:
     domain: architecture
@@ -182,7 +182,7 @@ We will adopt the **Modeled Information Format (MIF)** as our standard for AI me
 
 ## Citations
 
-- [Modeled Information Format (MIF) Specification](https://github.com/zircote/subcog/blob/main/SPECIFICATION.md) by Robert Allen (2026)
+- [Modeled Information Format (MIF) Specification](https://github.com/modeled-information-format/MIF/blob/main/SPECIFICATION.md) by Robert Allen (2026)
   - **Type**: specification
   - **Role**: source
   - **Relevance**: 1.0
@@ -196,7 +196,7 @@ We will adopt the **Modeled Information Format (MIF)** as our standard for AI me
   - Research article arguing for vendor-neutral memory formats in AI systems. Provides empirical
     evidence for productivity gains and reduced lock-in risks.
 
-- [Bi-temporal Data Models in Knowledge Systems](https://arxiv.org/abs/2024.54321) by Research Group (2024)
+- [Bi-temporal Data Models in Knowledge Systems](https://example.com/papers/bi-temporal-data-models) by Research Group (2024)
   - **Type**: paper
   - **Role**: methodology
   - **Relevance**: 0.78

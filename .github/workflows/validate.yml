@@ -96,6 +96,9 @@ jobs:
       - name: Guide examples regression suite
         run: python -m pytest scripts/test_guides.py -q
 
+      - name: Ontology skill regression suite
+        run: python -m pytest scripts/test_ontology_skill.py -q
+
       - name: Ontology JSON-LD export regression suite
         run: python -m pytest scripts/test_yaml2jsonld.py -q
 
@@ -203,6 +206,16 @@ jobs:
         # so a *.corpus.json sample added anywhere plausible is gated too --
         # not repo root, which would sweep node_modules.
         run: python scripts/validate_container.py examples docs profiles
+
+      - name: Validate the ontology of the AI Memory profile
+        # The validator reads *.ontology.yaml, and links point to this file by its
+        # own name, so check a copy. Its parents are not here: that is a warning.
+        # In this job because it needs ajv, which npm ci does not put on the PATH.
+        run: |
+          export PATH="$PWD/node_modules/.bin:$PATH"
+          mkdir "$RUNNER_TEMP/profile-ontology"
+          cp profiles/ai-memory/ontology.yaml "$RUNNER_TEMP/profile-ontology/ai-memory.ontology.yaml"
+          python scripts/validate-ontologies.py --path "$RUNNER_TEMP/profile-ontology"
 
       - name: ajv batching regression (issue #260 -- one spawn per kind, not per record)
         run: python scripts/test_ajv_batch.py

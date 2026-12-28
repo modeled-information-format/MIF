@@ -19,6 +19,8 @@ relationships:
   target: /terminal-setup.md
 - type: part-of
   target: /user-jane-doe-profile.md
+- type: supersedes
+  target: urn:mif:3c1d2e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f
 temporal:
   '@type': TemporalMetadata
   validFrom: '2026-01-15T00:00:00Z'
@@ -122,3 +124,4 @@ This preference has been confirmed multiple times:
 - relates-to [Ide Configuration Preferences](/ide-configuration-preferences.md)
 - relates-to [Terminal Setup](/terminal-setup.md)
 - part-of [User Jane Doe Profile](/user-jane-doe-profile.md)
+- supersedes [Earlier Dark Mode Preference](urn:mif:3c1d2e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f)

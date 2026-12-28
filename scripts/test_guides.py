@@ -4,7 +4,9 @@
 GETTING-STARTED and the tutorial: every complete Markdown and JSON-LD example.
 MIGRATION-GUIDE: every conversion script, run on invented data in the shape that
 the guide shows. API-REFERENCE: the Python that creates and that validates.
+The AI Memory profile: its complete concepts, and what each provider's record becomes.
 """
+import ast
 import json
 import re
 import runpy
@@ -41,9 +43,10 @@ def blocks(page: str, *languages: str) -> list[str]:
     return [m.group(1) for m in re.finditer(pattern, text, re.MULTILINE | re.DOTALL)]
 
 
+PROFILE = "../profiles/ai-memory/SPECIFICATION.md"
 CONCEPTS = [
     (page, block)
-    for page in ("GETTING-STARTED.md", "TUTORIAL-first-bundle.md")
+    for page in ("GETTING-STARTED.md", "TUTORIAL-first-bundle.md", PROFILE)
     for block in blocks(page, "markdown", "yaml")
     if block.startswith("---\n")
 ]
@@ -52,6 +55,7 @@ CONCEPTS = [
 def test_every_example_is_found():
     assert [page for page, _ in CONCEPTS].count("GETTING-STARTED.md") == 7
     assert [page for page, _ in CONCEPTS].count("TUTORIAL-first-bundle.md") == 2
+    assert [page for page, _ in CONCEPTS].count(PROFILE) == 2
 
 
 @pytest.mark.parametrize("page,text", CONCEPTS)
@@ -117,6 +121,17 @@ def test_identifiers_do_not_collide_and_do_not_move(guide, tmp_path):
     assert jane["@id"] != john["@id"]
     source.write_text("Likes long walks\ndrink: tea\n")
     assert guide["text_to_mif"](str(source), "jane")[1]["@id"] == jane["@id"]
+
+
+def test_profile_mappings(guide):
+    mappings = [b for b in blocks(PROFILE, "python") if "# MIF mapping" in b]
+    assert len(mappings) == 4
+    for block in mappings:
+        mapping = block[block.index("# MIF mapping"):]
+        for document in ast.literal_eval(f"[{mapping}]"):
+            check(document)
+            (source,) = re.findall(rf'{document["@id"]}",  # mif_id\("(.*?)", "(.*?)"\)', mapping)
+            assert guide["mif_id"](*source) == document["@id"]
 
 
 def test_api_reference_python(monkeypatch, capsys, tmp_path):

@@ -2,12 +2,24 @@
 
 ## About This Project
 
-MIF (Modeled Information Format) is an open standard for portable AI
-memory representation with dual formats: Markdown and JSON-LD.
+MIF (Modeled Information Format) is an opinionated, OKF-compliant content model for
+agent-readable knowledge. Markdown is the canonical form. JSON-LD is derived from it, and is
+never edited by hand. AI memory is the first domain profile of MIF, not its identity.
+
+## Rules
+
+- `SPECIFICATION.md` is the source of the specification. The pages under
+  `src/content/docs/specification/` are generated from it: run `python scripts/build_spec_pages.py`.
+- Never edit a released copy under `public/schema/<version>/`. Edit `schema/`, and make a new
+  version (`public/schema/VERSIONING.md`).
+- Never rewrite an accepted decision record in `docs/adr/`. Add an amendment, or a new record.
+- Before you commit, run the checks that your change affects. `.github/workflows/validate.yml`
+  has them all.
 
 ## Ontology Management
 
-This project includes an ontology system for organizing memories.
+This project defines the ontology system, and has its schema and tools. The ontologies
+themselves are in the `modeled-information-format/ontologies` repository.
 When working with ontology files (`.ontology.yaml`):
 
 - Use the ontology manager agent: `.github/agents/ontology-manager.agent.md`
@@ -17,8 +29,12 @@ When working with ontology files (`.ontology.yaml`):
 ### Quick Commands
 
 ```bash
-# Validate an ontology
-bash .claude/skills/ontology-manager/scripts/validate_ontology.sh <file.yaml>
+# Validate an ontology. Always pass the schema
+bash .claude/skills/ontology-manager/scripts/validate_ontology.sh <file.yaml> schema/ontology/ontology.schema.json
+
+# Every check, with the parent ontologies in the same folder. Run both in a MIF checkout
+npm ci && export PATH="$PWD/node_modules/.bin:$PATH"   # once: the script looks for ajv on the PATH
+python scripts/validate-ontologies.py --path <folder>
 
 # Scaffold a new ontology
 bash .claude/skills/ontology-manager/scripts/scaffold_ontology.sh <id> <ver> > out.yaml
@@ -42,13 +58,15 @@ bash .claude/skills/ontology-manager/scripts/convert_format.sh yaml2json <in.yam
 ## Project Structure
 
 ```
-schema/                     # JSON Schema definitions
-  ontology/                 # Ontology validation schema
-ontologies/                 # Ontology definition files
-  mif-base.ontology.yaml   # Base cognitive triad
-  shared-traits.ontology.yaml
-  examples/                 # Domain-specific examples
-scripts/                    # Utility scripts
-  yaml2jsonld.py            # YAML to JSON-LD converter
-examples/                   # MIF memory examples
+SPECIFICATION.md            # The specification
+schema/                     # JSON Schemas and JSON-LD contexts (the sources)
+  ontology/                 # Ontology schema and context
+public/schema/<version>/    # Released copies. Never edited
+docs/                       # Guides and references
+  adr/                      # Decision records
+  examples/                 # Example concepts of three domains
+examples/                   # A small general bundle, and containers
+profiles/ai-memory/         # The AI Memory profile, its ontology, and its examples
+scripts/                    # Converters, validators, and their tests
+src/content/docs/           # The specification site
 ```

@@ -37,8 +37,14 @@ bash <path-to-MIF-checkout>/.claude/skills/ontology-manager/scripts/scaffold_ont
 
 ```bash
 bash .claude/skills/ontology-manager/scripts/validate_ontology.sh \
-  <file.yaml> [schema/ontology/ontology.schema.json]
+  <file.yaml> schema/ontology/ontology.schema.json
+
+# Every check, with the parent ontologies in the same folder. Run both in a MIF checkout
+npm ci && export PATH="$PWD/node_modules/.bin:$PATH"   # once: the script looks for ajv on the PATH
+python scripts/validate-ontologies.py --path <folder>
 ```
+
+Always pass the schema. The second command also checks `subtype_of` and `extends` across files.
 
 Checks: YAML syntax, required fields, ID format, semver, base types,
 entity names, trait references, discovery regex, JSON Schema compliance.
@@ -54,7 +60,13 @@ bash .claude/skills/ontology-manager/scripts/inspect_ontology.sh \
 
 ```bash
 bash .claude/skills/ontology-manager/scripts/convert_format.sh \
-  <yaml2json|json2yaml|yaml2jsonld> <input> [output]
+  <yaml2json|yaml2jsonld> <input> [output]
+
+# For JSON-LD from a file outside a MIF checkout, such as one in the ontologies repo
+python <path-to-MIF-checkout>/scripts/yaml2jsonld.py <input> <output>
+
+# JSON to YAML
+yq -p=json -o=yaml <input> > <output>
 ```
 
 ## Ontology Structure
