@@ -255,3 +255,17 @@ def test_a_clone_without_tags_is_refused(repo, capsys):
     git(root, "tag", "-d", "v1.0.0")
     assert run("1.0.0") == 1
     assert "no release tags" in capsys.readouterr().err
+
+
+def test_a_schema_that_no_release_holds_must_match_its_source(repo):
+    root, run, _, mod = repo
+    name = "relationship-types-config.schema.json"
+    assert run("--aliases") == 0
+    (root / "schema" / name).write_text("newer")
+    assert run("--aliases") == 1
+    (root / "public/schema" / name).unlink()
+    assert run("--aliases") == 1
+    (root / "public/schema" / name).write_text("newer")
+    assert run("1.7.0") == 0
+    (root / "schema" / name).write_text("newest")
+    assert run("--aliases") == 0  # released now, so the public copy may lag

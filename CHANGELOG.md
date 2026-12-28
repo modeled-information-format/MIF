@@ -176,8 +176,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   older than the newest. It reports a schema that is not listed and a file that does not
   belong in a version folder, and removes the "reserved" note of a version that exists.
   With the new `--aliases`, CI checks every alias, `v2` included.
-- CI no longer compares `relationship-types-config.schema.json` in `schema/` with its
-  public copy, which lags between releases like the others. The release compares them.
+- Once a release holds `relationship-types-config.schema.json`, its public copy may lag
+  behind `schema/` between releases, like the others. Until then, CI compares the two.
 - Correction to the 1.6.0 entry: this repository no longer publishes the site. The
   statement that publishing from it "is unchanged" was left over from before the deploy
   workflow was removed.

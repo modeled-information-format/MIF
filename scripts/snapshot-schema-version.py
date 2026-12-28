@@ -148,6 +148,12 @@ def alias_problems() -> list[str]:
         f"public/schema/latest/{f} is missing" for f in _files(index["aliases"]["latest"])
         if (SCHEMA_ROOT / f).is_file() and not (SCHEMA_ROOT / "latest" / f).is_file()
     ]
+    # A schema that no release holds yet has only its source to be compared with.
+    problems += [
+        f"public/schema/{f} is missing, or not the same as schema/{f}" for f in MIRRORED_FILES
+        if not (SCHEMA_ROOT / "latest" / f).is_file() and f not in _files(index["aliases"]["latest"])
+        and (not (SCHEMA_ROOT / f).is_file() or (SCHEMA_ROOT / f).read_bytes() != (SOURCE_ROOT / f).read_bytes())
+    ]
     return problems
 
 
