@@ -6,7 +6,12 @@ diataxis_type: reference
 
 Base IRI: `https://mif-spec.dev/ns/`
 
-The MIF vocabulary defines terms for portable AI memory representation.
+The MIF vocabulary defines the terms of the JSON-LD projection.
+
+> **The full list is [`public/ns/vocabulary.jsonld`](../public/ns/vocabulary.jsonld)**, which
+> <https://mif-spec.dev/ns/> shows as a page. The tables below cover the terms of concepts.
+> They leave out the terms for ontologies, for the Container Profile, and for the single
+> citation and document types. Where the two differ, the vocabulary is right.
 
 > **Note:** Both the schema `$id` values (`https://mif-spec.dev/schema/...`) and
 > the JSON-LD namespace IRI (`https://mif-spec.dev/ns/`) are stable, resolvable
@@ -70,7 +75,12 @@ The MIF vocabulary defines terms for portable AI memory representation.
 | `author` | `schema:author` | -- | Author (from Schema.org) |
 | `date` | `schema:datePublished` | `xsd:date` | Publication date |
 | `note` | `mif:note` | -- | Annotation or note text |
-| `extensions` | `mif:extensions` | `@index` | Vendor-specific extension data |
+| `timestamp` | `mif:timestamp` | `xsd:dateTime` | Derived copy of `modified`, or of `created` |
+| `description` | `dc:description` | -- | Derived copy of `summary` |
+| `summary` | `mif:summary` | `xsd:string` | Compressed content summary |
+| `compressedAt` | `mif:compressedAt` | `xsd:dateTime` | When compression was applied |
+| `properties` | `mif:properties` | `@json` | Simple facts, carried as one JSON value |
+| `extensions` | `mif:extensions` | `@json` | Vendor-specific extension data |
 
 ### Relationship Types
 
@@ -83,7 +93,7 @@ The MIF vocabulary defines terms for portable AI memory representation.
 | `PartOf` | `mif:PartOf` | Component of a larger whole |
 | `Implements` | `mif:Implements` | Realizes a concept or pattern |
 | `Uses` | `mif:Uses` | Uses a technology or tool |
-| `Created` | `mif:Created` | Authored by an entity |
+| `Created` | `mif:Created` | The concept created the target |
 | `MentionedIn` | `mif:MentionedIn` | Referenced in a concept |
 
 ### Relationship Properties
@@ -108,7 +118,7 @@ The MIF vocabulary defines terms for portable AI memory representation.
 | `citations` | `mif:citations` | `@set` | Collection of citations |
 | `citationType` | `mif:citationType` | `@vocab` | Category of the citation source |
 | `citationRole` | `mif:citationRole` | `@vocab` | How the citation relates to the concept |
-| `accessed` | `mif:accessed` | `xsd:dateTime` | When the citation was last accessed |
+| `accessed` | `mif:accessed` | `xsd:date` | When the citation was last accessed |
 | `relevance` | `mif:relevance` | `xsd:decimal` | Relevance score (0.0-1.0) |
 
 ### Document Reference Terms
@@ -136,6 +146,12 @@ The MIF vocabulary defines terms for portable AI memory representation.
 | `agentVersion` | `mif:agentVersion` | Version of the creating agent |
 | `confidence` | `mif:confidence` | Confidence score (0.0-1.0) |
 | `trustLevel` | `mif:trustLevel` | Trust classification level |
+| `wasGeneratedBy` | `prov:wasGeneratedBy` | Activity that made the concept |
+| `wasAttributedTo` | `prov:wasAttributedTo` | Agent that the concept is attributed to |
+| `wasAssociatedWith` | `prov:wasAssociatedWith` | Agent that took part in the activity |
+| `wasDerivedFrom` | `prov:wasDerivedFrom` | Resource that the concept was derived from |
+| `wasRevisionOf` | `prov:wasRevisionOf` | Earlier version that the concept revises |
+| `invalidatedAtTime` | `prov:invalidatedAtTime` | When the concept was withdrawn as a record |
 
 ### Source Types
 
@@ -168,7 +184,7 @@ The MIF vocabulary defines terms for portable AI memory representation.
 | `recordedAt` | `mif:recordedAt` | `xsd:dateTime` | Transaction time (when recorded) |
 | `ttl` | `mif:ttl` | `xsd:duration` | Time-to-live duration |
 | `decay` | `mif:decay` | -- | Decay model container |
-| `model` | `mif:model` | -- | Decay model type (none, linear, exponential, step) |
+| `model` | `mif:model` | -- | Decay model type (none, linear, exponential, step); in an embedding, the name of the embedding model |
 | `halfLife` | `mif:halfLife` | `xsd:duration` | Decay half-life duration |
 | `currentStrength` | `mif:currentStrength` | `xsd:decimal` | Current concept strength (0.0-1.0) |
 | `lastReinforced` | `mif:lastReinforced` | `xsd:dateTime` | When the concept was last reinforced |
@@ -236,6 +252,5 @@ For full context including all term definitions, reference the MIF context file:
 The base IRI `https://mif-spec.dev/ns/` resolves: it serves this vocabulary as a
 human-readable page and as a machine-readable RDFS document at
 `https://mif-spec.dev/ns/vocabulary.jsonld`. Individual term IRIs (for example
-`https://mif-spec.dev/ns/Concept`) are identifiers for vocabulary terms; they
-resolve to the corresponding entry on the namespace page rather than to separate
-documents.
+`https://mif-spec.dev/ns/Concept`) are identifiers. They have no page of their own; look
+them up in the vocabulary.

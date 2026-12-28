@@ -2,7 +2,9 @@
 """Validate ontology YAML files: schema conformance via ajv (the repo's JSON Schema
 tool, matching the JSON-LD validation job), plus entity-type subsumption integrity
 (cross-ontology `subtype_of` resolution, acyclicity, substitutability) — graph checks
-no JSON Schema validator can express."""
+no JSON Schema validator can express, and the `extends` graph (a cycle is an error, an
+unknown parent a warning). It does not check traits: neither unknown ones, nor two
+traits that define one field differently (SPECIFICATION.md 10.8.6)."""
 
 import argparse
 import sys
@@ -105,6 +107,30 @@ def visible_types(oid: str, corpus: dict[str, dict], _seen: set | None = None) -
     return merged
 
 
+def extends_problems(oid: str, corpus: dict[str, dict]) -> tuple[list[str], list[str]]:
+    """(errors, warnings) about the `extends` graph above ontology `oid`
+    (SPECIFICATION.md 10.8.7): a cycle that runs through it is an error, an id that is
+    not in the corpus is a warning."""
+    if oid not in corpus:
+        return [], []
+    warnings = [
+        f"  - extends '{parent}', which is not among the ontologies that were read"
+        for parent in corpus[oid]["extends"]
+        if parent not in corpus
+    ]
+    # Shortest way back to `oid`, if there is one.
+    paths, seen = [[oid]], set()
+    while paths:
+        path = paths.pop(0)
+        for parent in corpus.get(path[-1], {"extends": []})["extends"]:
+            if parent == oid:
+                return [f"  - extends cycle: {' -> '.join([*path, oid])}"], warnings
+            if parent not in seen:
+                seen.add(parent)
+                paths.append([*path, parent])
+    return [], warnings
+
+
 def _subtype_cycles(graph: dict[str, dict]) -> list[str]:
     """Cycle detection over the subtype_of graph via graphlib.TopologicalSorter, which
     reports the ACTUAL cycle nodes (not every type that merely depends on a cycle) and is
@@ -119,6 +145,27 @@ def _subtype_cycles(graph: dict[str, dict]) -> list[str]:
         cycle = e.args[1] if len(e.args) > 1 else []
         return [f"  - subtype_of cycle: {' -> '.join(str(c) for c in cycle)}"]
     return []
+
+
+def _cyclic_groups(graph: dict[str, dict]) -> list[set[str]]:
+    """The groups of types that reach each other through subtype_of. A type that names
+    only itself is no group: check_subtype_of reports it."""
+    reach: dict[str, set[str]] = {}
+    for start in graph:
+        seen: set[str] = set()
+        todo = [start]
+        while todo:
+            node = todo.pop()
+            for p in graph[node]["subtype_of"]:
+                if p in graph and p != node and p not in seen:
+                    seen.add(p)
+                    todo.append(p)
+        reach[start] = seen
+    groups: list[set[str]] = []
+    for node, seen in reach.items():
+        if node in seen and not any(node in g for g in groups):
+            groups.append({m for m in seen if node in reach[m]})
+    return groups
 
 
 def check_subtype_of(ontology: dict, visible: dict[str, dict]) -> list[str]:
@@ -155,7 +202,14 @@ def check_subtype_of(ontology: dict, visible: dict[str, dict]) -> list[str]:
     return errors
 
 
-def check_chain_subtypes(ontology: dict, visible: dict[str, dict]) -> list[str]:
+def _misses_field(name: str, parent: str, types: dict[str, dict]) -> bool:
+    """Whether `name` lacks a required field of `parent` in this set of types already."""
+    return name in types and parent in types and bool(types[parent]["required"] - types[name]["required"])
+
+
+def check_chain_subtypes(
+    ontology: dict, visible: dict[str, dict], parents: list[dict[str, dict]] | None = None
+) -> list[str]:
     """`subtype_of` integrity of the chain after this ontology's own types have
     replaced inherited ones (SPECIFICATION.md 10.8.7).
 
@@ -164,6 +218,10 @@ def check_chain_subtypes(ontology: dict, visible: dict[str, dict]) -> list[str]:
     whose parent this ontology defines, and a cycle that runs through one of this
     ontology's types and an inherited one. A problem that lies wholly in the
     ancestors is theirs, and is reported when they are validated.
+
+    `parents` holds the types that each extended ontology sees by itself. With two
+    or more, one parent can replace a type that a subtype from another parent builds
+    on. Each parent is right alone, so this ontology reports it.
     """
     errors: list[str] = []
     local = _type_info(ontology)
@@ -172,6 +230,13 @@ def check_chain_subtypes(ontology: dict, visible: dict[str, dict]) -> list[str]:
             continue
         for p in info["subtype_of"]:
             if p not in local:
+                missing = visible[p]["required"] - info["required"] if p in visible else set()
+                if missing and parents and not any(_misses_field(name, p, types) for types in parents):
+                    errors.append(
+                        f"  - the extended ontologies do not fit together: inherited subtype "
+                        f"'{name}' does not require field(s) {sorted(missing)} of the '{p}' that is "
+                        f"read last (a subtype must require at least the parent's)"
+                    )
                 continue
             missing = local[p]["required"] - info["required"]
             if missing:
@@ -182,9 +247,12 @@ def check_chain_subtypes(ontology: dict, visible: dict[str, dict]) -> list[str]:
                 )
     # A cycle wholly inside `local` is reported by check_subtype_of.
     if not _subtype_cycles(local):
-        for line in _subtype_cycles(visible):
-            if any(f" {n} " in f"{line.replace('->', ' ')} " for n in local):
-                errors.append(line.replace("subtype_of cycle:", "subtype_of cycle across the extends chain:"))
+        # A group that one parent has by itself is that parent's to report.
+        inherited = [g for types in parents or [] for g in _cyclic_groups(types)]
+        for group in _cyclic_groups(visible):
+            if group & local.keys() or (parents and not any(group <= g for g in inherited)):
+                for line in _subtype_cycles({n: visible[n] for n in group}):
+                    errors.append(line.replace("subtype_of cycle:", "subtype_of cycle across the extends chain:"))
     return errors
 
 
@@ -198,7 +266,13 @@ def validate_ontology(ontology_path: Path, schema_path: Path, corpus: dict[str, 
         oid = ob.get("id") if isinstance(ob, dict) else None
         visible = visible_types(oid, corpus) if isinstance(oid, str) and oid else _type_info(ontology)
         errors.extend(check_subtype_of(ontology, visible))
-        errors.extend(check_chain_subtypes(ontology, visible))
+        extends = corpus[oid]["extends"] if isinstance(oid, str) and oid in corpus else []
+        errors.extend(check_chain_subtypes(ontology, visible, [visible_types(p, corpus) for p in extends]))
+        if isinstance(oid, str):
+            found, warnings = extends_problems(oid, corpus)
+            errors.extend(found)
+            for line in warnings:
+                print(f"WARNING: {ontology_path.name}:{line.removeprefix('  -')}", file=sys.stderr)
     except yaml.YAMLError as e:
         errors.append(f"  - YAML parse error: {e}")
     except Exception as e:

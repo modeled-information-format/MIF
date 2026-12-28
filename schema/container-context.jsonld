@@ -38,6 +38,39 @@
       "@id": "mif:provenance",
       "@context": {
         "id": "@id",
+        "sourceType": {
+          "@id": "mif:sourceType",
+          "@type": "@vocab",
+          "@context": {
+            "user_explicit": "mif:UserExplicit",
+            "user_implicit": "mif:UserImplicit",
+            "agent_inferred": "mif:AgentInferred",
+            "external_import": "mif:ExternalImport",
+            "system_generated": "mif:SystemGenerated"
+          }
+        },
+        "sourceRef": {
+          "@id": "mif:sourceRef",
+          "@type": "@id"
+        },
+        "agent": "mif:agent",
+        "agentVersion": "mif:agentVersion",
+        "confidence": {
+          "@id": "mif:confidence",
+          "@type": "xsd:decimal"
+        },
+        "trustLevel": {
+          "@id": "mif:trustLevel",
+          "@type": "@vocab",
+          "@context": {
+            "verified": "mif:Verified",
+            "user_stated": "mif:UserStated",
+            "high_confidence": "mif:HighConfidence",
+            "moderate_confidence": "mif:ModerateConfidence",
+            "low_confidence": "mif:LowConfidence",
+            "uncertain": "mif:Uncertain"
+          }
+        },
         "wasDerivedFrom": {
           "@id": "prov:wasDerivedFrom",
           "@type": "@id"

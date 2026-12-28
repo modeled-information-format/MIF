@@ -19,12 +19,11 @@ export const rangeOf = (t) => (t['rdfs:range'] && t['rdfs:range']['@id']) || '';
 Base IRI: `https://mif-spec.dev/ns/`
 
 The MIF vocabulary defines the terms used by the JSON-LD projection of MIF
-concept documents. It is the `@vocab` base of the canonical context at
-[`/schema/context.jsonld`](/schema/context.jsonld). Term IRIs follow the pattern
+concept documents, of ontologies, and of the Container Profile. Term IRIs follow the pattern
 `https://mif-spec.dev/ns/<Term>` (for example `https://mif-spec.dev/ns/Concept`).
 
-This page is derived from the canonical context, so it stays in step with the
-schema. The same vocabulary is available as a machine-readable RDFS document:
+This page is made from the machine-readable vocabulary, an RDFS document. CI checks that
+the vocabulary defines every `mif:` term that the MIF contexts use:
 
 - Machine-readable vocabulary: [`/ns/vocabulary.jsonld`](/ns/vocabulary.jsonld)
 - Canonical JSON-LD context: [`/schema/context.jsonld`](/schema/context.jsonld)

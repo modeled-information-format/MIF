@@ -230,7 +230,9 @@ the interoperability the base types provide.
 
 `properties` holds simple facts about the concept that have no target concept, and
 so cannot be relationships. Each value MUST be a string, a number, a boolean, or
-null. Objects and arrays are not allowed.
+null. Objects and arrays are not allowed. The context of 1.6.0 and earlier has no term
+for `properties`, so RDF made with it lacks them; later contexts carry the block as one
+JSON value.
 
 ```yaml
 properties:

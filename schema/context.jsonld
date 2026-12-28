@@ -357,6 +357,10 @@
       "@type": "@id"
     },
 
+    "properties": {
+      "@id": "mif:properties",
+      "@type": "@json"
+    },
     "extensions": {
       "@id": "mif:extensions",
       "@type": "@json"

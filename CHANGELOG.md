@@ -14,6 +14,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`properties` reaches linked data.** `context.jsonld` had no term for it, so a JSON-LD
+  processor dropped the block. It is now one JSON value. The container context also has
+  the core provenance terms. These contexts are published with the next release.
+- **The JSON-LD export of an ontology keeps `extends`**, for ontologies and for traits,
+  and `content_patterns` and `file_patterns`. The `schema` of an entity type and the
+  `fields` of a trait are JSON values now. An entity field named `id` made the whole file
+  fail, and fields with one name in two traits merged.
+- **`validate-ontologies.py` reports a cycle in `extends`** as an error and an unknown
+  parent as a warning, and finds parents that do not fit together.
+- **The vocabulary defines every term that the contexts and the ontology export use.**
+  78 terms are new. The terms moved from a named graph to the default graph, and CI checks
+  that none is missing.
 - **The exponential decay formula is a half-life:** `0.5^(t/halfLife)` (§9.2, §9.3, and
   the AI Memory profile). The printed `e^(-t/halfLife)` left 37% after one half-life.
   ADR-008 already named the new formula canonical. A tool that copied the old one computes
@@ -36,6 +48,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Documentation
 
+- §12.3 says that PROV statements belong to the provenance node in RDF, and §14.2 which
+  values depend on the address of a document.
+- §10.8 describes three fields of an entity type and `confidence_threshold`. §10.8.6 says
+  which trait conflicts are undecided, and that the validator does not check traits.
 - **Compression no longer invites a tool to destroy the original text** (§5.6.3). The
   original SHOULD be kept, and the `## Relationships` section MUST be kept.
 - **Unknown top-level keys:** §15 says what the converter does. It does not carry them,

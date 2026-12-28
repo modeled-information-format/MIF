@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+"""Regression suite: the JSON-LD export of an ontology loses nothing and expands."""
+import importlib.util
+import json
+from pathlib import Path
+
+import pytest
+import yaml
+from pyld import jsonld
+
+ROOT = Path(__file__).resolve().parent.parent
+_spec = importlib.util.spec_from_file_location("yaml2jsonld", ROOT / "scripts" / "yaml2jsonld.py")
+_mod = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_mod)
+
+NS = "https://mif-spec.dev/ns/"
+SOURCE = yaml.safe_load("""
+ontology:
+  id: harbor
+  version: 1.0.0
+  extends: [mif-base, shared-traits]
+entity_types:
+  - name: ship
+    base: semantic
+    traits: [tracked]
+    schema:
+      required: [id]
+      properties:
+        id: { type: string }
+        status: { type: string }
+traits:
+  tracked:
+    extends: [timed]
+    fields:
+      status: { type: string, enum: [afloat, sunk] }
+  owned:
+    fields:
+      status: { type: string, enum: [leased, sold] }
+discovery:
+  enabled: true
+  content_patterns:
+    - { pattern: "ship", suggest_entity: ship }
+  file_patterns:
+    - { pattern: "ships/", namespaces: [_semantic/ships] }
+""")
+
+
+@pytest.fixture(scope="module")
+def expanded() -> dict:
+    exported = json.loads(json.dumps(_mod.yaml_to_jsonld(SOURCE)))
+    return jsonld.expand(exported, {"base": "https://example.org/"})[0]
+
+
+def values(node: dict, term: str) -> list:
+    return node[NS + term]
+
+
+def test_extends_is_kept_in_order(expanded):
+    ids = [x["@id"] for x in values(expanded, "extends")[0]["@list"]]
+    assert ids == [f"{NS}ontology/mif-base", f"{NS}ontology/shared-traits"]
+
+
+@pytest.mark.parametrize("empty", [None, []])
+def test_empty_extends_means_no_parents(empty):
+    out = _mod.yaml_to_jsonld({"ontology": {"id": "a", "extends": empty}, "traits": {"t": {"extends": empty}}})
+    assert "extends" not in out and "extends" not in out["traits"]["t"]
+
+
+def test_extends_must_be_a_list():
+    with pytest.raises(ValueError, match="extends must be a list, not 'mif-base'"):
+        _mod.yaml_to_jsonld({"ontology": {"id": "a", "extends": "mif-base"}})
+
+
+def test_entity_schema_is_one_json_value(expanded):
+    ship = values(expanded, "definesEntityType")[0]["@list"][0]
+    assert values(ship, "entitySchema") == [{"@type": "@json", "@value": SOURCE["entity_types"][0]["schema"]}]
+
+
+def test_traits_keep_their_own_fields(expanded):
+    traits = {t["@id"].rsplit("/", 1)[1]: t for t in values(expanded, "definesTrait")}
+    for name, source in SOURCE["traits"].items():
+        assert values(traits[name], "hasField")[0]["@value"] == source["fields"]
+    assert [x["@id"] for x in values(traits["tracked"], "extends")[0]["@list"]] == [f"{NS}trait/timed"]
+
+
+def test_discovery_patterns_are_kept(expanded):
+    discovery = values(expanded, "discoveryConfig")[0]
+    assert values(discovery, "contentPatterns")[0]["@value"] == SOURCE["discovery"]["content_patterns"]
+    assert values(discovery, "filePatterns")[0]["@value"] == SOURCE["discovery"]["file_patterns"]

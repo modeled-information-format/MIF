@@ -32,3 +32,8 @@ and its kebab-case values map to the published `mif:` IRIs (`relates-to` →
 `mif:RelatesTo`, `derived-from` → `mif:DerivedFrom`, …). The deprecated v0.1 terms
 `memoryType` and `Memory` remain defined (as their own `mif:` IRIs) for
 backward compatibility; new documents use `conceptType` and `Concept`.
+
+Two values are not absolute identifiers: a bundle-relative `target`, and a short
+`ontology.id` such as `mif-base`. JSON-LD expands them against the address of the
+document, so the result depends on where the document is. Read them from the JSON values,
+not from the expanded form.

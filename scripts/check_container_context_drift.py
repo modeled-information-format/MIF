@@ -47,7 +47,7 @@ ROOT = Path(__file__).parent.parent
 # whose contents the nested checks below compare term-by-term.
 ALLOWED_DIVERGENT = {"provenance"}
 
-# PROV relation terms (and the `id` alias) that the container context nests
+# Provenance terms (and the `id` alias) that the container context nests
 # under `provenance` but the core context defines top-level.
 PROV_SCOPED_TERMS = (
     "id",
@@ -57,6 +57,12 @@ PROV_SCOPED_TERMS = (
     "wasAssociatedWith",
     "wasRevisionOf",
     "invalidatedAtTime",
+    "sourceType",
+    "sourceRef",
+    "agent",
+    "agentVersion",
+    "confidence",
+    "trustLevel",
 )
 
 

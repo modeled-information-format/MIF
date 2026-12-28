@@ -1,5 +1,12 @@
 #!/usr/bin/env python3
-"""Structural guard for the #230 bug class recurring: a `relationships[].type`
+"""Every `mif:` term that a context or the ontology export uses is in the vocabulary.
+
+main() checks two things: that each `mif:` IRI in the three contexts, and each class that
+the ontology export writes, has an entry in `public/ns/vocabulary.jsonld`, and that the
+core relationship types are classes there.
+The rest of this text is about the second check, which came first.
+
+Structural guard for the #230 bug class recurring: a `relationships[].type`
 core term declared in `schema/context.jsonld` but never actually registered
 in `public/ns/vocabulary.jsonld`, so it silently resolves to nothing a
 JSON-LD consumer can dereference. One-directional by design -- see below.
@@ -40,12 +47,48 @@ then -- building that generality now, for one property, would be solving
 a problem that doesn't exist yet.
 """
 import json
+import re
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).parent.parent
 CONTEXT = json.loads((ROOT / "schema" / "context.jsonld").read_text())["@context"]
 VOCABULARY = json.loads((ROOT / "public" / "ns" / "vocabulary.jsonld").read_text())
+
+
+# The exporter names the classes of an ontology itself; no context has them.
+EXPORTER = ROOT / "scripts" / "yaml2jsonld.py"
+CONTEXT_FILES = ("context.jsonld", "container-context.jsonld", "ontology/ontology.context.jsonld")
+
+
+def _mif_iris(node: object) -> set[str]:
+    """Every `mif:` IRI that a context maps a term to, at any depth."""
+    if isinstance(node, str):
+        return {node} if node.startswith("mif:") else set()
+    if isinstance(node, dict):
+        return set().union(*(_mif_iris(v) for v in node.values()))
+    if isinstance(node, list):
+        return set().union(*(_mif_iris(v) for v in node))
+    return set()
+
+
+def exported_classes() -> set[str]:
+    """Every `mif:` class that the ontology export writes as an `@type`."""
+    text = EXPORTER.read_text(encoding="utf-8")
+    classes = re.findall(r'"@type"\]?\s*[:=]\s*"(mif:\w+)"', text)
+    # A type written in another way would be missed without a word.
+    if not classes or len(classes) != len(re.findall(r"""["']@type["']""", text)):
+        raise SystemExit(f"FAIL: cannot read every @type in scripts/{EXPORTER.name}; update exported_classes()")
+    return set(classes)
+
+
+def undefined_terms() -> list[str]:
+    defined = {entry.get("@id") for entry in VOCABULARY.get("@graph", [])}
+    return [f"{iri} (scripts/{EXPORTER.name})" for iri in sorted(exported_classes() - defined)] + [
+        f"{iri} (schema/{name})"
+        for name in CONTEXT_FILES
+        for iri in sorted(_mif_iris(json.loads((ROOT / "schema" / name).read_text())) - defined)
+    ]
 
 
 def _registered_class_ids() -> set[str]:
@@ -66,6 +109,17 @@ def _relationship_type_terms() -> dict[str, str]:
 
 
 def main() -> int:
+    undefined = undefined_terms()
+    if "@id" in VOCABULARY:
+        print("FAIL: vocabulary.jsonld has a top-level @id, which hides its terms in a named graph")
+        return 1
+    if undefined:
+        print("FAIL: terms that a context or the ontology export uses and public/ns/vocabulary.jsonld does not define:")
+        for entry in undefined:
+            print(f"  - {entry}")
+        return 1
+    print("Every mif: term of the three contexts and the ontology export is defined in public/ns/vocabulary.jsonld.")
+
     terms = _relationship_type_terms()
     if not terms:
         print(
