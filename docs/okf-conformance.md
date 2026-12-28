@@ -98,7 +98,7 @@ bundle:
 7. **Custom relationship type registry (opt-in).** Once a bundle has a
    `.mif/config.yaml` declaring `relationship_types` (SPECIFICATION.md §8.1/8.3),
    every namespaced (custom) relationship type used in that bundle must be
-   declared there. Bundles without `.mif/config.yaml`, and bundles whose file
+   declared there, as a type or as the `inverse` of one. Bundles without `.mif/config.yaml`, and bundles whose file
    has no `relationship_types` key, keep the fully-lenient
    behavior of (5)/(6) unchanged; bare/core types (no `namespace:` prefix) are
    never gated by this check.
@@ -106,8 +106,9 @@ bundle:
    relationship metadata values are checked against that type's declared
    `properties[]` (`type`/`enum`/`range`), when present in the metadata — e.g.
    a property declared `range: [0.0, 1.0]` rejects a metadata value of `5.0`.
-   `inverse`/`symmetric` are declaration-only and not checked (they describe a
-   cross-relationship graph shape, not a single relationship's own values).
+   An `enum` or `range` that does not fit the property's type gives a warning.
+   No check looks for the matching edge of an `inverse` or `symmetric` type (they
+   describe a cross-relationship graph shape, not a single relationship's own values).
 9. **Links to another bundle (warnings, with `--resolve-links`).** A bundle's
    `.mif/config.yaml` may declare `linked_bundles` (SPECIFICATION.md §5.3.1);
    a name declared twice there is an error. With `--resolve-links`, every
@@ -119,6 +120,8 @@ bundle:
    machine are read, and never one that is the bundle itself or a folder that
    holds it. A location that cannot be examined or listed is reported in the
    same way.
+10. **One `id`, one concept (warning).** Two concepts of a bundle with the same
+    `id` are reported, because a link to that `id` leads to only one of them.
 
 Run it with:
 

@@ -44,8 +44,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).parent.parent
-CONTEXT = json.loads((ROOT / "schema" / "context.jsonld").read_text())["@context"]
-SCHEMA = json.loads((ROOT / "schema" / "mif.schema.json").read_text())
+CONTEXT = json.loads((ROOT / "schema" / "context.jsonld").read_text(encoding="utf-8"))["@context"]
+SCHEMA = json.loads((ROOT / "schema" / "mif.schema.json").read_text(encoding="utf-8"))
 
 
 # Terms whose schema property has no list of values, on purpose.

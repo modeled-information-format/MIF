@@ -48,7 +48,7 @@ PAGES: dict[str, tuple[str, str, list[str]]] = {
     ),
     "file-format": (
         "File Format",
-        "File extensions, encoding requirements, and YAML frontmatter structure.",
+        "File extensions, file names, and the directory structure of a bundle.",
         ["3"],
     ),
     "data-model": (
@@ -118,7 +118,7 @@ PAGES: dict[str, tuple[str, str, list[str]]] = {
     ),
     "security": (
         "Security",
-        "Security considerations and IANA media type registrations.",
+        "Security considerations, and the media types and identifiers that MIF uses.",
         ["18", "19"],
     ),
     "appendices": (

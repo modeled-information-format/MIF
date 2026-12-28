@@ -153,8 +153,12 @@ relationship_types:
         type: boolean
 ```
 
+A property can limit its values: `enum` lists the values that a `string` may have, and
+`range` gives the lowest and the highest value of an `integer` or a `decimal`, for example
+`range: [0.0, 1.0]`. A `date` has the form `YYYY-MM-DD`.
+
 `namespaces` gives each prefix its IRI. The converter writes it into the `@context` of
-the projection. A prefix without an entry is not expanded: RDF then has the address
+the projection: `emit-jsonld` always, and `to-jsonld` when `--bundle` names the bundle. A prefix without an entry is not expanded: RDF then has the address
 `farm:breeds-with` itself, which leads nowhere. An IRI SHOULD end
 with `/` or `#`, because JSON-LD does not expand the prefix otherwise. A prefix has only
 lowercase letters and digits. It SHOULD NOT be a term of the MIF context, such as

@@ -86,11 +86,11 @@ def _files(version: str) -> list[str]:
 
 
 def _git(*args: str) -> str:
-    return subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True, check=True).stdout.strip()
+    return subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True, encoding="utf-8", check=True).stdout.strip()
 
 
 def _git_tree(ref: str) -> str | None:
-    out = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "-q", "--verify", ref], capture_output=True, text=True)
+    out = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "-q", "--verify", ref], capture_output=True, text=True, encoding="utf-8")
     return out.stdout.strip() if out.returncode == 0 else None
 
 
@@ -113,7 +113,7 @@ def list_problems() -> list[str]:
         str(f.relative_to(SOURCE_ROOT).as_posix())
         for pattern in ("*.schema.json", "*.jsonld") for f in SOURCE_ROOT.rglob(pattern)
     }
-    index = json.loads((SCHEMA_ROOT / "index.json").read_text())
+    index = json.loads((SCHEMA_ROOT / "index.json").read_text(encoding="utf-8"))
     base = index["canonicalBase"].rstrip("/")
     catalog = {s["canonical"][len(base) + 1 :] for s in index.get("schemas", [])}
     return [
@@ -128,7 +128,7 @@ def _tree(folder: Path) -> dict[str, bytes]:
 
 def alias_problems() -> list[str]:
     """Where a folder that index.json names is gone, or an alias is not a copy of its version."""
-    index = json.loads((SCHEMA_ROOT / "index.json").read_text())
+    index = json.loads((SCHEMA_ROOT / "index.json").read_text(encoding="utf-8"))
     problems = [f"public/schema/{v} is missing" for v in index["versions"] if not (SCHEMA_ROOT / v).is_dir()]
     named = {d.name for d in SCHEMA_ROOT.iterdir() if d.is_dir() and re.fullmatch(r"latest|v\d+", d.name)}
     for alias in sorted(named | set(index["aliases"])):
@@ -164,7 +164,7 @@ def _tagged_mirrors() -> set[str]:
     mirrors of releases made after it was cut."""
     tags = subprocess.run(
         ["git", "-C", str(ROOT), "tag", "--list", "v*", "--merged", "HEAD"],
-        capture_output=True, text=True, check=True,
+        capture_output=True, text=True, encoding="utf-8", check=True,
     ).stdout
     versions = {t[1:] for t in tags.split() if SEMVER.match(t[1:])}
     return {v for v in versions if _git_tree(f"refs/tags/v{v}:public/schema/{v}")}
@@ -173,7 +173,7 @@ def _tagged_mirrors() -> set[str]:
 def _uncommitted(version: str) -> bool:
     out = subprocess.run(
         ["git", "-C", str(ROOT), "status", "--porcelain", "--", f"public/schema/{version}"],
-        capture_output=True, text=True, check=True,
+        capture_output=True, text=True, encoding="utf-8", check=True,
     )
     return bool(out.stdout.strip())
 
@@ -181,13 +181,13 @@ def _uncommitted(version: str) -> bool:
 def released_problems() -> list[str]:
     """Mirrors that are gone, or that differ from their release tag or recorded state."""
     shallow = subprocess.run(
-        ["git", "-C", str(ROOT), "rev-parse", "--is-shallow-repository"], capture_output=True, text=True, check=True
+        ["git", "-C", str(ROOT), "rev-parse", "--is-shallow-repository"], capture_output=True, text=True, encoding="utf-8", check=True
     )
     if shallow.stdout.strip() == "true":
         return ["this checkout has no full history, so releases can be missed: run git fetch --unshallow --tags"]
     problems = []
     folders = {d.name for d in SCHEMA_ROOT.iterdir() if d.is_dir() and SEMVER.match(d.name)}
-    listed = set(json.loads((SCHEMA_ROOT / "index.json").read_text()).get("versions", []))
+    listed = set(json.loads((SCHEMA_ROOT / "index.json").read_text(encoding="utf-8")).get("versions", []))
     # Not only the folders: a mirror that was deleted has none.
     mirrors = sorted(folders | listed | set(KNOWN_MIRRORS) | _tagged_mirrors(), key=_semver_key)
     for version in mirrors:
@@ -232,7 +232,7 @@ def _copy_set(dest_dir: Path, version: str, check: bool, missing: list[str]) -> 
 
 def _update_index(version: str, check: bool, problems: list[str]) -> None:
     index_path = SCHEMA_ROOT / "index.json"
-    index = json.loads(index_path.read_text())
+    index = json.loads(index_path.read_text(encoding="utf-8"))
 
     versions = sorted(set(index.get("versions", [])) | {version}, key=_semver_key)
     newest = versions[-1]
@@ -289,7 +289,7 @@ def _update_index(version: str, check: bool, problems: list[str]) -> None:
                 ver[alias] = f"{base}/{alias}/{rel}"
             else:
                 ver.pop(alias, None)
-    index_path.write_text(json.dumps(index, indent=2) + "\n")
+    index_path.write_text(json.dumps(index, indent=2) + "\n", encoding="utf-8")
 
 
 def main() -> int:
@@ -326,7 +326,7 @@ def main() -> int:
     if not args.check:
         if _git_tree(f"refs/tags/v{version}"):
             problems.append(f"v{version} is already tagged, and a released mirror never changes")
-        newest = max(json.loads((SCHEMA_ROOT / "index.json").read_text()).get("versions") or [version], key=_semver_key)
+        newest = max(json.loads((SCHEMA_ROOT / "index.json").read_text(encoding="utf-8")).get("versions") or [version], key=_semver_key)
         if version in KNOWN_MIRRORS:
             problems.append(f"{version} is released, and a released mirror never changes")
         elif _semver_key(version) < _semver_key(newest):

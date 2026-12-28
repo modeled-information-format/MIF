@@ -68,7 +68,7 @@ def run_diff(base: str, head: str) -> str:
             ],
             cwd=ROOT,
             capture_output=True,
-            text=True,
+            text=True, encoding="utf-8",
             check=True,
         )
     except subprocess.CalledProcessError as exc:
@@ -82,7 +82,7 @@ def run_diff(base: str, head: str) -> str:
 def audit_lines(head: str, path: str) -> set[int]:
     """The line numbers under `## Audit` in a file. Elsewhere, `L3` is a conformance level."""
     text = subprocess.run(
-        ["git", "show", f"{head}:{path}"], cwd=ROOT, capture_output=True, text=True, check=True
+        ["git", "show", f"{head}:{path}"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=True
     ).stdout
     lines, inside = set(), False
     for number, (line, in_code) in enumerate(iter_lines_with_fence(text.split("\n")), 1):

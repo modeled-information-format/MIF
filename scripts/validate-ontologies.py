@@ -21,7 +21,7 @@ from mif_convert import stringify_datetimes
 
 def load_yaml(yaml_path: Path) -> dict:
     """Load YAML file, with dates as text, because JSON has no dates."""
-    with open(yaml_path) as f:
+    with open(yaml_path, encoding="utf-8") as f:
         return stringify_datetimes(yaml.safe_load(f))
 
 

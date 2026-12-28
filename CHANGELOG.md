@@ -29,6 +29,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The converter and the validator agree with the specification where they meet.**
+  `okf_validate.py` accepts the `inverse` of a declared relationship type, such as
+  `subcog:reinforced-by`. It warns about two concepts with one `id`, and about an `enum` or
+  `range` that does not fit its property. A very long link is a broken link and no longer
+  stops the check. **Some files that passed now fail:** a frontmatter key that is there twice,
+  and a `date` property that is not `YYYY-MM-DD`.
+- **`to-markdown` names all the data that it drops**: extra classes in `@type`, extra entries
+  in `@context`, and a `description` or `timestamp` that differs from the field it mirrors.
+  With `--strict` it fails. This includes the prefixes that `emit-jsonld` writes for a bundle.
+  `to-jsonld` and `emit-jsonld` name a key that is not text, stop if a namespace is not text,
+  and report a file that cannot be written. `to-jsonld --bundle` stops if the folder is missing.
+- **The scripts read and write UTF-8 on every computer.** They used the encoding of the
+  computer, so on many Windows computers a file with an accent was refused.
+- **The specification says more about the checks.** §13.5 names what the two checks do not
+  notice and the Python packages they need, and §8.3 describes `enum` and `range`. Two
+  page descriptions on the site no longer promise content that is not there.
 - **The ontology skill's scripts are safe to use on someone else's file.** Checking an ontology
   could run code that was hidden in a discovery pattern, and converting it could run a script
   from its folder. If you checked or converted an ontology from a source that you do not trust,

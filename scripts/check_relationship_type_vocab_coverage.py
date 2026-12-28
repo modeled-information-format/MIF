@@ -52,8 +52,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).parent.parent
-CONTEXT = json.loads((ROOT / "schema" / "context.jsonld").read_text())["@context"]
-VOCABULARY = json.loads((ROOT / "public" / "ns" / "vocabulary.jsonld").read_text())
+CONTEXT = json.loads((ROOT / "schema" / "context.jsonld").read_text(encoding="utf-8"))["@context"]
+VOCABULARY = json.loads((ROOT / "public" / "ns" / "vocabulary.jsonld").read_text(encoding="utf-8"))
 
 
 MIF_NS = "https://mif-spec.dev/ns/"
@@ -94,7 +94,7 @@ def undefined_terms() -> list[str]:
     return [f"{iri} (scripts/{EXPORTER.name})" for iri in sorted(exported_classes() - defined)] + [
         f"{iri} (schema/{name})"
         for name in CONTEXT_FILES
-        for iri in sorted(_mif_iris(json.loads((ROOT / "schema" / name).read_text())) - defined)
+        for iri in sorted(_mif_iris(json.loads((ROOT / "schema" / name).read_text(encoding="utf-8"))) - defined)
     ]
 
 

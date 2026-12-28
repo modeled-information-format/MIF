@@ -111,8 +111,9 @@ python scripts/mif_convert.py emit-jsonld examples --out-dir jsonld
 The converter carries MIF's own fields and everything under `extensions`. A
 top-level key that is not a MIF field is not carried: `to-jsonld`,
 `to-markdown` and `emit-jsonld` print a warning on standard error that names
-it. Add `--strict` to make them exit 1 and write nothing instead. Put data
-that MIF does not define under `extensions`.
+it. `to-markdown` does the same for other data that Markdown cannot hold, such as an extra
+class in `@type` or an extra prefix in `@context`. Add `--strict` to make them exit 1 and
+write nothing instead. Put data that MIF does not define under `extensions`.
 
 ## Key Features
 
