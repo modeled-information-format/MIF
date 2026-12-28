@@ -116,7 +116,7 @@ def _own_terms(core: dict, container: dict) -> set[str]:
 def _terms_turned_off(container: dict) -> set[str]:
     """The terms that `payload` sets to null, so that they do not reach a record."""
     scoped = _nested(container, "payload", "@context")
-    first = scoped[0] if isinstance(scoped, list) and isinstance(scoped[0], dict) else {}
+    first = scoped[0] if isinstance(scoped, list) and scoped and isinstance(scoped[0], dict) else {}
     return {term for term, value in first.items() if value is None}
 
 

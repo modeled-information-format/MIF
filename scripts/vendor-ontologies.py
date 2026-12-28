@@ -95,20 +95,22 @@ def gh_json(*args: str):
 def resolve_tag(ref: str | None) -> str:
     if ref:
         return ref if ref.startswith("v") else f"v{ref}"
-    releases = gh_json(
-        "release", "list", "--repo", REPO, "--json", "tagName,isDraft", "--limit", "1"
-    )
-    if not releases:
+    tags = all_release_tags()
+    if not tags:
         print(f"vendor-ontologies: no releases found in {REPO}", file=sys.stderr)
         raise SystemExit(1)
-    return releases[0]["tagName"]
+    return max(tags, key=lambda t: _semver_key(t.lstrip("v")))
 
 
 def all_release_tags() -> list[str]:
+    """The published X.Y.Z releases: no drafts, and no pre-releases."""
     releases = gh_json(
-        "release", "list", "--repo", REPO, "--json", "tagName,isDraft", "--limit", "100"
+        "release", "list", "--repo", REPO, "--json", "tagName,isDraft,isPrerelease", "--limit", "100"
     )
-    return [r["tagName"] for r in releases if not r["isDraft"]]
+    return [
+        r["tagName"] for r in releases
+        if not r["isDraft"] and not r["isPrerelease"] and SEMVER.match(r["tagName"].lstrip("v"))
+    ]
 
 
 def verify_attestations(tarball: Path) -> None:
@@ -162,6 +164,12 @@ def _semver_key(v: str) -> tuple[int, int, int]:
     return (int(a), int(b), int(c))
 
 
+def _aliases(versions: list[str]) -> dict[str, str]:
+    """latest and each vMAJOR, with the version that each one names."""
+    ordered = sorted(set(versions), key=_semver_key)
+    return {"latest": ordered[-1], **{f"v{v.split('.')[0]}": v for v in ordered}}
+
+
 def _canonical_names() -> list[str]:
     names = []
     for j in sorted(ROOT.glob("*.ontology.jsonld")):
@@ -176,18 +184,14 @@ def build_index(attested_core: dict, versions: list[str]) -> dict:
     discovery aliases/URLs. Never recomputes the core fields themselves --
     those come verbatim from the tarball's own index.json."""
     versions = sorted(set(versions), key=_semver_key)
-    newest = versions[-1]
-    majors = sorted({v.split(".")[0] for v in versions}, key=int)
-    aliases = {"latest": newest}
-    for m in majors:
-        aliases[f"v{m}"] = max((v for v in versions if v.split(".")[0] == m), key=_semver_key)
+    aliases = _aliases(versions)
 
     names = _canonical_names()
     ontologies = {}
     for name in names:
         core = attested_core.get(name, {})
         versioned = {}
-        for alias in (*versions, "latest", *(f"v{m}" for m in majors)):
+        for alias in (*versions, *aliases):
             if (ROOT / alias / f"{name}.ontology.jsonld").is_file():
                 versioned[alias] = f"{CANONICAL_BASE}{alias}/{name}.ontology.jsonld"
         ontologies[name] = {
@@ -327,31 +331,24 @@ def _build(tag: str, all_tags: list[str]) -> dict:
             continue
         fetched_index_by_tag[version] = json.loads(idx_path.read_text())
 
-    # Refresh <latest_version>/, latest/, and vMAJOR/ as copies of the newest
-    # tag's canonical *.ontology.{yaml,jsonld} pairs only -- NOT a copytree of
-    # ROOT itself, which now also contains sibling version/alias
-    # subdirectories (copying a directory into its own descendant is invalid
-    # and would recurse). The target tag's own files land directly in ROOT
-    # (see the fetch loop above), so unlike historical tags it has no
-    # public/ontologies/<version>/ snapshot yet -- include latest_version
-    # here so the immutable per-release pin (documented above and in the
-    # generated index page) also resolves for the current release, not just
-    # for superseded ones.
-    latest_version = tag.lstrip("v")
-    canonical_files = [
-        p for p in ROOT.iterdir()
-        if p.is_file() and (p.name.endswith(".ontology.yaml") or p.name.endswith(".ontology.jsonld"))
-    ]
-    for alias_dir in (latest_version, "latest", f"v{latest_version.split('.')[0]}"):
-        dst = ROOT / alias_dir
+    # The target tag's own files land directly in ROOT (see the fetch loop above), so
+    # unlike the other tags it has no public/ontologies/<version>/ yet. Then fill latest/
+    # and each vMAJOR/ from the version that index.json names for it, which is not the
+    # target when that is an older release. Only the *.ontology.{yaml,jsonld} pairs are
+    # copied, NOT a copytree: ROOT also holds the version folders.
+    target = tag.lstrip("v")
+    versions = list(fetched_index_by_tag)
+    folders = [(ROOT, target), *((ROOT / version, alias) for alias, version in _aliases(versions).items())]
+    for src, name in folders:
+        dst = ROOT / name
         if dst.exists():
             shutil.rmtree(dst)
         dst.mkdir(parents=True)
-        for f in canonical_files:
-            shutil.copy2(f, dst / f.name)
+        for f in src.iterdir():
+            if f.is_file() and f.name.endswith((".ontology.yaml", ".ontology.jsonld")):
+                shutil.copy2(f, dst / f.name)
 
-    attested_core = fetched_index_by_tag[latest_version]["ontologies"]
-    versions = list(fetched_index_by_tag.keys())
+    attested_core = fetched_index_by_tag[target]["ontologies"]
     index = build_index(attested_core, versions)
     (ROOT / "index.json").write_text(json.dumps(index, indent=2) + "\n")
     (ROOT / "index.html").write_text(build_html(index))

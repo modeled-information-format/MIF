@@ -30,9 +30,8 @@ being present would still read as "covered").
 A property with `@type:@vocab` but no matching schema `enum` (e.g. the
 free-form kebab-case `Relationship.type`, or a term whose schema property
 uses a different name than its JSON-LD term key) has nothing to check
-against and is reported as SKIPPED, not silently dropped -- so "no enum
-exists" and "enum exists but wasn't found" are distinguishable in the
-output. `_schema_enum` also returns the FIRST enum found for a given
+against. It is SKIPPED if `WITHOUT_ENUM` names it, and fails otherwise,
+because an enum that moved behind a `$ref` or an `anyOf` looks the same. `_schema_enum` also returns the FIRST enum found for a given
 property name across `$defs` entries, not the one for a specific type;
 today no two `$defs` entries define different enums under the same
 property name for any vocab-typed term, but this is a known limitation if
@@ -47,6 +46,10 @@ from pathlib import Path
 ROOT = Path(__file__).parent.parent
 CONTEXT = json.loads((ROOT / "schema" / "context.jsonld").read_text())["@context"]
 SCHEMA = json.loads((ROOT / "schema" / "mif.schema.json").read_text())
+
+
+# Terms whose schema property has no list of values, on purpose.
+WITHOUT_ENUM = {"relationships.type"}
 
 
 def _schema_enum(prop: str) -> list[str] | None:
@@ -106,7 +109,11 @@ def main() -> int:
     checked = 0
     for f in findings:
         if f["enum"] is None:
-            print(f"SKIP: {f['path']} -- no matching schema enum found for this property name")
+            if f["path"] in WITHOUT_ENUM:
+                print(f"SKIP: {f['path']} -- free-form by design")
+            else:
+                print(f"FAIL: {f['path']} -- no matching schema enum found for this property name")
+                failed.append(f["path"])
             continue
         checked += 1
         label = f"{f['path']} ({len(f['enum'])} enum values)"

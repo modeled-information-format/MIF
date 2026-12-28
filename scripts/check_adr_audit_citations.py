@@ -32,6 +32,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from build_spec_pages import iter_lines_with_fence
+
 ROOT = Path(__file__).parent.parent
 
 # A markdown table row: starts with `|`, and somewhere in it a raw line-number
@@ -40,7 +42,7 @@ TABLE_ROW = re.compile(r"^\s*\|")
 RAW_LINE_CITATION = re.compile(r"\bL\d+(?:-L\d+)?\b")
 
 DIFF_HEADER = re.compile(r"^\+\+\+ b/(.+)$")
-HUNK_HEADER = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@")
+HUNK_HEADER = re.compile(r"^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
 
 
 def run_diff(base: str, head: str) -> str:
@@ -59,7 +61,9 @@ def run_diff(base: str, head: str) -> str:
     try:
         result = subprocess.run(
             [
-                "git", "diff", "-M", "--unified=0", f"{base}...{head}", "--",
+                # The settings of the person who runs this must not change the headers.
+                "git", "-c", "core.quotePath=false", "diff", "--no-ext-diff", "--no-color",
+                "--src-prefix=a/", "--dst-prefix=b/", "-M", "--unified=0", "--inter-hunk-context=0", f"{base}...{head}", "--",
                 "docs/adr/*.md", "docs/adr/**/*.md", "adr/*.md", "adr/**/*.md",
             ],
             cwd=ROOT,
@@ -75,31 +79,50 @@ def run_diff(base: str, head: str) -> str:
     return result.stdout
 
 
-def find_violations(diff_text: str) -> list[tuple[str, int, str]]:
+def audit_lines(head: str, path: str) -> set[int]:
+    """The line numbers under `## Audit` in a file. Elsewhere, `L3` is a conformance level."""
+    text = subprocess.run(
+        ["git", "show", f"{head}:{path}"], cwd=ROOT, capture_output=True, text=True, check=True
+    ).stdout
+    lines, inside = set(), False
+    for number, (line, in_code) in enumerate(iter_lines_with_fence(text.split("\n")), 1):
+        if not in_code and re.match(r"##? ", line):
+            inside = bool(re.match(r"## Audit\b", line))
+        elif inside:
+            lines.add(number)
+    return lines
+
+
+def find_violations(diff_text: str, head: str) -> list[tuple[str, int, str]]:
     """Returns (file, new_line_number, line_content) for every added line in
-    a docs/adr/*.md file that is a table row containing a raw L\\d+ citation."""
+    an Audit table of a docs/adr/*.md file that has a raw L\\d+ citation."""
     violations: list[tuple[str, int, str]] = []
     current_file = None
-    next_line = None
+    audit: set[int] = set()
+    next_line = 0
+    in_hunk = 0  # changed lines still to come
 
-    for line in diff_text.splitlines():
-        header_match = DIFF_HEADER.match(line)
+    for line in diff_text.split("\n"):
+        # Inside a hunk, a changed line can look like a header.
+        header_match = None if in_hunk else DIFF_HEADER.match(line)
         if header_match:
-            current_file = header_match.group(1)
-            next_line = None
+            current_file = header_match.group(1).rstrip("\t")  # git ends a name with spaces so
+            audit = audit_lines(head, current_file)
             continue
 
-        hunk_match = HUNK_HEADER.match(line)
+        hunk_match = None if in_hunk else HUNK_HEADER.match(line)
         if hunk_match:
-            next_line = int(hunk_match.group(1))
+            next_line = int(hunk_match.group(2))
+            in_hunk = sum(1 if n is None else int(n) for n in hunk_match.group(1, 3))
             continue
 
-        if current_file is None or next_line is None:
+        if current_file is None or not in_hunk or not line.startswith(("+", "-")):
             continue
 
-        if line.startswith("+") and not line.startswith("+++"):
+        in_hunk -= 1
+        if line.startswith("+"):
             added = line[1:]
-            if TABLE_ROW.match(added) and RAW_LINE_CITATION.search(added):
+            if next_line in audit and TABLE_ROW.match(added) and RAW_LINE_CITATION.search(added):
                 violations.append((current_file, next_line, added.strip()))
             next_line += 1
         # Removed ("-") lines don't consume a new-file line number, and
@@ -116,7 +139,7 @@ def main() -> int:
     args = parser.parse_args()
 
     diff_text = run_diff(args.base, args.head)
-    violations = find_violations(diff_text)
+    violations = find_violations(diff_text, args.head)
 
     if not violations:
         print(f"No new raw line-number citations added to docs/adr/*.md Audit tables ({args.base}...{args.head}).")

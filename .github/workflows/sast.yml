@@ -6,9 +6,9 @@ name: sast
 
 "on":
   push:
-    branches: [main, "develop/v*"]
+    branches: [main, "release/**", "develop/v*"]
   pull_request:
-    branches: [main, "develop/v*"]
+    branches: [main, "release/**", "develop/v*"]
   schedule:
     - cron: "37 4 * * 1"
   workflow_dispatch: {}
