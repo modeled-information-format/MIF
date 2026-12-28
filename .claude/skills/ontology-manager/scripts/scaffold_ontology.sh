@@ -61,7 +61,7 @@ if [[ -n "$EXTENDS" ]]; then
 			echo "Error: parent ID '$base' must match ^[a-z][a-z0-9-]*$" >&2
 			exit 1
 		fi
-		EXTENDS_BLOCK+=$'\n'"    - $base"
+		EXTENDS_BLOCK+=$'\n'"    - \"$base\""
 	done
 fi
 
@@ -73,7 +73,7 @@ cat <<EOF
 # Schema: https://mif-spec.dev/schema/ontology/ontology.schema.json
 
 ontology:
-  id: $ID
+  id: "$ID"
   version: "$VERSION"
   description: >-
     TODO: Describe this ontology

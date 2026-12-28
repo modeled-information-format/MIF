@@ -39,6 +39,13 @@ if [[ ! -f "$FILE" ]]; then
 	exit 1
 fi
 
+for tool in yq jq; do
+	if ! command -v "$tool" >/dev/null 2>&1; then
+		err "$tool is missing, so nothing was checked"
+		exit 1
+	fi
+done
+
 # 2. Valid YAML
 if ! yq '.' "$FILE" >/dev/null 2>&1; then
 	err "Invalid YAML syntax"
@@ -51,7 +58,14 @@ if [[ "$(yq ea '[.] | length' "$FILE")" -gt 1 ]]; then
 fi
 ok "Valid YAML syntax"
 JSON=$(yq -o=json '.' "$FILE")
-query() { jq -r "$1" <<<"$JSON" 2>/dev/null || true; }
+# query <filter> <what it reads>: puts the result in OUT. A query that fails is an error in
+# the file. It must not look like a check that passed.
+query() {
+	if ! OUT=$(jq -r "$1" <<<"$JSON" 2>&1); then
+		err "$2 cannot be read (${OUT##*$'\n'})"
+		OUT=""
+	fi
+}
 
 # 3. Required: ontology.id
 ID=$(yq -r '.ontology.id // ""' "$FILE")
@@ -78,12 +92,13 @@ else
 fi
 
 # 5. Namespace type_hint values
+query '.namespaces | .. | objects | .type_hint? // empty | scalars' "Namespaces"
 while read -r hint; do
 	case "$hint" in
 	"" | semantic | episodic | procedural) ;;
 	*) err "Invalid type_hint: '$hint' (must be semantic|episodic|procedural)" ;;
 	esac
-done <<<"$(query '.namespaces | .. | objects | .type_hint? // empty | scalars')"
+done <<<"$OUT"
 ok "Namespace type_hints validated"
 
 # 6. Entity type checks
@@ -92,14 +107,16 @@ if [[ "$ET_COUNT" -gt 0 ]]; then
 	# Check each entity name format
 	# The loops read from <<<, not from a pipe: a loop behind a pipe runs in a
 	# subshell, and the errors it counts are lost.
+	query '.entity_types[] | "name:\(.name // "")"' "Entity types"
 	while read -r name; do
+		[[ -z "$name" ]] && continue
 		name="${name#name:}" # the mark keeps the line of an empty last name
 		if [[ -z "$name" ]]; then
 			err "An entity type has no name"
 		elif [[ ! "$name" =~ ^[a-z][a-z0-9-]*$ ]]; then
 			err "Entity name '$name' must match ^[a-z][a-z0-9-]*$"
 		fi
-	done <<<"$(query '.entity_types[] | "name:\(.name // "")"')"
+	done <<<"$OUT"
 	# Check base types
 	while read -r base; do
 		case "$base" in
@@ -114,14 +131,21 @@ fi
 DEFINED_TRAITS=$(yq -r '.traits | keys | .[]' "$FILE" 2>/dev/null || true)
 HAS_EXTENDS=$(yq -r '.ontology.extends | length' "$FILE" 2>/dev/null || echo 0)
 
+query '(.entity_types // [] | .[] | .traits // [] | .[]), (.traits // {} | .[] | objects | .extends // [] | .[])' "Trait references"
+INHERITED=""
 while read -r trait; do
 	if [[ -n "$trait" ]] && ! grep -qxF -- "$trait" <<<"$DEFINED_TRAITS"; then
 		if [[ "$HAS_EXTENDS" -eq 0 ]]; then
 			err "Trait '$trait' referenced but not defined"
+		else
+			INHERITED+="${INHERITED:+, }$trait"
 		fi
 	fi
-done <<<"$(query '.entity_types[]?.traits[]?')"
+done <<<"$(sort -u <<<"$OUT")"
 ok "Trait references checked"
+if [[ -n "$INHERITED" ]]; then
+	echo "  NOTE:  Not defined here, so a parent ontology must define: $INHERITED"
+fi
 
 # 8. Discovery pattern regex validation
 # Each pattern stays in its JSON form, and goes to Python as an argument. It must never
@@ -129,6 +153,11 @@ ok "Trait references checked"
 # reason Python must not load modules from the current folder (-I).
 PAT_COUNT=0
 PAT_ERR=0
+query '.discovery | (.content_patterns[]?.pattern, .file_patterns[]?.pattern, .patterns[]?.content_pattern) // empty | @json' "Discovery patterns"
+if [[ -n "$OUT" ]] && ! command -v python3 >/dev/null 2>&1; then
+	warn "discovery patterns were not checked, because python3 is missing"
+	OUT=""
+fi
 while IFS= read -r pat; do
 	[[ -z "$pat" || "$pat" == '""' ]] && continue
 	PAT_COUNT=$((PAT_COUNT + 1))
@@ -136,7 +165,7 @@ while IFS= read -r pat; do
 		err "Invalid regex in discovery pattern: $pat"
 		PAT_ERR=$((PAT_ERR + 1))
 	fi
-done <<<"$(query '.discovery | (.content_patterns[]?.pattern, .file_patterns[]?.pattern, .patterns[]?.content_pattern) // empty | @json')"
+done <<<"$OUT"
 if [[ "$PAT_COUNT" -gt 0 ]]; then
 	ok "Discovery patterns: $PAT_COUNT checked, $PAT_ERR invalid"
 fi

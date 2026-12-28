@@ -26,6 +26,11 @@ trap 'rm -rf "$TMP"' EXIT
 BASE="${INPUT%.yaml}"
 BASE="${BASE%.yml}"
 
+if [[ "$MODE" != json2yaml && "$(yq ea '[.] | length' "$INPUT")" -gt 1 ]]; then
+	echo "Error: $INPUT holds more than one YAML document" >&2
+	exit 1
+fi
+
 case "$MODE" in
 yaml2json)
 	OUTPUT="${OUTPUT:-$BASE.json}"
@@ -34,7 +39,12 @@ yaml2json)
 
 json2yaml)
 	OUTPUT="${OUTPUT:-${INPUT%.json}.yaml}"
-	yq -p=json -o=yaml '.' "$INPUT" >"$TMP/out"
+	# With quotes, because YAML 1.1 tools read a plain no, on, or 12:30:00 as something else.
+	# A text with line breaks becomes a block, which is always text.
+	yq -p=json -o=yaml '
+    (.. | select(tag == "!!str" and (test("\n") | not))) style="double" |
+    (... | select(is_key and test("(?i)^(y|n|yes|no|on|off|[-+.0-9=<].*)$"))) style="double"
+  ' "$INPUT" >"$TMP/out"
 	;;
 
 yaml2jsonld)

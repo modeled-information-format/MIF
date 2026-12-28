@@ -34,8 +34,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   from its folder. If you checked or converted an ontology from a source that you do not trust,
   look at what it contains. The conversion no longer destroys a file that is both input and
   output, and `json2yaml` writes YAML. The validator also reports a missing schema file, a
-  missing entity name, and wrong patterns for file names. The summary counts namespaces and
-  lists unified patterns.
+  missing entity name, wrong patterns for file names, a section that it cannot read, and
+  traits that extend an undefined one. It names the traits that a parent must define. The
+  summary counts and lists all namespaces, and lists unified patterns. JSON to YAML puts text
+  in quotes, because `no` and `on` became true or false.
 - **The validators check every file, and never pass when they checked nothing.** Some bundles
   that passed now fail. `okf_validate.py` refuses a bundle without concepts and
   `relationships` that is not a list or has an entry without fields, and one bad file no

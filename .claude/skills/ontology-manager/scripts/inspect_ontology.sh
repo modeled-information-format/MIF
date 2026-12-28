@@ -46,6 +46,10 @@ all | entities | namespaces | traits | relationships | discovery) ;;
 	;;
 esac
 
+if [[ "$(yq ea '[.] | length' "$FILE")" -gt 1 ]]; then
+	echo "Error: $FILE holds more than one YAML document" >&2
+	exit 1
+fi
 DATA=$(yq -o=json '.' "$FILE")
 query() { jq -r "$1" <<<"$DATA"; }
 
@@ -71,10 +75,13 @@ show_header() {
 show_namespaces() {
 	echo "NAMESPACES:"
 	query '
+    def children(indent):
+      (.children? // {}) | to_entries[] |
+      indent + .key + " - " + (.value.description? // "no description"),
+      (.value | children(indent + "  "));
     .namespaces // {} | to_entries[] |
     "  " + .key + " (" + (.value.type_hint? // "?") + ")",
-    (.value.children? // {} | to_entries[] |
-      "    " + .key + " - " + (.value.description? // "no description"))
+    (.value | children("    "))
   '
 }
 
@@ -93,8 +100,8 @@ show_traits() {
 	query '
     .traits // {} | to_entries[] |
     "  " + .key +
-    (if .value.fields? then " fields=" + (.value.fields | keys | join(",")) else "" end) +
-    (if .value.description? then "\n    " + .value.description else "" end)
+    (if (.value.fields? // null) then " fields=" + (.value.fields | keys | join(",")) else "" end) +
+    ((.value.description? // (.value | strings) // null) | if . then "\n    " + . else "" end)
   '
 }
 
@@ -103,7 +110,7 @@ show_relationships() {
 	query '
     .relationships // {} | to_entries[] |
     "  " + .key +
-    (if .value.symmetric? then " [symmetric]" else " [directed]" end) +
+    (if (.value.symmetric? // false) then " [symmetric]" else " [directed]" end) +
     (if (.value.from? // [] | length) > 0 then " from=" + (.value.from | join(",")) else "" end) +
     (if (.value.to? // [] | length) > 0 then " to=" + (.value.to | join(",")) else "" end)
   '
@@ -117,12 +124,12 @@ show_discovery() {
 	echo "  Content patterns:"
 	query '
     .discovery.content_patterns // [] | .[] |
-    "    " + (.namespace // (.namespaces // [] | join(","))) + " <- /" + (.pattern // "?") + "/"
+    "    " + ([.suggest_entity, .namespace, (.namespaces // [])[]] | map(select(.)) | join(", ")) + " <- /" + (.pattern // "?") + "/"
   '
 	echo "  File patterns:"
 	query '
     .discovery.file_patterns // [] | .[] |
-    "    " + (.namespaces // [] | join(",")) + " <- /" + (.pattern // "?") + "/"
+    "    " + ([.suggest_entity, (.namespaces // [])[]] | map(select(.)) | join(", ")) + " <- /" + (.pattern // "?") + "/"
   '
 	echo "  Unified patterns:"
 	query '

@@ -142,11 +142,53 @@ def test_the_converter_beside_the_input_is_not_run(tmp_path):
         ("traits: { ab: {} }\nentity_types: [{ name: t, base: semantic, traits: ['a.'] }]\n", "'a.' referenced"),
         ("namespaces: { _semantic: { type_hint: wrong } }\n", "Invalid type_hint: 'wrong'"),
         ("---\nother: 1\n", "more than one YAML document"),
+        ("discovery: { content_patterns: [text, { pattern: '(' }] }\n", "Discovery patterns cannot be read"),
+        ("entity_types: [{ name: t, base: semantic, traits: audit }]\n", "Trait references cannot be read"),
+        ("traits: { x: { extends: [nosuch] } }\n", "'nosuch' referenced"),
     ],
 )
 def test_validator_reports(text, message, tmp_path):
     code, seen = check(tmp_path, text)
     assert code == 1 and message in seen
+
+
+def without(tmp_path: Path, tool: str) -> dict[str, str]:
+    """An environment in which one program is missing."""
+    folder = tmp_path / "bin"
+    folder.mkdir(parents=True)
+    for name in ("bash", "yq", "jq", "python3", "grep", "sort", "mktemp", "rm", "head", "cat"):
+        if name != tool:
+            (folder / name).symlink_to(shutil.which(name))
+    return {**os.environ, "PATH": str(folder)}
+
+
+def test_a_missing_program_is_reported(tmp_path):
+    path = str(ontology_file(tmp_path, "discovery: { content_patterns: [{ pattern: x }] }\n"))
+    result = run("validate_ontology.sh", path, env=without(tmp_path / "a", "jq"))
+    assert result.returncode == 1 and "jq is missing" in result.stdout
+    result = run("validate_ontology.sh", path, env=without(tmp_path / "b", "python3"))
+    assert result.returncode == 0 and "0 error(s), 1 warning(s)" in result.stdout
+
+
+def test_traits_of_a_parent_are_named(tmp_path):
+    code, seen = check(tmp_path, "  extends: [b]\ntraits: { own: {} }\nentity_types: [{ name: t, base: semantic, traits: [own, mispelt] }]\n")
+    assert code == 0 and "must define: mispelt\n" in seen
+
+
+def test_text_stays_text_in_yaml(tmp_path):
+    source = {"ontology": {"id": "a"}, "x": ["no", "yes", "on", "12:30:00", "1.0", "a\nb", ""], "on": {"y": 1, "2026-01-01": True}}
+    path = tmp_path / "a.json"
+    path.write_text(json.dumps(source))
+    assert run("convert_format.sh", "json2yaml", str(path)).returncode == 0
+    assert yaml.safe_load((tmp_path / "a.yaml").read_text()) == source
+
+
+def test_two_documents_are_refused(tmp_path):
+    path = str(ontology_file(tmp_path, "---\nother: 1\n"))
+    for args in (["convert_format.sh", "yaml2json", path], ["convert_format.sh", "yaml2jsonld", path], ["inspect_ontology.sh", path]):
+        result = run(*args)
+        assert result.returncode == 1 and "more than one YAML document" in result.stderr
+    assert len(list(tmp_path.iterdir())) == 1
 
 
 def test_a_field_may_be_named_type_hint(tmp_path):
@@ -195,6 +237,14 @@ discovery: { patterns: [{ content_pattern: harbor, file_pattern: "**/*.py", sugg
     assert "Namespaces: 1 (2 children) | Discovery: 1 patterns" in seen
     assert seen.count("_semantic") == 1 and "port <- content /harbor/ <- file **/*.py\n" in seen
     assert json.loads(run("inspect_ontology.sh", path, "--section", "namespaces", "--json").stdout)["_semantic"]
+    text = """
+namespaces: { _semantic: { children: { x: { children: { deep: { description: D } } } } } }
+traits: { a: plain text, b: { description: B } }
+discovery: { content_patterns: [{ pattern: c, suggest_entity: port }], file_patterns: [{ pattern: f, suggest_entity: dock }] }
+"""
+    seen = run("inspect_ontology.sh", str(ontology_file(tmp_path, text))).stdout
+    for line in ("    x - no description", "      deep - D", "  a\n    plain text", "  b\n    B", "    port <- /c/", "    dock <- /f/"):
+        assert line + "\n" in seen
     result = run("inspect_ontology.sh", path, "--section", "entites")
     assert result.returncode == 1 and result.stdout == ""
 
@@ -203,4 +253,5 @@ def test_scaffold_refuses_wrong_input():
     for args in (["my-domain"], ["my-domain", "0.1.0", "--extends", "Bad Name:x"]):
         result = run("scaffold_ontology.sh", *args)
         assert result.returncode == 1 and result.stdout == "" and result.stderr
-    assert "- b\n" in run("scaffold_ontology.sh", "my-domain", "0.1.0", "--extends", "a, b").stdout
+    made = yaml.safe_load(run("scaffold_ontology.sh", "null", "0.1.0", "--extends", "no, b").stdout)["ontology"]
+    assert (made["id"], made["extends"]) == ("null", ["no", "b"])
