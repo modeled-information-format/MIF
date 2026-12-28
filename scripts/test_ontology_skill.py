@@ -278,11 +278,9 @@ def test_the_skill_behind_a_symbolic_link_uses_its_checkout(tmp_path):
 MERGE = "x-1: &one { base: semantic, name: wrong }\nx-2: &two { base: wrong }\nentity_types:\n- name: ship\n  <<: [*one, *two]\n"
 
 
-@pytest.mark.skipif(
-    subprocess.run(["yq", "--yaml-fix-merge-anchor-to-spec", "--version"], capture_output=True).returncode != 0,
-    reason="this yq cannot read merge keys by the YAML rule",
-)
 def test_a_key_wins_over_a_merge_key(tmp_path):
+    if subprocess.run(["yq", "--yaml-fix-merge-anchor-to-spec", "--version"], capture_output=True).returncode != 0:
+        pytest.skip("this yq cannot read merge keys by the YAML rule")
     path = str(ontology_file(tmp_path, MERGE))
     assert run("convert_format.sh", "yaml2json", path).returncode == 0
     assert json.loads((tmp_path / "a.ontology.json").read_text()) == yaml.safe_load(Path(path).read_text())

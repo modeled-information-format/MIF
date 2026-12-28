@@ -53,7 +53,8 @@ def test_the_examples_are_found():
 def test_markdown_example_is_valid(text, tmp_path):
     frontmatter, body = mif_convert.parse_markdown(text)
     validator().validate(mif_convert.md_to_jsonld(frontmatter, body))
-    assert UTC_TIME.fullmatch(frontmatter["created"])
+    # In the text itself, because the converter writes each time in this form.
+    assert UTC_TIME.fullmatch(re.search(r"^created: *(.*?) *$", text, re.MULTILINE)[1])
     in_frontmatter = okf_validate._frontmatter_relationships(frontmatter)
     assert sorted(in_frontmatter) == sorted(okf_validate._relationships_section(body))
 
