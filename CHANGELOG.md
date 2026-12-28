@@ -29,6 +29,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The public OpenSSF score is updated again.** The service had refused the results since
+  2026-12-12, and the job stayed green. A refusal now fails the job.
 - **The converter and the validator agree with the specification where they meet.**
   `okf_validate.py` accepts the `inverse` of a declared relationship type, such as
   `subcog:reinforced-by`. It warns about two concepts with one `id`, and about an `enum` or
