@@ -117,7 +117,11 @@ The script copies the files listed in `MIRRORED_FILES` from `public/schema/` int
 `public/schema/X.Y.Z/`, updates `public/schema/latest/`, updates
 `public/schema/vN/` (where N is the major version), and writes the updated
 `public/schema/index.json`. It refuses a version whose tag already exists, because
-a released copy never changes. Review the diff, then commit everything:
+a released copy never changes. For the same reason it refuses a version older than
+the newest one in the folder: prepare a fix of an older version on a `release/`
+branch that was cut from that version. Its schemas do not reach `mif-spec.dev`, because
+the site is built from `main`: publishing them there is not supported yet. The script
+also stops when a schema in `schema/` is missing from `MIRRORED_FILES` or from `index.json`. Review the diff, then commit everything:
 
 ```bash
 git add public/schema/ src/content/docs/specification/ VERSION.json CHANGELOG.md \
@@ -176,8 +180,7 @@ published it. Merging also moves
 mif-spec.dev's `latest`/`vN` aliases to X.Y.Z before the tag exists, so do it
 only when the release is going ahead. The order is:
 
-1. Run the dry-run (section 2) on the release-prep branch, then merge the
-   release-prep PR and confirm the org site's deploy publishes `/schema/X.Y.Z/` (the
+1. Merge the release-prep PR, run the dry-run (section 2) on `main`, and confirm the org site's deploy publishes `/schema/X.Y.Z/` (the
    `curl` checks in section 7 apply as soon as it deploys).
 2. In each downstream repo, open (or rebase) a PR that moves its pin to
    `X.Y.Z`, re-vendoring files if the schemas changed, and adapts to any rule
@@ -204,8 +207,11 @@ Trigger `release.yml` via `workflow_dispatch` to verify the full build, attest,
 and in-run verify pipeline without uploading anything.
 
 ```bash
-gh workflow run release.yml --ref chore/release-X.Y.Z
+gh workflow run release.yml --ref main
 ```
+
+The workflow refuses to start from any other branch, because a dry-run signs its
+files too. So run it after the release-prep PR is merged, and before you push the tag.
 
 To test against an existing release tag (re-attestation smoke test):
 
@@ -260,7 +266,8 @@ gh run watch "$(gh run list --workflow release.yml --limit 1 --json databaseId -
 The tag push fires `release.yml`. The workflow:
 
 1. Resolves the version from the tag name.
-2. Checks out the repo at that tag.
+2. Checks out the repo at that tag, and stops unless the commit is on `main` or on a
+   `release/` branch and every stated version is that of the tag.
 3. Builds `mif-X.Y.Z.tar.gz` (reproducible `git archive`, timestamp-stripped).
 4. Builds `mif-schemas-X.Y.Z.tar.gz` from `public/schema/X.Y.Z/` -- fails closed
    if the directory is absent.
@@ -268,8 +275,9 @@ The tag push fires `release.yml`. The workflow:
 6. Attests SLSA build provenance for both tarballs.
 7. Attests the SBOM against the source tarball.
 8. Re-verifies every attestation in-run with `--signer-workflow` pinned to this
-   workflow.
-9. Uploads all three artifacts to the release.
+   workflow, and `--source-ref` to the tag.
+9. Uploads all three artifacts to the release. It is marked "Latest" only if no
+   published release has a higher version.
 
 After the workflow completes, the release page will show:
 
@@ -328,7 +336,7 @@ gh attestation verify mif-schemas-X.Y.Z.tar.gz \
 ```
 
 `--source-ref` accepts only files that were built from the release tag. Without it,
-files from a dry-run on any branch of this repository pass too.
+files from a dry-run on `main` pass too.
 
 Both commands exit 0 on success and print the verified predicate. A non-zero exit
 means verification failed; do not use the artifact.

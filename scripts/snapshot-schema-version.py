@@ -51,6 +51,9 @@ MIRRORED_FILES = [
     "relationship-types-config.schema.json",
 ]
 
+# Files in schema/ that are not published on purpose. Empty today.
+NOT_MIRRORED: set[str] = set()
+
 # Files that joined the mirrors later. Earlier mirrors are never backfilled.
 MIRRORED_AFTER = {"relationship-types-config.schema.json": "1.6.0"}
 
@@ -82,6 +85,10 @@ def _files(version: str) -> list[str]:
     ]
 
 
+def _git(*args: str) -> str:
+    return subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True, check=True).stdout.strip()
+
+
 def _git_tree(ref: str) -> str | None:
     out = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "-q", "--verify", ref], capture_output=True, text=True)
     return out.stdout.strip() if out.returncode == 0 else None
@@ -96,6 +103,57 @@ def source_problems(version: str) -> list[str]:
             problems.append(f"source missing: schema/{rel}")
         elif not served.exists() or served.read_bytes() != src.read_bytes():
             problems.append(f"public/schema/{rel} is not the current schema/{rel}; copy it first")
+    return problems
+
+
+def list_problems() -> list[str]:
+    """Where MIRRORED_FILES differs from the files in schema/ or the catalog in index.json."""
+    listed = set(MIRRORED_FILES)
+    found = {
+        str(f.relative_to(SOURCE_ROOT).as_posix())
+        for pattern in ("*.schema.json", "*.jsonld") for f in SOURCE_ROOT.rglob(pattern)
+    }
+    index = json.loads((SCHEMA_ROOT / "index.json").read_text())
+    base = index["canonicalBase"].rstrip("/")
+    catalog = {s["canonical"][len(base) + 1 :] for s in index.get("schemas", [])}
+    return [
+        *(f"schema/{f} is in neither MIRRORED_FILES nor NOT_MIRRORED of this script" for f in sorted(found - listed - NOT_MIRRORED)),
+        *(f"index.json has no entry under 'schemas' for {f}" for f in sorted(listed - catalog)),
+    ]
+
+
+def _tree(folder: Path) -> dict[str, bytes]:
+    return {f.relative_to(folder).as_posix(): f.read_bytes() for f in folder.rglob("*") if f.is_file() and f.name != ".DS_Store"}
+
+
+def alias_problems() -> list[str]:
+    """Where a folder that index.json names is gone, or an alias is not a copy of its version."""
+    index = json.loads((SCHEMA_ROOT / "index.json").read_text())
+    problems = [f"public/schema/{v} is missing" for v in index["versions"] if not (SCHEMA_ROOT / v).is_dir()]
+    named = {d.name for d in SCHEMA_ROOT.iterdir() if d.is_dir() and re.fullmatch(r"latest|v\d+", d.name)}
+    for alias in sorted(named | set(index["aliases"])):
+        version = index["aliases"].get(alias)
+        if version is None:
+            problems.append(f"public/schema/{alias} is not an alias in index.json")
+            continue
+        have, want = _tree(SCHEMA_ROOT / alias), _tree(SCHEMA_ROOT / version)
+        problems += [
+            f"public/schema/{alias}/{f} is not the same as in public/schema/{version}"
+            for f in sorted(have.keys() | want.keys()) if have.get(f) != want.get(f)
+        ]
+    for f, content in _tree(SCHEMA_ROOT / "latest").items():
+        if not (SCHEMA_ROOT / f).is_file() or (SCHEMA_ROOT / f).read_bytes() != content:
+            problems.append(f"public/schema/{f} is not the same as in public/schema/latest")
+    problems += [
+        f"public/schema/latest/{f} is missing" for f in _files(index["aliases"]["latest"])
+        if (SCHEMA_ROOT / f).is_file() and not (SCHEMA_ROOT / "latest" / f).is_file()
+    ]
+    # A schema that no release holds yet has only its source to be compared with.
+    problems += [
+        f"public/schema/{f} and schema/{f} are not both there, or not the same" for f in MIRRORED_FILES
+        if not (SCHEMA_ROOT / "latest" / f).is_file() and f not in _files(index["aliases"]["latest"])
+        and (not (SCHEMA_ROOT / f).is_file() or not (SOURCE_ROOT / f).is_file() or (SCHEMA_ROOT / f).read_bytes() != (SOURCE_ROOT / f).read_bytes())
+    ]
     return problems
 
 
@@ -153,6 +211,11 @@ def released_problems() -> list[str]:
 
 
 def _copy_set(dest_dir: Path, version: str, check: bool, missing: list[str]) -> None:
+    for extra in sorted(_tree(dest_dir).keys() - set(_files(version))):
+        if check:
+            missing.append(f"does not belong there: {(dest_dir / extra).relative_to(SCHEMA_ROOT.parent.parent)}")
+        else:
+            (dest_dir / extra).unlink()
     for rel in _files(version):
         src = SCHEMA_ROOT / rel
         if not src.exists():
@@ -183,7 +246,11 @@ def _update_index(version: str, check: bool, problems: list[str]) -> None:
         "versions": versions,
         "aliases": aliases,
     }
+    # A version is no longer reserved once it exists.
+    reserved = {k: v for k, v in index.get("reserved", {}).items() if k not in aliases}
     if check:
+        if reserved != index.get("reserved", {}):
+            problems.append(f"index.json reserved names a version that exists: {sorted(index['reserved'].keys() - reserved.keys())}")
         for key, want in desired.items():
             if index.get(key) != want:
                 problems.append(f"index.json {key} is {index.get(key)!r}, expected {want!r}")
@@ -204,6 +271,10 @@ def _update_index(version: str, check: bool, problems: list[str]) -> None:
         return
 
     index.update(desired)
+    if reserved:
+        index["reserved"] = reserved
+    else:
+        index.pop("reserved", None)
     base = index["canonicalBase"].rstrip("/")
     for schema in index.get("schemas", []):
         canonical = schema["canonical"]
@@ -227,8 +298,15 @@ def main() -> int:
     ap.add_argument("--check", action="store_true", help="verify the mirror is present and current; write nothing")
     ap.add_argument("--source", action="store_true", help="with --check: also compare schema/ with public/schema/")
     ap.add_argument("--released", action="store_true", help="verify that every released mirror still matches its tag")
+    ap.add_argument("--aliases", action="store_true", help="verify that latest and each vN are copies of the version that index.json names")
     args = ap.parse_args()
 
+    if args.aliases:
+        problems = alias_problems()
+        for p in problems:
+            print(f"  - {p}", file=sys.stderr)
+        print("schema aliases: " + ("WRONG" if problems else "correct"))
+        return 1 if problems else 0
     if args.released:
         problems = released_problems()
         for p in problems:
@@ -236,7 +314,7 @@ def main() -> int:
         print("released schema mirrors: " + ("CHANGED" if problems else "unchanged"))
         return 1 if problems else 0
     if not args.version:
-        ap.error("a version is needed, unless --released is given")
+        ap.error("a version is needed, unless --released or --aliases is given")
 
     version = args.version.lstrip("v")
     if not SEMVER.match(version):
@@ -248,14 +326,21 @@ def main() -> int:
     if not args.check:
         if _git_tree(f"refs/tags/v{version}"):
             problems.append(f"v{version} is already tagged, and a released mirror never changes")
-        problems += source_problems(version)
+        newest = max(json.loads((SCHEMA_ROOT / "index.json").read_text()).get("versions") or [version], key=_semver_key)
+        if version in KNOWN_MIRRORS:
+            problems.append(f"{version} is released, and a released mirror never changes")
+        elif _semver_key(version) < _semver_key(newest):
+            problems.append(f"{version} is older than {newest}, the newest version here. Use a branch that does not hold {newest}")
+        elif newest == version and not _git("tag", "--list", "v*") and (SCHEMA_ROOT / version).is_dir():
+            problems.append("this clone has no release tags, so a released mirror cannot be told apart: run git fetch --tags")
+        problems += list_problems() + source_problems(version)
         if problems:
             print("snapshot refused, nothing was written:", file=sys.stderr)
             for p in problems:
                 print(f"  - {p}", file=sys.stderr)
             return 1
     elif args.source:
-        problems += source_problems(version)
+        problems += list_problems() + source_problems(version)
     _copy_set(SCHEMA_ROOT / version, version, args.check, problems)
     _copy_set(SCHEMA_ROOT / "latest", version, args.check, problems)
     _copy_set(SCHEMA_ROOT / f"v{major}", version, args.check, problems)
