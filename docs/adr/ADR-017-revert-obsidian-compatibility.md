@@ -11,7 +11,7 @@ tags:
   - vendor-neutral
 status: accepted
 created: 2026-06-29
-updated: 2026-06-29
+updated: 2026-12-27
 author: MIF Maintainers
 project: MIF
 technologies:
@@ -35,7 +35,7 @@ related:
 
 ## Status
 
-Accepted — supersedes [ADR-003](ADR-003-obsidian-compatibility.md).
+Accepted — supersedes [ADR-003](ADR-003-obsidian-compatibility.md). Amended 2026-12; see Amendment section.
 
 ## Context
 
@@ -246,6 +246,19 @@ field — is non-breaking and reaches the published mirrors at the next release
 
 - **Date:** 2026-06-29
 - **Source:** issue #183; `scripts/okf_validate.py` (`REL_LINE_RE`); `scripts/mif_convert.py` (entities passthrough); `schema/mif.schema.json` (`Relationship`, `EntityReference`).
+
+## Amendment
+
+### 2026-12-27: three corrections
+
+- **One tool does read wiki-links.** "No MIF tool ever parsed or emitted wiki-links" holds
+  for the converter, the validator, and the schema. `scripts/migrate_0_1_to_1_0.py` reads
+  the wiki-links of version 0.1 to convert them.
+- **Folders have no underscore.** "Folder-as-namespace layout" follows ADR-005 as amended
+  on this day: the prefix is for the `namespace` value.
+- **There is no 1.1.0 mirror.** The table above plans one. Version 1.1.0 was released
+  without it ([ADR-016](ADR-016-versioned-schema-mirror-publication.md), Amendment). The
+  removal of `blocks` reached the mirrors with 1.2.0.
 
 ## Audit
 

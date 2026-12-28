@@ -12,7 +12,7 @@ tags:
   - json-ld
 status: accepted
 created: 2026-06-27
-updated: 2026-06-27
+updated: 2026-12-27
 author: MIF Maintainers
 project: MIF
 technologies:
@@ -32,7 +32,7 @@ related:
 
 ## Status
 
-Accepted
+Accepted (amended 2026-12: four exceptions, and two checks; see Amendment section)
 
 ## Context
 
@@ -368,6 +368,23 @@ records of what existed at that release.
 - **Date:** 2026-06-27
 - **Source:** `public/schema/VERSIONING.md`; `public/schema/index.json`; `scripts/snapshot-schema-version.py`; `.github/workflows/release.yml`.
 - **Related ADRs:** ADR-007, ADR-011, ADR-015
+
+## Amendment
+
+### 2026-12-27: exceptions, and two checks
+
+Four versions depart from the rule that each release has an unchanged mirror:
+
+| Version | What happened |
+| --- | --- |
+| 0.1.0 | The mirror was changed before 1.0.0. It has the `mif-spec.dev` vocabulary address, and its `mif.schema.json` differs from the tag |
+| 1.1.0 | Released without a mirror |
+| 1.3.0 | `mif.schema.json` and `container.schema.json` were changed on 2026-07-15, four days after the release, so that `memoryType` alone satisfies the check |
+| 1.4.1 | The release was withdrawn, and 1.4.2 replaced it. The mirror stays, but there is no tag to compare it with |
+
+The mirrors stay as they are, because someone may use them. Two checks keep it from
+happening again: `scripts/snapshot-schema-version.py` refuses to write a version that has a
+tag, and CI compares each mirror with its tag.
 
 ## Audit
 

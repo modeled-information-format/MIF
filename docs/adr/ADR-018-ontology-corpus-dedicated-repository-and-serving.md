@@ -12,7 +12,7 @@ tags:
   - serving
 status: accepted
 created: 2026-06-30
-updated: 2026-07-11
+updated: 2026-12-27
 author: MIF Maintainers
 project: MIF
 technologies:
@@ -39,7 +39,7 @@ related:
 
 ## Status
 
-Accepted (amended 2026-07-02 — see Amendment section)
+Accepted (amended 2026-07-02 and 2026-12-27 — see Amendment section)
 
 This ADR resolves the precursor recorded as org discussion #168
 ("House the Ontologies in a Dedicated modeled-information-format/ontologies
@@ -385,6 +385,15 @@ admission gate than reviewing a diff.
 `ontologies` repo as source of record, the normative schema and JSON-LD
 context staying in MIF, the flat layout, the served URL patterns, and the
 `id`/`version` identity invariant.
+
+### 2026-12-27: the `ontologies` repository serves its files
+
+The `ontologies` repository's own site serves `mif-spec.dev/ontologies/`. This repository
+has had no deploy workflow since 2026-12-24. See
+[ADR-019](ADR-019-deploy-time-attested-ontology-vendoring.md), Amendment.
+
+The Decision says that the `ontologies` repository validates each ontology against the
+published schema. That is so since 2026-07-11 (ontologies#51).
 
 ## Audit
 

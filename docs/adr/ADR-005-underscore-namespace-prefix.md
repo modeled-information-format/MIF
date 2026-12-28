@@ -9,7 +9,7 @@ tags:
   - filesystem
 status: accepted
 created: 2026-01-27
-updated: 2026-07-11
+updated: 2026-12-27
 author: MIF Maintainers
 project: MIF
 technologies:
@@ -27,7 +27,7 @@ related:
 
 ## Status
 
-Accepted
+Accepted (amended 2026-12: the prefix applies to the `namespace` value, not to folders; see Amendment section)
 
 ## Context
 
@@ -244,6 +244,24 @@ burden:
 - **Date:** 2026-01-27
 - **Source:** Ontology examples under `ontologies/examples/` (uniform `_semantic/` / `_episodic/` / `_procedural/` `suggest_namespace` values) and `scripts/validate-namespaces.py`.
 - **Related ADRs:** ADR-001, ADR-003
+
+## Amendment
+
+### 2026-12-27: the prefix is for the `namespace` value, not for folders
+
+- **Folders have no prefix.** This record speaks of directories such as `_semantic/`. In a
+  bundle, the folders are `semantic/`, `episodic/`, and `procedural/`, and where a file
+  lies is independent of its `namespace` (SPECIFICATION.md §3.3). The underscore belongs to
+  the value of the `namespace` field, such as `_semantic/preferences`.
+- **The underscore has a second use.** `_public`, `_shared`, `_local`, and `_system` are
+  visibility prefixes (SPECIFICATION.md §10.2). The underscore marks a reserved name, not
+  only a base type.
+- **Nothing checks the convention.** `scripts/validate-namespaces.py`, named in the
+  Decision Outcome, reads the files and reports no problem in any case. Whether a check
+  should follow, as a warning, is a separate decision.
+
+**Rationale for amendment:** someone who set up a bundle from this record would make other
+folders than the specification and the examples have.
 
 ## Audit
 

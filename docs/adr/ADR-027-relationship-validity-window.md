@@ -8,7 +8,7 @@ tags:
   - temporal
 status: proposed
 created: 2026-12-17
-updated: 2026-12-18
+updated: 2026-12-27
 author: MIF Maintainers
 project: MIF
 technologies:
@@ -309,7 +309,7 @@ settle its content, and accepting it is a separate step.
 
 1. The window and the two concepts: a relationship's window is its own. `supersedes` goes on pointing at a concept that has ended.
 2. How the two keys are checked: the schema checks their form. A concept with another form there, such as a bare date, becomes invalid and is corrected.
-3. Version: the next minor version, with the change named under "Changed" in the changelog. Not held for a major version.
+3. Version: the next minor version, with the change named under "Changed" in the changelog. Not held for a major version. Version 1.6.0 was released without it, so this now means a minor version after the record is accepted.
 
 ## Consequences
 
@@ -341,8 +341,8 @@ settle its content, and accepting it is a separate step.
    change is not only an addition: the schema begins to check two keys that
    it leaves open today, and a concept that holds one in another form stops
    being valid (Negative 3). `CONTRIBUTING.md` ("Backward Compatibility") asks a major
-   version for a breaking change. The owner of the specification decided on 2026-12-18 that it goes into the
-   next minor version, named under "Changed" in the changelog. Option 7, which keeps the keys without the
+   version for a breaking change. The owner of the specification decided on 2026-12-18 that it goes into a
+   minor version, after the record is accepted, named under "Changed" in the changelog. Option 7, which keeps the keys without the
    check, is not taken.
 
 ## Decision Outcome
@@ -356,6 +356,8 @@ Not implemented. If accepted, the change touches:
 - `scripts/okf_validate.py`: a report for a window that does not end after it
   begins, and a report for a custom type that declares a property of either
   name
+- `SPECIFICATION.md` Appendix E, which names a validity window as a reason to make a
+  statement a concept of its own
 - `docs/SCHEMA-REFERENCE.md`: the table under "Relationships", which describes
   `metadata` as additional properties only
 - `CHANGELOG.md`: an entry under "Added", and one under "Changed" for the two

@@ -48,6 +48,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Documentation
 
+- **Decision records:** dated amendments to ADR-004, 005, 007, 009, 010, 012, 013, 015 to
+  019, and 021. ADR-005: the underscore belongs to the `namespace` value, not to folders.
+  ADR-019: the `ontologies` repository serves its files, with the same check of the
+  attestation. ADR-026: the formula is accepted, the rest stays proposed.
+- **`docs/okf-conformance.md` was compared with OKF 0.1.** It leaves out one criterion, the
+  structure of `index.md` and `log.md`, and now says so.
 - **A container does not carry file paths or bundle settings.** CONTAINER-PROFILE.md said
   that a bundle can be rebuilt from one. It now says what is missing, where a producer can
   put it, and which provenance relations the schema checks.

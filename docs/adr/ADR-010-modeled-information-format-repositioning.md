@@ -11,7 +11,7 @@ tags:
   - scope
 status: accepted
 created: 2026-06-18
-updated: 2026-06-18
+updated: 2026-12-27
 author: MIF Maintainers
 project: MIF
 technologies:
@@ -32,7 +32,7 @@ related:
 
 ## Status
 
-Accepted
+Accepted (amended 2026-12: a clarification; see Amendment section)
 
 This decision shipped in MIF v1.0.0. It is the positioning that ADR-009 (OKF
 compliance as a superset) presupposes: that decision describes how MIF's
@@ -259,6 +259,15 @@ that ADR-009 builds on. Mitigations:
 - **Date:** 2026-06-18
 - **Source:** `SPECIFICATION.md` L15 and the L24-L27 callout; `profiles/ai-memory/SPECIFICATION.md`; `CHANGELOG.md` v1.0.0 entry; `MIGRATION.md`.
 - **Related ADRs:** ADR-009, ADR-001
+
+## Amendment
+
+### 2026-12-27: the three knowledge types stay in the core
+
+Neutral 1 says that semantic, episodic, and procedural move into the AI Memory profile.
+They do not. They are the base types of every concept (SPECIFICATION.md §4.2,
+[ADR-001](ADR-001-cognitive-triad-taxonomy.md)). Only their explanation by human memory,
+and the reason for decay that builds on it, belong to the profile.
 
 ## Audit
 

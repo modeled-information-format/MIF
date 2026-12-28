@@ -9,7 +9,7 @@ tags:
   - schema
 status: proposed
 created: 2026-12-17
-updated: 2026-12-18
+updated: 2026-12-27
 author: MIF Maintainers
 project: MIF
 technologies:
@@ -318,8 +318,13 @@ through others.
 `scripts/validate-ontologies.py` resolves an entity type across `extends` in
 another way: the ontology's own definition first, and among the extended
 ontologies the one that is listed last, with no report. This decision does not
-copy that for relationship fields, because two tools would have to agree on a
-list order that the schema gives no meaning.
+copy that for relationship fields. [ADR-029](ADR-029-ontology-extends-inherits-entity-types.md),
+accepted after this was written, gives the order of the list a meaning for entity types: a
+type read later replaces an earlier one whole. For a relationship field, a silent choice
+between two parents would hide that they disagree, so a conflict is reported instead.
+This decision covers `symmetric`, `inverse`, and `weight`. It does not say what happens to
+`from`, `to`, and `description` when two ontologies of a chain define one relationship;
+SPECIFICATION.md §10.8.7 leaves that open.
 
 **Rules.**
 
@@ -329,7 +334,8 @@ list order that the schema gives no meaning.
   weights, and SHOULD NOT replace a declared weight with a table of its own
   unless its user asks for that.
 - `weight` is about the type and `strength` about one relationship. A consumer
-  that uses both SHOULD multiply them. `weight` is no confidence, and a
+  that uses both SHOULD multiply them. An absent `strength` counts as 1 in this
+  product. `weight` is no confidence, and a
   consumer SHOULD NOT read it as one.
 - `symmetric: true` and an `inverse` other than the type itself contradict each
   other, in one declaration or between the two that hold for one type. A
@@ -425,7 +431,7 @@ settle its content, and accepting it is a separate step.
 2. Relationship keys with an underscore: renamed to kebab-case in the ontologies. Not mapped by tools, and not only reported.
 3. Two extended ontologies that state a field differently: the field counts as not stated, and a validator reports it. The order of `extends` decides nothing.
 4. Weights in `mif-base`: none are proposed. This record makes them possible; numbers need evidence from retrieval and are a later change.
-5. Version: the next minor version, with the change named under "Changed" in the changelog. Not held for a major version.
+5. Version: the next minor version, with the change named under "Changed" in the changelog. Not held for a major version. Version 1.6.0 was released without it, so this now means a minor version after the record is accepted.
 
 ## Consequences
 
@@ -477,7 +483,8 @@ settle its content, and accepting it is a separate step.
    `namespace` whose token is no core type has no effect today, while under
    this decision it names the ontology-defined type of that token and
    overrides its `symmetric`, `inverse`, and `weight`. `CONTRIBUTING.md` ("Backward Compatibility") asks a major version for a
-   breaking change. The owner of the specification decided on 2026-12-18 that it goes into the next minor version, named under "Changed" in the changelog.
+   breaking change. The owner of the specification decided on 2026-12-18 that it goes into a
+   minor version, after the record is accepted, named under "Changed" in the changelog.
 
 ## Decision Outcome
 
@@ -503,6 +510,10 @@ Not implemented. If accepted, the change touches:
   `inverse` in a bundle declaration, which it does not check today; and the
   report for a bundle declaration of a core type whose `symmetric` or
   `inverse` is not that of §8.2
+- `scripts/okf_validate.py`: `_kebab`, which turns an underscore into a hyphen, while
+  the text above says that tools map nothing
+- `mif-rs`, `crates/mif-ontology`: it resolves relationships across `extends` with a later
+  one replacing an earlier one
 - `SPECIFICATION.md` §8.1, §8.1.1 (the rule for the same type), §8.2 (the
   default weight of 1, and the order of declarations), and §10.8 (the order
   among extended ontologies)

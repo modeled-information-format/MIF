@@ -8,7 +8,7 @@ tags:
   - specification
 status: proposed
 created: 2026-12-17
-updated: 2026-12-18
+updated: 2026-12-27
 author: MIF Maintainers
 project: MIF
 technologies:
@@ -27,6 +27,11 @@ related:
 ## Status
 
 Proposed
+
+> **Since this was written (2026-12-27).** §4.1 now has a row for `title`, `aliases`,
+> `entity`, `documents`, and `properties`, and §13.1 names the frontmatter relationships
+> beside the body links. §13 says what it means to support a field. The rest of the
+> description of today still holds: no level names the other fields.
 
 ## Context
 
@@ -73,7 +78,8 @@ differ, and a tool author who reads one does not learn what the other says.
 
 ### Primary Decision Drivers
 
-1. **Every field has a level.**
+1. **Every field has a level.** The fields inside `temporal` are the exception: see
+   "Against the README".
 2. **No conforming concept stops conforming.** Levels are about implementations.
 3. **No implementation that conforms to the text of today stops conforming in
    a minor release.**
@@ -260,7 +266,7 @@ marked "new" are the ones above.
 | `temporal`: the bi-temporal model and decay | 3 | §13.3 |
 | `title`, `modified`, `tags`, `aliases`, `ontology`, `entity`, `properties` | 2 | new |
 | `provenance`: the six fields of the core | 2 | new |
-| `provenance`: `wasGeneratedBy`, `wasAttributedTo`, `wasDerivedFrom` | 3 | §13.3 |
+| `provenance`: `wasGeneratedBy`, `wasAttributedTo`, `wasAssociatedWith`, `wasDerivedFrom`, `wasRevisionOf`, `invalidatedAtTime` | 3 | §13.3 |
 | `embedding` | 3 | §13.3 |
 | `citations` | 3 | §13.3 |
 | `summary`, `compressedAt` | 3 | §13.3, as compression |
@@ -293,7 +299,8 @@ provenance core.
 
 §13.2 and §13.3 divide `temporal` between "timestamps" and "the bi-temporal
 model" without naming the fields on each side. This decision does not draw
-that line more finely.
+that line more finely. So `validFrom`, `validUntil`, `recordedAt`, `ttl`, `accessCount`,
+and `lastAccessed` have no stated level.
 
 ### What a level asks
 
@@ -353,7 +360,7 @@ settle its content, and accepting it is a separate step.
 2. Whether the placements bind: SHOULD in the 1.x line, and MUST from the next major version.
 3. The core provenance fields (`sourceType`, `confidence`, `trustLevel`): Level 2. The README, which has them at Level 3, is corrected.
 4. `properties`: Level 2.
-5. Version: the next minor version, with the change named under "Changed" in the changelog. Not held for a major version.
+5. Version: the next minor version, with the change named under "Changed" in the changelog. Not held for a major version. Version 1.6.0 was released without it, so this now means a minor version after the record is accepted.
 
 ## Consequences
 
@@ -393,7 +400,8 @@ settle its content, and accepting it is a separate step.
    specification, with an entry under "Changed" in `CHANGELOG.md` that names
    the fields at each level. It still changes what a reader expects of a level
    claim. `CONTRIBUTING.md` ("Backward Compatibility") asks a major version for a
-   breaking change. The owner of the specification decided on 2026-12-18 that it goes into the next minor version, named under "Changed" in the changelog.
+   breaking change. The owner of the specification decided on 2026-12-18 that it goes into a
+   minor version, after the record is accepted, named under "Changed" in the changelog.
 2. No schema file changes, so the release needs no schema change of its own.
    Released schema mirrors are not edited (ADR-016).
 

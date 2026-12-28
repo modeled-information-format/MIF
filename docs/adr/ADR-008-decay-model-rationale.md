@@ -29,7 +29,7 @@ related:
 
 ## Status
 
-Accepted
+Accepted (amended 2026-12: the formula; see Amendment section)
 
 ## Context
 
@@ -285,7 +285,19 @@ Entries with `currentStrength < 0.1` are candidates for:
 
 - **Date:** 2026-01-27
 - **Source:** SPECIFICATION.md §9 (Temporal Model) and the "MIF answers OKF's open questions" table; `schema/mif.schema.json` (`temporal.decay`).
-- **Related ADRs:** ADR-001, ADR-009
+- **Related ADRs:** ADR-001, ADR-009, ADR-026
+
+## Amendment
+
+### 2026-12-27: the formula of the curve
+
+The curve of this decision is `strength = 0.5^(t/halfLife)`, so that strength is one half
+after one half-life. It replaces `e^(-t/halfLife)` under "Technical Characteristics" and in
+"Decision Outcome". The note under "Decay Calculation" already calls it canonical, and the
+specification (§9.2) gives it now.
+
+[ADR-026](ADR-026-one-decay-formula.md) records why. Only its formula is accepted. Its other
+proposals, such as the strength that decay starts from, are still open and change nothing here.
 
 ## Audit
 

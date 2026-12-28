@@ -82,7 +82,7 @@ enumerated list they refer back to.
   `scripts/mif_convert.py`'s `roundtrip` subcommand).
 - **Invariant 5 — no floating dependency on OKF.** MIF pins OKF v0.1's
   conformance criteria in `docs/okf-conformance.md` and conforms to that
-  pinned copy, not to whatever OKF publishes next; updates are adopted only
+  pinned text, not to whatever OKF publishes next; updates are adopted only
   by an explicit MIF revision (Abstract; ADR-009; `docs/okf-conformance.md`).
 - **Invariant 6 — memory is a profile, not the core.** The core spec is a
   general knowledge model; AI-memory-specific framing (e.g. the

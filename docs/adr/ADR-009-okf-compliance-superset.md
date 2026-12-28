@@ -11,7 +11,7 @@ tags:
   - governance
 status: accepted
 created: 2026-06-18
-updated: 2026-07-11
+updated: 2026-12-27
 author: MIF Maintainers
 project: MIF
 technologies:
@@ -35,7 +35,7 @@ related:
 
 ## Status
 
-Accepted
+Accepted (amended 2026-12: the criteria are restated, not copied; see Amendment section)
 
 ## Context
 
@@ -223,6 +223,20 @@ independence (own governance). Mitigations:
 - **Date:** 2026-06-18
 - **Source:** SPECIFICATION.md Abstract ("MIF answers OKF's open questions") and Invariant 5; `docs/okf-conformance.md`.
 - **Related ADRs:** ADR-010, ADR-011, ADR-012, ADR-001, ADR-008
+
+## Amendment
+
+### 2026-12-27: the pinned criteria are in MIF's own words
+
+This record calls `docs/okf-conformance.md` a "pinned copy" of OKF's criteria. It is not a
+copy: MIF restates the criteria in its own words. The decision stands: MIF conforms to
+that text, and a newer OKF needs an explicit MIF revision.
+
+On this day the text was compared once with OKF 0.1 as published
+([`okf/SPEC.md` of 2026-06-12](https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/ee67a5ca2704/okf/SPEC.md),
+§9). MIF's criteria cover the first two of its three points. The third is missing: where
+`index.md` and `log.md` are present, they follow a set structure. `docs/okf-conformance.md`
+says so. Whether MIF adopts and checks that point is not decided here.
 
 ## Audit
 
