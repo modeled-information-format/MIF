@@ -285,6 +285,7 @@ RESERVED_URN_PREFIXES = (
     "urn:mif:activity:",
     "urn:mif:conversation:",
     "urn:mif:vector:",
+    "urn:mif:bundle:",
 )
 
 

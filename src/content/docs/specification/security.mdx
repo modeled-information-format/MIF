@@ -18,8 +18,8 @@ description: "Security considerations and IANA media type registrations."
 ### Integrity
 
 - Implementations SHOULD compute content hashes
-- The `extensions.hash` field MAY store integrity hashes
-- Import functions SHOULD verify integrity when hashes present
+- A provider MAY store a hash in its own block under `extensions`. This version does not say which bytes such a hash covers, or with which algorithm, so only the provider that wrote it can verify it
+- Import functions SHOULD verify a hash that they can compute, such as the `hash` of a document reference ([Properties and Documents](/specification/data-model/#properties-and-documents))
 
 ### Provenance Trust
 
@@ -38,25 +38,26 @@ description: "Security considerations and IANA media type registrations."
 ## IANA Considerations
 
 
-### Media Type Registration
+MIF has registered nothing with IANA. This section says which names MIF uses.
+
+### Media Types
+
+MIF uses two media types that exist already, with these parameters:
 
 #### Markdown Format
 
 - Type name: text
 - Subtype name: markdown
-- Required parameters: variant=mif
-- Optional parameters: version
+- Parameters: `variant=mif`, and optionally `version`
 
 #### JSON-LD Format
 
 - Type name: application
 - Subtype name: ld+json
-- Required parameters: `profile="https://mif-spec.dev"`
+- Parameters: `profile="https://mif-spec.dev"`
 
-### URI Scheme
+### Identifiers
 
-MIF URIs use the `mif:` scheme:
-
-```text
-mif://{authority}/{namespace}/{concept-id}
-```
+- **`urn:mif:`** begins every MIF identifier ([Structure](/specification/json-ld-format/#structure)). `mif` is not a registered URN
+  namespace. A registration would follow RFC 8141.
+- **`mif:`** is a reserved URI scheme, not registered and not yet defined for use ([Namespace URIs](/specification/namespace-model/#namespace-uris)).
