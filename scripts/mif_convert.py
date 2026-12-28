@@ -38,6 +38,7 @@ import argparse
 import json
 import re
 import sys
+from collections.abc import Hashable
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any
@@ -204,7 +205,8 @@ def keys_not_text(value: Any, path: str = "") -> list[str]:
 
 def warn_keys_not_text(src: Path, frontmatter: dict) -> None:
     """Name each key that the projection holds as text, though the file does not."""
-    for key in keys_not_text(stringify_datetimes(frontmatter)):
+    carried = {key: value for key, value in frontmatter.items() if key in FRONTMATTER_ORDER}
+    for key in keys_not_text(stringify_datetimes(carried)):
         print(
             f"warning: {src}: the key '{key}' is not text, and becomes text in JSON; "
             "put it in quotes to keep the round trip lossless",
@@ -244,6 +246,8 @@ def _refuse_repeated_keys(loader: yaml.SafeLoader, root: yaml.Node | None) -> No
                     continue
                 special = key_node.tag in ("tag:yaml.org,2002:merge", "tag:yaml.org,2002:value")
                 key = key_node.value if special else loader.construct_object(key_node)
+                if not isinstance(key, Hashable):  # "!!seq x"; construct_document() reports it
+                    continue
                 if key in seen:
                     # The mark counts from 0, and "---" is the line before.
                     raise ValueError(f"the key '{key_node.value}' is there twice, again in line {key_node.start_mark.line + 2}")
@@ -554,7 +558,9 @@ def use_utf8_output() -> None:
     """Print UTF-8, whatever the encoding of the computer is."""
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
-            stream.reconfigure(encoding="utf-8")
+            # Without "errors", reconfigure() makes standard error stop at a character
+            # that UTF-8 cannot hold, so the message would be lost.
+            stream.reconfigure(encoding="utf-8", errors=stream.errors)
 
 
 def main() -> None:

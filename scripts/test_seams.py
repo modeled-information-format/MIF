@@ -257,3 +257,25 @@ def test_a_limit_that_is_never_applied_gives_a_warning(tmp_path):
 )
 def test_a_date_has_one_form(value, valid):
     assert okf_validate._check_property_type(value, "date")[0] is valid
+
+
+def test_a_message_with_a_character_that_utf8_cannot_hold_is_printed(tmp_path):
+    src = tmp_path / "a.jsonld"
+    src.write_text(json.dumps({**PROJECTION, "\ud800": 1}), encoding="utf-8")
+    command = [sys.executable, str(ROOT / "scripts" / "mif_convert.py"), "to-markdown", str(src)]
+    done = subprocess.run(command, capture_output=True)
+    assert done.returncode == 0 and b"top-level key '\\ud800'" in done.stderr
+
+
+@pytest.mark.parametrize("tag", ["!!seq", "!!map"])
+def test_a_key_that_is_a_collection_is_reported(tag, tmp_path):
+    concept(tmp_path, fields=f"extensions:\n  {tag} x: 1\n")
+    errors, _, _ = okf_validate.validate_bundle(tmp_path)
+    assert len(errors) == 1 and "not valid YAML" in errors[0]
+
+
+def test_a_dropped_key_is_not_also_named_as_converted(tmp_path, capsys):
+    src = concept(tmp_path, fields="custom: { 1: a }\n")
+    assert mif_convert.cmd_to_jsonld(src, tmp_path / "a.jsonld") == 0
+    seen = capsys.readouterr().err
+    assert seen.count("warning:") == 1 and "was dropped" in seen
