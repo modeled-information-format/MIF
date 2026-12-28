@@ -62,7 +62,7 @@ question OKF leaves open.
 
 ### Invariants
 
-SPECIFICATION.md, `docs/adr/`, `MIGRATION.md`, and `docs/okf-conformance.md` all
+SPECIFICATION.md, `docs/adr/`, and `docs/okf-conformance.md` all
 cite specific "Invariant N" numbers in prose. This is the canonical
 enumerated list they refer back to.
 
@@ -73,7 +73,7 @@ enumerated list they refer back to.
   link.** Typed relationships are authoritative in frontmatter `relationships[]`
   but MUST also be mirrored in the body as standard markdown links, so an
   OKF-only consumer (which understands markdown links but not frontmatter
-  relationship types) still sees the edge (§5.3; `MIGRATION.md`). An edge to
+  relationship types) still sees the edge (§5.3). An edge to
   another bundle has a `urn:mif:` target (§5.3.1). It has the form of a
   Markdown link, but an OKF-only consumer cannot follow it.
 - **Invariant 4 — lossless round-trip for conformance-level data.** A
@@ -87,7 +87,7 @@ enumerated list they refer back to.
 - **Invariant 6 — memory is a profile, not the core.** The core spec is a
   general knowledge model; AI-memory-specific framing (e.g. the
   "forgetting curve" origin of the temporal model) lives in
-  `profiles/ai-memory/`, not here (`MIGRATION.md`).
+  `profiles/ai-memory/`, not here.
 
 The list enumerates the invariant numbers existing citations use
 (Invariants 2-6). The Abstract's "OKF-compliant: every bundle is a valid
@@ -2657,12 +2657,6 @@ See Section 6.2 for a complete Level 3 example.
 ---
 
 ## 17. Migration
-
-MIF v1.0.0 ships a complete upgrade path from `0.1.0-draft`. The mechanical
-transform (drops the legacy `.memory` infix to plain `.md`, adds UUID identity, wiki-links → OKF-legible body
-markdown links + frontmatter `relationships`, ISO 8601 timestamps) is automated
-by `scripts/migrate_0_1_to_1_0.py` and documented in
-[`MIGRATION.md`](MIGRATION.md).
 
 System-specific migration guides for individual AI-memory providers are part
 of the AI Memory profile, not the core model:

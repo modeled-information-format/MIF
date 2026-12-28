@@ -153,7 +153,6 @@ round trip, generated the derived projection, and checked it against the schema.
 
 ## Next steps
 
-- Read the [Migration guide](../MIGRATION.md) if you have a 0.1.0-draft bundle.
 - See [OKF conformance](okf-conformance.md) for the pinned criteria.
 - Explore the [AI Memory profile](../profiles/ai-memory/SPECIFICATION.md) for a
   domain profile built on this core.

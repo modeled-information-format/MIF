@@ -512,8 +512,8 @@ These become the [drawer](./examples/drawer-e30b584b-2d87-5b22-9c08-f4cb6a0a7ddf
   Rows without a parent id, including the chunks of a mined file, stay separate
   concepts.
 - **`id`**: MemPalace ids are not UUIDs. Use UUIDv5 in the shared MIF namespace,
-  `uuid5(NAMESPACE_URL, "https://mif-spec.dev")` (`MIF_NAMESPACE` in
-  `scripts/migrate_0_1_to_1_0.py`), so that a second export gives the same ids.
+  `uuid5(NAMESPACE_URL, "https://mif-spec.dev")`, so that a second export gives
+  the same ids.
   The name is the drawer id for a drawer, and `mempalace:entity:` plus the
   entity id for an entity, as in `mempalace:entity:alice_chen`. Two palaces
   that hold the same entity id therefore give the same UUID.

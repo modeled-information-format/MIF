@@ -17,7 +17,7 @@ Rewrites applied to prose (never to fenced code or inline code spans):
   (or ``#<id>`` when the target is on the same page).
 - Bare section references -- ``§5.3``, ``Section 5.4.3``, ``see 4.2``,
   ``defined in 10.2`` -- become links whose text is the target heading.
-- Repo-relative links (``MIGRATION.md``) become GitHub blob URLs, since they
+- Repo-relative links (``docs/okf-conformance.md``) become GitHub blob URLs, since they
   would 404 on the site.
 - ``{``/``}`` are escaped, because MDX parses them as expressions.
 
