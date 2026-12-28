@@ -33,7 +33,9 @@ concept the validator enforces:
    ``symmetric`` are declaration-only and not enforced by this validator (they
    describe a cross-relationship graph shape, not a single relationship's own
    values); a relationship whose type declares them is never checked for a
-   matching reciprocal edge.
+   matching reciprocal edge. The token of a declared ``inverse`` is itself a
+   declared type, though (SPECIFICATION.md 8.1.1). An ``enum`` or ``range`` that
+   does not fit the property's type is never applied, and gives a warning.
 9. ``linked_bundles`` in ``.mif/config.yaml`` (SPECIFICATION.md 5.3.1) has no
    name twice. With ``--resolve-links``, every ``urn:mif:<uuid>`` relationship
    target is resolved by concept ``id``: against the bundle itself, then
@@ -45,6 +47,8 @@ concept the validator enforces:
    are folders on this machine; a URI location is reported as not read, and
    so is a location that is the bundle itself or a folder that holds it, or
    one that cannot be examined or listed.
+10. no two concepts of the bundle have the same ``id``. Reported as a warning:
+   a link to that ``id`` leads to only one of them.
 
 Exit code 0 means every concept in every bundle conforms.
 
@@ -94,6 +98,10 @@ FENCE_START_RE = re.compile(r"^\s*(?:(?:[-*+]|\d+[.)])\s+)*(`{3,}(?=[^`]*$)|~{3,
 FENCE_END_RE = re.compile(r"^(\s*)(`{3,}|~{3,})\s*$")
 # Any markdown link, for broken-link scanning.
 MD_LINK_RE = re.compile(LINK_TEXT + LINK_TARGET)
+
+
+# The form of a property of type date. ISO 8601 also has weeks, such as 2025-W42.
+DATE_RE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 
 
 def _kebab(value: str) -> str:
@@ -162,7 +170,7 @@ def _frontmatter_relationships(frontmatter: dict) -> list[tuple[str, str]]:
 
 
 RELATIONSHIP_TYPES_CONFIG_SCHEMA = json.loads(
-    (REPO_ROOT / "schema" / "relationship-types-config.schema.json").read_text()
+    (REPO_ROOT / "schema" / "relationship-types-config.schema.json").read_text(encoding="utf-8")
 )
 
 
@@ -196,7 +204,7 @@ def _load_relationship_types_config(bundle: Path) -> tuple[dict | None, list[str
     unchanged for bundles that haven't opted in)."""
     config_path = bundle / ".mif" / "config.yaml"
     try:
-        text = config_path.read_text()
+        text = config_path.read_text(encoding="utf-8")
     except FileNotFoundError:
         return None, []
     except (OSError, UnicodeDecodeError) as exc:
@@ -232,7 +240,31 @@ def _custom_relationship_type_registry(config: dict) -> tuple[dict[str, dict], l
                 f"is declared more than once (resolves to '{key}')"
             )
         registry[key] = entry
-    return registry, errors
+    # The inverse of a type is a type too (SPECIFICATION.md 8.1.1), with the same
+    # properties. A declaration of its own comes first.
+    inverses: dict[str, dict] = {}
+    for entry in registry.values():
+        if entry.get("inverse"):
+            key = f"{entry['namespace']}:{_kebab(entry['inverse'])}"
+            # The inverse of two types: whose properties it has is not known.
+            inverses[key] = {**entry, "properties": []} if key in inverses else entry
+    return {**inverses, **registry}, errors
+
+
+def _unused_constraint_warnings(config: dict | None) -> list[str]:
+    """An enum or a range on a property of a type that it does not apply to. The
+    schema accepts it, and _relationship_metadata_errors() never applies it."""
+    warnings = []
+    for entry in (config or {}).get("relationship_types", []):
+        for prop in entry.get("properties", []):
+            for keyword, types in (("enum", ("string",)), ("range", ("integer", "decimal"))):
+                if keyword in prop and prop["type"] not in types:
+                    warnings.append(
+                        f"config.yaml relationship_types: '{keyword}' of the property "
+                        f"'{prop['name']}' of '{entry['name']}' is not applied, because it is "
+                        f"for the type {' or '.join(types)}, not {prop['type']}"
+                    )
+    return warnings
 
 
 def _check_property_type(value: object, expected_type: str) -> tuple[bool, str]:
@@ -250,7 +282,7 @@ def _check_property_type(value: object, expected_type: str) -> tuple[bool, str]:
     elif expected_type == "decimal":
         ok = isinstance(value, (int, float)) and not isinstance(value, bool)
     elif expected_type == "date":
-        ok = isinstance(value, str) and _is_date_only(value) and _parse_created(value) is not None
+        ok = isinstance(value, str) and bool(DATE_RE.fullmatch(value)) and _parse_created(value) is not None
     elif expected_type == "datetime":
         ok = isinstance(value, str) and not _is_date_only(value) and _parse_created(value) is not None
     else:  # unreachable given the schema's own enum on `type`; never crash.
@@ -260,10 +292,8 @@ def _check_property_type(value: object, expected_type: str) -> tuple[bool, str]:
 
 def _relationship_metadata_errors(entry: dict, metadata: object) -> list[str]:
     """Check a relationship's metadata values against its declared custom
-    type's `properties[]` (type/enum/range) -- SPECIFICATION.md 8.1/8.3's own
-    worked example (`range: [0.0, 1.0]`, `enum: [direct, indirect, partial]`)
-    presents these as real constraints, not just declaration shape. A
-    declared property absent from this relationship's metadata is not
+    type's `properties[]` (type/enum/range) -- SPECIFICATION.md 8.3 presents
+    these as real constraints, not just declaration shape. A declared property absent from this relationship's metadata is not
     flagged here -- properties are not required-if-declared, only checked
     when present."""
     if not isinstance(metadata, dict):
@@ -402,7 +432,7 @@ def _concept_ids(bundle: Path, unread: list[Path] | None = None) -> dict[str, Pa
     ids: dict[str, Path] = {}
     for md_path in mif_convert.iter_concepts(bundle):
         try:
-            text = md_path.read_text()
+            text = md_path.read_text(encoding="utf-8")
         except OSError:
             if unread is not None:
                 unread.append(md_path)
@@ -534,6 +564,15 @@ def _resolve(target: str, md_path: Path, bundle: Path) -> Path | None:
     return (md_path.parent / target).resolve()
 
 
+def _exists(path: Path) -> bool:
+    """Whether the file exists. A name that is too long for the file system is the
+    name of no file; before Python 3.14, Path.exists() raises an error for it."""
+    try:
+        return path.exists()
+    except (OSError, ValueError):
+        return False
+
+
 def _parse_created(value: object) -> datetime | None:
     """Parse an ISO-8601 ``created`` value to an aware datetime (UTC if naive)."""
     if not isinstance(value, str) or not value:
@@ -570,7 +609,7 @@ def _temporal_findings(
         if rel_type not in DERIVATION_TYPES:
             continue
         resolved = _resolve(target, md_path, bundle)
-        if resolved is None or resolved.suffix != ".md" or not resolved.exists():
+        if resolved is None or resolved.suffix != ".md" or not _exists(resolved):
             continue
         # Stay inside the bundle: a target that escapes (e.g. ``../other.md``)
         # must not cause us to read an arbitrary file outside the bundle tree.
@@ -579,7 +618,7 @@ def _temporal_findings(
         if resolved.resolve() == md_path.resolve():
             continue
         try:
-            tgt_fm, _ = mif_convert.parse_markdown(resolved.read_text())
+            tgt_fm, _ = mif_convert.parse_markdown(resolved.read_text(encoding="utf-8"))
         except (ValueError, OSError, yaml.YAMLError):
             continue
         target_raw = tgt_fm.get("created")
@@ -641,6 +680,7 @@ def validate_bundle(
     # (9) linked bundles (SPECIFICATION.md 5.3.1).
     errors.extend(_linked_bundle_errors(rel_types_config))
     warnings.extend(_config_key_warnings(rel_types_config))
+    warnings.extend(_unused_constraint_warnings(rel_types_config))
     if rel_types_config and rel_types_config.get("namespaces") and "uri" not in jsonschema.FormatChecker().checkers:
         warnings.append(
             "config.yaml: the addresses in 'namespaces' were not checked, because the "
@@ -653,6 +693,7 @@ def validate_bundle(
         linked, linked_warnings = _linked_bundle_ids(bundle, rel_types_config)
         warnings.extend(linked_warnings)
 
+    first_with_id: dict[str, object] = {}
     for md_path in mif_convert.iter_concepts(bundle):
         count += 1
         try:
@@ -660,7 +701,7 @@ def validate_bundle(
         except ValueError:
             rel_name = md_path
         try:
-            frontmatter, body = mif_convert.parse_markdown(md_path.read_text())
+            frontmatter, body = mif_convert.parse_markdown(md_path.read_text(encoding="utf-8"))
         except (OSError, ValueError) as exc:
             errors.append(f"{rel_name}: {exc}")
             continue
@@ -668,6 +709,16 @@ def validate_bundle(
         # (1) frontmatter must carry a type field.
         if not frontmatter.get("type"):
             errors.append(f"{rel_name}: missing required frontmatter 'type'")
+
+        # (10) one id, one concept -> warnings only.
+        concept_id = frontmatter.get("id")
+        if isinstance(concept_id, str) and concept_id:
+            first = first_with_id.setdefault(concept_id.lower(), rel_name)
+            if first != rel_name:
+                warnings.append(
+                    f"{rel_name}: the id {concept_id} is also the id of {first}; a link to "
+                    f"this id leads to only one of them"
+                )
 
         relationships = frontmatter.get("relationships")
         if relationships is not None and not isinstance(relationships, list):
@@ -720,7 +771,7 @@ def validate_bundle(
         # (4) broken links -> warnings only.
         for match in MD_LINK_RE.finditer("\n".join(_lines_outside_code(body))):
             resolved = _resolve(match.group(1), md_path, bundle)
-            if resolved is not None and resolved.suffix == ".md" and not resolved.exists():
+            if resolved is not None and resolved.suffix == ".md" and not _exists(resolved):
                 warnings.append(f"{rel_name}: broken link -> {match.group(1)}")
 
         # (5) lossless round-trip.
@@ -757,6 +808,7 @@ def default_bundles() -> list[Path]:
 
 
 def main() -> None:
+    mif_convert.use_utf8_output()
     args = sys.argv[1:]
     strict_temporal = False
     resolve_links = False

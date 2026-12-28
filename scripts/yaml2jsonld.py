@@ -36,7 +36,7 @@ def load_context() -> Dict[str, Any]:
     if not context_path.exists():
         raise FileNotFoundError(f"Context file not found: {context_path}")
 
-    with open(context_path) as f:
+    with open(context_path, encoding="utf-8") as f:
         return json.load(f)
 
 
@@ -273,7 +273,7 @@ def convert_file(input_path: Path, output_path: Optional[Path] = None) -> Path:
         output_path = input_path.with_suffix(".jsonld")
 
     # Load YAML
-    with open(input_path) as f:
+    with open(input_path, encoding="utf-8") as f:
         yaml_data = yaml.safe_load(f)
 
     if not yaml_data:
@@ -284,7 +284,7 @@ def convert_file(input_path: Path, output_path: Optional[Path] = None) -> Path:
 
     # Make the whole text first: a failure must not leave half a file.
     text = json.dumps(jsonld_data, indent=2, allow_nan=False, default=_date_text)
-    with open(output_path, "w") as f:
+    with open(output_path, "w", encoding="utf-8") as f:
         f.write(text)
 
     return output_path

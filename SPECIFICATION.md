@@ -1528,8 +1528,12 @@ relationship_types:
         type: boolean
 ```
 
+A property can limit its values: `enum` lists the values that a `string` may have, and
+`range` gives the lowest and the highest value of an `integer` or a `decimal`, for example
+`range: [0.0, 1.0]`. A `date` has the form `YYYY-MM-DD`.
+
 `namespaces` gives each prefix its IRI. The converter writes it into the `@context` of
-the projection. A prefix without an entry is not expanded: RDF then has the address
+the projection: `emit-jsonld` always, and `to-jsonld` when `--bundle` names the bundle. A prefix without an entry is not expanded: RDF then has the address
 `farm:breeds-with` itself, which leads nowhere. An IRI SHOULD end
 with `/` or `#`, because JSON-LD does not expand the prefix otherwise. A prefix has only
 lowercase letters and digits. It SHOULD NOT be a term of the MIF context, such as
@@ -2378,11 +2382,15 @@ conforms to. It is not the version of a schema or of the bundle.
 ### 13.5 Checking a Bundle
 
 Two checks together show that a bundle is valid. The first covers the OKF rules, the
-relationship mirror, and the round trip. It does not notice a missing `id` or a wrong
-`type`; the second does, against `schema/mif.schema.json`. Run them in a checkout of the
-MIF repository.
+relationship mirror, and the round trip. It does not notice a missing `id`, a wrong
+`type`, or a relationship in a form that the schema refuses: a type such as `RelatesTo` in
+place of `relates-to`, the key `relationshipType`, or a `target` that is an object. The
+second check does, against `schema/mif.schema.json`. Neither check compares a
+`## Citations` section with the frontmatter (§5.4.5). Run them in a checkout of the MIF
+repository.
 
 ```bash
+pip install pyyaml jsonschema rfc3987   # once
 python scripts/okf_validate.py <bundle>
 
 python scripts/mif_convert.py emit-jsonld <bundle> --out-dir dist/jsonld

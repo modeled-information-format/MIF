@@ -211,6 +211,9 @@ jobs:
           export PATH="$PWD/node_modules/.bin:$PATH"
           python -m pytest scripts/test_validators.py -q
 
+      - name: Converter, validator and specification agree regression suite
+        run: python -m pytest scripts/test_seams.py -q
+
       - name: ajv batching regression (issue #260 -- one spawn per kind, not per record)
         run: python scripts/test_ajv_batch.py
 

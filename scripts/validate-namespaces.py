@@ -21,13 +21,13 @@ FRONTMATTER_PATTERN = re.compile(r"^---\n(.*?)\n---", re.DOTALL)
 
 def load_yaml(yaml_path: Path) -> dict:
     """Load YAML file."""
-    with open(yaml_path) as f:
+    with open(yaml_path, encoding="utf-8") as f:
         return yaml.safe_load(f)
 
 
 def extract_frontmatter(memory_path: Path) -> dict | None:
     """Extract YAML frontmatter from a memory file."""
-    content = memory_path.read_text()
+    content = memory_path.read_text(encoding="utf-8")
     match = FRONTMATTER_PATTERN.match(content)
     if not match:
         return None

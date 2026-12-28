@@ -79,7 +79,7 @@ INDEX_META = {
 
 
 def run(*args: str) -> str:
-    result = subprocess.run(args, capture_output=True, text=True)
+    result = subprocess.run(args, capture_output=True, text=True, encoding="utf-8")
     if result.returncode != 0:
         print(f"vendor-ontologies: command failed: {' '.join(args)}", file=sys.stderr)
         print(result.stdout, file=sys.stderr)
@@ -329,7 +329,7 @@ def _build(tag: str, all_tags: list[str]) -> dict:
             # the aggregate versions/aliases list below.
             print(f"vendor-ontologies: {t} predates ontologies/index.json -- mirrored raw files, excluded from versions/aliases")
             continue
-        fetched_index_by_tag[version] = json.loads(idx_path.read_text())
+        fetched_index_by_tag[version] = json.loads(idx_path.read_text(encoding="utf-8"))
 
     # The target tag's own files land directly in ROOT (see the fetch loop above), so
     # unlike the other tags it has no public/ontologies/<version>/ yet. Then fill latest/
@@ -350,8 +350,8 @@ def _build(tag: str, all_tags: list[str]) -> dict:
 
     attested_core = fetched_index_by_tag[target]["ontologies"]
     index = build_index(attested_core, versions)
-    (ROOT / "index.json").write_text(json.dumps(index, indent=2) + "\n")
-    (ROOT / "index.html").write_text(build_html(index))
+    (ROOT / "index.json").write_text(json.dumps(index, indent=2) + "\n", encoding="utf-8")
+    (ROOT / "index.html").write_text(build_html(index), encoding="utf-8")
     return index
 
 

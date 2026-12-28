@@ -74,7 +74,7 @@ PROV_SCOPED_TERMS = (
 def _load_context(path: Path) -> dict | str:
     """Return the file's @context object, or an error string."""
     try:
-        doc = json.loads(path.read_text())
+        doc = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as e:
         return f"cannot load {path.name}: {e}"
     ctx = doc.get("@context") if isinstance(doc, dict) else None

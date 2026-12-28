@@ -26,6 +26,10 @@ A top-level key that is not a MIF field is not carried into the output.
 error that names each such key. With ``--strict`` they exit 1 instead and
 write nothing. Data that MIF does not define belongs under ``extensions``,
 which is carried through unchanged.
+
+``to-markdown`` treats other data that Markdown cannot hold in the same way: a
+class in ``@type``, an entry in ``@context``, and a ``description`` or
+``timestamp`` that differs from the field it mirrors.
 """
 
 from __future__ import annotations
@@ -34,6 +38,7 @@ import argparse
 import json
 import re
 import sys
+from collections.abc import Hashable
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any
@@ -49,6 +54,10 @@ FRONTMATTER_RE = re.compile(r"^---\n(.*?)\n---\n?(.*)$", re.DOTALL)
 # Blank lines before the first text. Its indentation is kept: it can start a code block.
 LEADING_BLANK_RE = re.compile(r"\A(?:[ \t]*\r?\n)+")
 RESERVED_FILENAMES = {"index.md", "log.md"}
+# The MIF context, also of one version or at the project's old address.
+MIF_CONTEXT_RE = re.compile(
+    r"^https?://(?:mif-spec\.dev|modeled-information-format\.github\.io/MIF)/schema/(?:[^/]+/)?context\.jsonld$"
+)
 
 
 def bundle_namespaces(bundle: Path) -> dict[str, str]:
@@ -56,16 +65,25 @@ def bundle_namespaces(bundle: Path) -> dict[str, str]:
     relationship-types-config.schema.json). Best-effort: an absent or
     malformed file yields {} -- okf_validate.py is the enforcement point for
     config.yaml's correctness; this just needs a mapping to merge into
-    @context, or nothing to merge if there isn't one."""
+    @context, or nothing to merge if there isn't one.
+
+    Raises ValueError for a prefix or an address that is not text, because the
+    projection would not be valid JSON-LD."""
     config_path = bundle / ".mif" / "config.yaml"
     try:
-        config = yaml.safe_load(config_path.read_text())
+        config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
     except (OSError, ValueError, yaml.YAMLError):  # ValueError: not UTF-8, or an impossible date
         return {}
     if not isinstance(config, dict):
         return {}
     namespaces = config.get("namespaces", {})
-    return namespaces if isinstance(namespaces, dict) else {}
+    if not isinstance(namespaces, dict):
+        return {}
+    for prefix, address in namespaces.items():
+        if not isinstance(prefix, str) or not isinstance(address, str):
+            raise ValueError(f"{config_path}: the namespace {prefix!r}: {address!r} is not text")
+    return namespaces
+
 
 # Canonical frontmatter key order for deterministic, lossless serialization.
 FRONTMATTER_ORDER = [
@@ -124,15 +142,76 @@ def report_unknown_keys(src: Path, keys: list[str], strict: bool) -> bool:
     Prints one line per key on standard error. Returns True when the caller
     must stop without writing: ``strict`` is set and there is at least one
     such key."""
+    lost = [
+        (f"top-level key '{key}' is not a MIF field and", "put it under 'extensions' to keep it")
+        for key in keys
+    ]
+    return report_lost(src, lost, strict)
+
+
+def report_lost(src: Path, lost: list[tuple[str, str]], strict: bool) -> bool:
+    """Report data that the conversion of ``src`` does not carry, as (what, advice)
+    pairs. Prints and returns as report_unknown_keys() does."""
     level = "error" if strict else "warning"
     outcome = "is not converted" if strict else "was dropped"
-    for key in keys:
+    for what, advice in lost:
+        print(f"{level}: {src}: {what} {outcome}; {advice}", file=sys.stderr)
+    return strict and bool(lost)
+
+
+def lost_jsonld_values(jsonld: dict) -> list[tuple[str, str]]:
+    """Values of the JSON-LD keys that jsonld_to_md() reads past, and that Markdown
+    cannot hold, as (what, advice) pairs."""
+    lost: list[tuple[str, str]] = []
+    types = jsonld.get("@type", [])
+    for name in types if isinstance(types, list) else [types]:
+        if name not in ("Concept", "Memory"):
+            lost.append((f"the class {name!r} in @type", "put it under 'extensions' to keep it"))
+    context = jsonld.get("@context", [])
+    for entry in context if isinstance(context, list) else [context]:
+        if isinstance(entry, dict):
+            for prefix in entry:
+                lost.append((
+                    f"the entry '{prefix}' in @context",
+                    "to keep a prefix, declare it under 'namespaces' in the bundle's .mif/config.yaml",
+                ))
+        elif not (isinstance(entry, str) and MIF_CONTEXT_RE.match(entry)):
+            lost.append((f"the context {entry!r}", "Markdown has no place for it"))
+    mirrors = {
+        "description": ("summary", jsonld.get("summary")),
+        "timestamp": ("modified' or 'created", jsonld.get("modified") or jsonld.get("created")),
+    }
+    for key, (field, value) in mirrors.items():
+        if jsonld.get(key) is not None and jsonld[key] != value:
+            lost.append((f"'{key}', which differs from '{field}',", f"put it in '{field}' to keep it"))
+    return lost
+
+
+def keys_not_text(value: Any, path: str = "") -> list[str]:
+    """The keys below the top level that are not text, such as a number. JSON has
+    text keys only, so each of them becomes text."""
+    found: list[str] = []
+    if isinstance(value, dict):
+        for key, item in value.items():
+            place = f"{path}.{key}" if path else str(key)
+            if path and not isinstance(key, str):
+                found.append(place)
+            found += keys_not_text(item, place)
+    elif isinstance(value, list):
+        for i, item in enumerate(value):
+            found += keys_not_text(item, f"{path}[{i}]")
+    return found
+
+
+def warn_keys_not_text(src: Path, frontmatter: dict) -> None:
+    """Name each key that the projection holds as text, though the file does not."""
+    carried = {key: value for key, value in frontmatter.items() if key in FRONTMATTER_ORDER}
+    for key in keys_not_text(stringify_datetimes(carried)):
         print(
-            f"{level}: {src}: top-level key '{key}' is not a MIF field and "
-            f"{outcome}; put it under 'extensions' to keep it",
+            f"warning: {src}: the key '{key}' is not text, and becomes text in JSON; "
+            "put it in quotes to keep the round trip lossless",
             file=sys.stderr,
         )
-    return strict and bool(keys)
 
 
 def stringify_datetimes(obj: Any) -> Any:
@@ -148,16 +227,54 @@ def stringify_datetimes(obj: Any) -> Any:
     return obj
 
 
+def _refuse_repeated_keys(loader: yaml.SafeLoader, root: yaml.Node | None) -> None:
+    """Raise ValueError if a mapping has the same key twice. YAML does not allow it,
+    and PyYAML keeps the last value without a message."""
+    todo, done = [root], set()
+    while todo:
+        node = todo.pop()
+        if id(node) in done:  # an alias; it can lead back to its own parent
+            continue
+        done.add(id(node))
+        if isinstance(node, yaml.SequenceNode):
+            todo += node.value
+        elif isinstance(node, yaml.MappingNode):
+            seen = set()
+            for key_node, value_node in node.value:
+                todo += [key_node, value_node]
+                if not isinstance(key_node, yaml.ScalarNode):
+                    continue
+                special = key_node.tag in ("tag:yaml.org,2002:merge", "tag:yaml.org,2002:value")
+                key = key_node.value if special else loader.construct_object(key_node)
+                if not isinstance(key, Hashable):  # "!!seq x"; construct_document() reports it
+                    continue
+                if key in seen:
+                    # The mark counts from 0, and "---" is the line before.
+                    raise ValueError(f"the key '{key_node.value}' is there twice, again in line {key_node.start_mark.line + 2}")
+                seen.add(key)
+
+
+def _load_frontmatter(text: str) -> Any:
+    loader = yaml.SafeLoader(text)
+    try:
+        root = loader.get_single_node()
+        _refuse_repeated_keys(loader, root)
+        return loader.construct_document(root) if root else None
+    finally:
+        loader.dispose()
+
+
 def parse_markdown(md_text: str) -> tuple[dict, str]:
     """Split a concept file into (frontmatter dict, body str).
 
-    Raises ValueError if there is no front matter, or if it is not a YAML mapping."""
+    Raises ValueError if there is no front matter, if it is not a YAML mapping, or if
+    a key is there twice."""
     # Some editors put a byte order mark before the first character.
     match = FRONTMATTER_RE.match(md_text.removeprefix("\ufeff"))
     if not match:
         raise ValueError("No YAML frontmatter found")
     try:
-        frontmatter = yaml.safe_load(match.group(1)) or {}
+        frontmatter = _load_frontmatter(match.group(1)) or {}
     except (yaml.YAMLError, ValueError) as exc:  # ValueError: an impossible date
         raise ValueError(f"The frontmatter is not valid YAML: {exc}") from exc
     if not isinstance(frontmatter, dict):
@@ -269,7 +386,7 @@ def roundtrip_file(md_path: Path) -> str | None:
     bundle's namespace map cannot affect this check's outcome either way.
     """
     try:
-        frontmatter, body = parse_markdown(md_path.read_text())
+        frontmatter, body = parse_markdown(md_path.read_text(encoding="utf-8"))
         # Serialize and re-parse the JSON-LD to mimic a real on-disk projection.
         jsonld = json.loads(to_json(md_to_jsonld(frontmatter, body)))
     except (OSError, ValueError) as exc:
@@ -284,6 +401,13 @@ def roundtrip_file(md_path: Path) -> str | None:
             return (
                 f"round-trip drift in {md_path}: top-level key(s) {keys} are not "
                 "MIF fields and are dropped; put them under 'extensions'"
+            )
+        numbers = keys_not_text(stringify_datetimes(frontmatter))
+        if numbers:
+            keys = ", ".join(f"'{key}'" for key in numbers)
+            return (
+                f"round-trip drift in {md_path}: key(s) {keys} are not text, and become "
+                "text in JSON; put them in quotes"
             )
         return f"round-trip drift in {md_path}"
     return None
@@ -322,11 +446,29 @@ def cmd_roundtrip(bundles: list[Path]) -> int:
     return 0
 
 
+def write_output(out: Path | None, text: str) -> int:
+    """Write the text to a file, or to standard output. Returns the exit code."""
+    try:
+        text.encode("utf-8")  # fails for half of a surrogate pair, before a file is emptied
+        if out:
+            out.write_text(text, encoding="utf-8")
+            print(f"Created: {out}")
+        else:
+            sys.stdout.write(text)
+    except (OSError, ValueError) as exc:
+        print(f"error: {out or 'standard output'}: could not be written: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def cmd_to_jsonld(
     src: Path, out: Path | None, bundle: Path | None = None, strict: bool = False
 ) -> int:
+    if bundle and not bundle.is_dir():
+        print(f"error: {bundle}: bundle directory not found", file=sys.stderr)
+        return 1
     try:
-        frontmatter, body = parse_markdown(src.read_text())
+        frontmatter, body = parse_markdown(src.read_text(encoding="utf-8"))
         if report_unknown_keys(src, unknown_frontmatter_keys(frontmatter), strict):
             return 1
         namespaces = bundle_namespaces(bundle) if bundle else None
@@ -334,17 +476,13 @@ def cmd_to_jsonld(
     except (OSError, ValueError) as exc:
         print(f"error: {src}: {exc}", file=sys.stderr)
         return 1
-    if out:
-        out.write_text(text + "\n")
-        print(f"Created: {out}")
-    else:
-        print(text)
-    return 0
+    warn_keys_not_text(src, frontmatter)
+    return write_output(out, text + "\n")
 
 
 def cmd_to_markdown(src: Path, out: Path | None, strict: bool = False) -> int:
     try:
-        jsonld = json.loads(src.read_text())
+        jsonld = json.loads(src.read_text(encoding="utf-8"))
         if not isinstance(jsonld, dict):
             raise ValueError("The file is not a JSON object")
         for key in ("@id", "content"):
@@ -353,21 +491,18 @@ def cmd_to_markdown(src: Path, out: Path | None, strict: bool = False) -> int:
     except (OSError, ValueError) as exc:
         print(f"error: {src}: {exc}", file=sys.stderr)
         return 1
-    if report_unknown_keys(src, unknown_jsonld_keys(jsonld), strict):
+    stop = report_unknown_keys(src, unknown_jsonld_keys(jsonld), strict)
+    if report_lost(src, lost_jsonld_values(jsonld), strict) or stop:
         return 1
     fm, body = jsonld_to_md(jsonld)
     text = serialize_markdown(fm, body)
-    if out:
-        out.write_text(text)
-        print(f"Created: {out}")
-    else:
-        sys.stdout.write(text)
-    return 0
+    return write_output(out, text)
 
 
 def cmd_emit_jsonld(bundles: list[Path], out_dir: Path, strict: bool = False) -> int:
-    # Read and check every concept before writing any file, so that a run that
-    # fails leaves no partial output.
+    # Read and check every concept before writing any file, so that a concept that
+    # cannot be converted leaves no partial output. If writing itself fails, for
+    # example because the disk is full, the files written before it stay.
     pending: dict[Path, tuple[Path, str]] = {}
     stop = False
     for bundle in bundles:
@@ -377,14 +512,21 @@ def cmd_emit_jsonld(bundles: list[Path], out_dir: Path, strict: bool = False) ->
             print(f"error: {bundle}: {problem}", file=sys.stderr)
             stop = True
             continue
-        namespaces = bundle_namespaces(bundle)
+        try:
+            namespaces = bundle_namespaces(bundle)
+        except ValueError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            stop = True
+            continue
         for md_path in concepts:
             try:
-                frontmatter, body = parse_markdown(md_path.read_text())
+                frontmatter, body = parse_markdown(md_path.read_text(encoding="utf-8"))
                 if report_unknown_keys(md_path, unknown_frontmatter_keys(frontmatter), strict):
                     stop = True
                     continue
                 text = to_json(md_to_jsonld(frontmatter, body, namespaces))
+                text.encode("utf-8")
+                warn_keys_not_text(md_path, frontmatter)
             except (OSError, ValueError) as exc:
                 print(f"error: {md_path}: {exc}", file=sys.stderr)
                 stop = True
@@ -400,11 +542,25 @@ def cmd_emit_jsonld(bundles: list[Path], out_dir: Path, strict: bool = False) ->
     if stop:
         print("Emitted nothing, because of the errors above", file=sys.stderr)
         return 1
-    for dest, (_, text) in pending.items():
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_text(text + "\n")
+    for written, (dest, (_, text)) in enumerate(pending.items()):
+        try:
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_text(text + "\n", encoding="utf-8")
+        except OSError as exc:
+            print(f"error: {dest}: could not be written: {exc}", file=sys.stderr)
+            print(f"Stopped after {written} of {len(pending)} file(s)", file=sys.stderr)
+            return 1
     print(f"Emitted {len(pending)} JSON-LD projection(s) to {out_dir}")
     return 0
+
+
+def use_utf8_output() -> None:
+    """Print UTF-8, whatever the encoding of the computer is."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            # Without "errors", reconfigure() makes standard error stop at a character
+            # that UTF-8 cannot hold, so the message would be lost.
+            stream.reconfigure(encoding="utf-8", errors=stream.errors)
 
 
 def main() -> None:
@@ -429,8 +585,9 @@ def main() -> None:
         strict_parser.add_argument(
         "--strict",
         action="store_true",
-        help="Exit 1 and write nothing if a top-level key is not a MIF field. "
-        "Without it, each such key is dropped with a warning on standard error.",
+        help="Exit 1 and write nothing if data would be lost, such as a top-level key "
+        "that is not a MIF field. Without it, the data is dropped with a warning on "
+        "standard error.",
         )
 
     p_r = sub.add_parser("roundtrip", help="Assert lossless round-trip over bundles")
@@ -447,6 +604,7 @@ def main() -> None:
     )
 
     args = parser.parse_args()
+    use_utf8_output()
 
     if args.command == "to-jsonld":
         sys.exit(cmd_to_jsonld(

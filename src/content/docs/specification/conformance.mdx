@@ -54,11 +54,15 @@ conforms to. It is not the version of a schema or of the bundle.
 ### Checking a Bundle
 
 Two checks together show that a bundle is valid. The first covers the OKF rules, the
-relationship mirror, and the round trip. It does not notice a missing `id` or a wrong
-`type`; the second does, against `schema/mif.schema.json`. Run them in a checkout of the
-MIF repository.
+relationship mirror, and the round trip. It does not notice a missing `id`, a wrong
+`type`, or a relationship in a form that the schema refuses: a type such as `RelatesTo` in
+place of `relates-to`, the key `relationshipType`, or a `target` that is an object. The
+second check does, against `schema/mif.schema.json`. Neither check compares a
+`## Citations` section with the frontmatter ([Body Section Syntax](/specification/markdown-format/#body-section-syntax)). Run them in a checkout of the MIF
+repository.
 
 ```bash
+pip install pyyaml jsonschema rfc3987   # once
 python scripts/okf_validate.py <bundle>
 
 python scripts/mif_convert.py emit-jsonld <bundle> --out-dir dist/jsonld
