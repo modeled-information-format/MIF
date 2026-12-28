@@ -40,7 +40,7 @@ yaml_to_json() {
 	local opts=()
 	if yq --yaml-fix-merge-anchor-to-spec --version >/dev/null 2>&1; then
 		opts=(--yaml-fix-merge-anchor-to-spec)
-	elif [[ "$(yq ea '[... | select(tag == "!!merge")] | length' "$INPUT" 2>/dev/null)" != 0 ]]; then
+	elif yq '.' "$INPUT" >/dev/null 2>&1 && [[ "$(yq ea '[... | select(tag == "!!merge")] | length' "$INPUT" 2>/dev/null)" != 0 ]]; then
 		echo "Error: $INPUT has merge keys (<<), which this version of yq reads wrongly. Update yq" >&2
 		return 1
 	fi

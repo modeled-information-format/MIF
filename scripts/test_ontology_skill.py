@@ -291,6 +291,10 @@ def test_an_old_yq_does_not_read_merge_keys(tmp_path):
     assert not (tmp_path / "a.ontology.json").exists()
     # In a checkout, this conversion does not read the file with yq.
     assert run("convert_format.sh", "yaml2jsonld", path, env=env).returncode == 0
+    broken = str(ontology_file(tmp_path, "x: [\n", "c.yaml"))
+    for args in (["convert_format.sh", "yaml2json", broken], ["inspect_ontology.sh", broken]):
+        result = run(*args, env=env)
+        assert result.returncode != 0 and result.stderr and "Update yq" not in result.stderr
     plain = str(ontology_file(tmp_path, "entity_types: [{ name: ship, base: semantic }]\n", "b.yaml"))
     for args in (["convert_format.sh", "yaml2json", plain], ["inspect_ontology.sh", plain], ["validate_ontology.sh", plain]):
         assert run(*args, env=env).returncode == 0
