@@ -5,7 +5,7 @@ concept as a record (SPECIFICATION.md §12.3, ADR-013 as amended 2026-12).
 - ``provenance.wasRevisionOf`` is a PROV node or a list of them, and expands
   to ``prov:wasRevisionOf``.
 - ``provenance.invalidatedAtTime`` is a string, and expands to
-  ``prov:invalidatedAtTime`` typed ``xsd:dateTime``.
+  ``prov:invalidatedAtTime`` with its text unchanged.
 
 Run: ``python -m pytest scripts/test_provenance_revision.py -q`` from the repo
 root, after ``npm ci``. ``jsonschema`` here does not check formats, so the
@@ -90,7 +90,7 @@ def test_terms_expand_to_prov() -> None:
     )
     assert node[PROV + "wasRevisionOf"] == [{"@id": OLD}]
     assert node[PROV + "invalidatedAtTime"] == [
-        {"@value": "2026-06-01T00:00:00Z", "@type": "http://www.w3.org/2001/XMLSchema#dateTime"}
+        {"@value": "2026-06-01T00:00:00Z"}
     ]
 
 

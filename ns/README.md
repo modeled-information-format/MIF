@@ -56,29 +56,29 @@ The MIF vocabulary defines the terms of the JSON-LD projection.
 
 ### Properties
 
-| Property | IRI | XSD Type | Description |
+| Property | IRI | JSON-LD Type | Description |
 |----------|-----|----------|-------------|
-| `content` | `mif:content` | `xsd:string` | The textual content of a concept |
+| `content` | `mif:content` | -- | The textual content of a concept |
 | `conceptType` | `mif:conceptType` | `@vocab` | The base concept type classification |
 | `memoryType` | `mif:memoryType` | `@vocab` | Deprecated alias of `conceptType` |
 | `title` | `dc:title` | -- | Human-readable title |
 | `namespace` | `mif:namespace` | -- | Hierarchical scope for categorization |
 | `tags` | `mif:tags` | `@set` | Classification tags |
 | `aliases` | `mif:aliases` | `@set` | Alternative names or identifiers |
-| `created` | `dc:created` | `xsd:dateTime` | Creation timestamp |
-| `modified` | `dc:modified` | `xsd:dateTime` | Last modification timestamp |
+| `created` | `dc:created` | -- | Creation timestamp |
+| `modified` | `dc:modified` | -- | Last modification timestamp |
 | `name` | `schema:name` | -- | Display name (from Schema.org) |
 | `role` | `mif:role` | -- | Role in the concept context |
 | `version` | `mif:version` | -- | Version string |
 | `uri` | `mif:uri` | `@id` | URI reference |
 | `url` | `schema:url` | `@id` | URL (from Schema.org) |
 | `author` | `schema:author` | -- | Author (from Schema.org) |
-| `date` | `schema:datePublished` | `xsd:date` | Publication date |
+| `date` | `schema:datePublished` | -- | Publication date |
 | `note` | `mif:note` | -- | Annotation or note text |
-| `timestamp` | `mif:timestamp` | `xsd:dateTime` | Derived copy of `modified`, or of `created` |
+| `timestamp` | `mif:timestamp` | -- | Derived copy of `modified`, or of `created` |
 | `description` | `dc:description` | -- | Derived copy of `summary` |
-| `summary` | `mif:summary` | `xsd:string` | Compressed content summary |
-| `compressedAt` | `mif:compressedAt` | `xsd:dateTime` | When compression was applied |
+| `summary` | `mif:summary` | -- | Compressed content summary |
+| `compressedAt` | `mif:compressedAt` | -- | When compression was applied |
 | `properties` | `mif:properties` | `@json` | Simple facts, carried as one JSON value |
 | `extensions` | `mif:extensions` | `@json` | Vendor-specific extension data |
 
@@ -98,11 +98,11 @@ The MIF vocabulary defines the terms of the JSON-LD projection.
 
 ### Relationship Properties
 
-| Property | IRI | XSD Type | Description |
+| Property | IRI | JSON-LD Type | Description |
 |----------|-----|----------|-------------|
 | `relationshipType` | `mif:relationshipType` | `@vocab` | The type of relationship |
 | `target` | `mif:target` | `@id` | The target of the relationship |
-| `strength` | `mif:strength` | `xsd:decimal` | Relationship strength (0.0-1.0) |
+| `strength` | `mif:strength` | -- | Relationship strength (0.0-1.0) |
 | `entities` | `mif:entities` | `@set` | Entity references |
 | `entity` | `mif:entity` | `@id` | On a concept: the data of the entity it describes. In `entities`: the identifier of an entity it mentions |
 | `entityType` | `mif:entityType` | -- | Type classification of an entity |
@@ -113,24 +113,24 @@ The MIF vocabulary defines the terms of the JSON-LD projection.
 
 ### Citation Properties
 
-| Property | IRI | XSD Type | Description |
+| Property | IRI | JSON-LD Type | Description |
 |----------|-----|----------|-------------|
 | `citations` | `mif:citations` | `@set` | Collection of citations |
 | `citationType` | `mif:citationType` | `@vocab` | Category of the citation source |
 | `citationRole` | `mif:citationRole` | `@vocab` | How the citation relates to the concept |
-| `accessed` | `mif:accessed` | `xsd:date` | When the citation was last accessed |
-| `relevance` | `mif:relevance` | `xsd:decimal` | Relevance score (0.0-1.0) |
+| `accessed` | `mif:accessed` | -- | When the citation was last accessed |
+| `relevance` | `mif:relevance` | -- | Relevance score (0.0-1.0) |
 
 ### Document Reference Terms
 
-| Term | IRI | XSD Type | Description |
+| Term | IRI | JSON-LD Type | Description |
 |------|-----|----------|-------------|
 | `DocumentReference` | `mif:DocumentReference` | -- | A reference to an external document, by URI and hash, rather than embedded content |
 | `documents` | `mif:documents` | `@set` | Collection of external document references |
 | `documentType` | `mif:documentType` | `@vocab` | Category of the referenced document |
 | `contentType` | `mif:contentType` | -- | MIME type of the referenced document |
-| `byteLength` | `mif:byteLength` | `xsd:integer` | Size of the referenced document in bytes |
-| `retrievedAt` | `mif:retrievedAt` | `xsd:dateTime` | When the referenced document was retrieved |
+| `byteLength` | `mif:byteLength` | -- | Size of the referenced document in bytes |
+| `retrievedAt` | `mif:retrievedAt` | -- | When the referenced document was retrieved |
 | `hash` | `mif:hash` | -- | Content hash of a referenced document |
 | `algorithm` | `mif:algorithm` | -- | Hash algorithm |
 | `value` | `mif:value` | -- | Hash value |
@@ -176,20 +176,20 @@ The MIF vocabulary defines the terms of the JSON-LD projection.
 
 ### Temporal / Decay Terms
 
-| Property | IRI | XSD Type | Description |
+| Property | IRI | JSON-LD Type | Description |
 |----------|-----|----------|-------------|
 | `temporal` | `mif:temporal` | -- | Temporal metadata container |
-| `validFrom` | `mif:validFrom` | `xsd:dateTime` | When the fact becomes valid |
-| `validUntil` | `mif:validUntil` | `xsd:dateTime` | When the fact expires |
-| `recordedAt` | `mif:recordedAt` | `xsd:dateTime` | Transaction time (when recorded) |
-| `ttl` | `mif:ttl` | `xsd:duration` | Time-to-live duration |
+| `validFrom` | `mif:validFrom` | -- | When the fact becomes valid |
+| `validUntil` | `mif:validUntil` | -- | When the fact expires |
+| `recordedAt` | `mif:recordedAt` | -- | Transaction time (when recorded) |
+| `ttl` | `mif:ttl` | -- | Time-to-live duration |
 | `decay` | `mif:decay` | -- | Decay model container |
 | `model` | `mif:model` | -- | Decay model type (none, linear, exponential, step); in an embedding, the name of the embedding model |
-| `halfLife` | `mif:halfLife` | `xsd:duration` | Decay half-life duration |
-| `currentStrength` | `mif:currentStrength` | `xsd:decimal` | Current concept strength (0.0-1.0) |
-| `lastReinforced` | `mif:lastReinforced` | `xsd:dateTime` | When the concept was last reinforced |
-| `accessCount` | `mif:accessCount` | `xsd:integer` | Number of times accessed |
-| `lastAccessed` | `mif:lastAccessed` | `xsd:dateTime` | When the concept was last accessed |
+| `halfLife` | `mif:halfLife` | -- | Decay half-life duration |
+| `currentStrength` | `mif:currentStrength` | -- | Current concept strength (0.0-1.0) |
+| `lastReinforced` | `mif:lastReinforced` | -- | When the concept was last reinforced |
+| `accessCount` | `mif:accessCount` | -- | Number of times accessed |
+| `lastAccessed` | `mif:lastAccessed` | -- | When the concept was last accessed |
 | `reinforcementHistory` | `mif:reinforcementHistory` | `@list` | Ordered list of reinforcement events |
 | `event` in `reinforcementHistory` | `mif:reinforcementEvent` | -- | What caused a reinforcement |
 | `strengthDelta` in `reinforcementHistory` | `mif:strengthDelta` | -- | How much a reinforcement changed the strength |
@@ -197,13 +197,13 @@ The MIF vocabulary defines the terms of the JSON-LD projection.
 
 ### Embedding Properties
 
-| Property | IRI | XSD Type | Description |
+| Property | IRI | JSON-LD Type | Description |
 |----------|-----|----------|-------------|
 | `embedding` | `mif:embedding` | -- | Embedding reference container |
 | `modelVersion` | `mif:modelVersion` | -- | Embedding model version |
-| `dimensions` | `mif:dimensions` | `xsd:integer` | Vector dimensions |
+| `dimensions` | `mif:dimensions` | -- | Vector dimensions |
 | `sourceText` | `mif:sourceText` | -- | Text that was embedded |
-| `normalized` | `mif:normalized` | `xsd:boolean` | Whether vector is normalized |
+| `normalized` | `mif:normalized` | -- | Whether vector is normalized |
 | `vectorUri` | `mif:vectorUri` | `@id` | URI to external vector data |
 | `vector` | `mif:vector` | -- | Vector data container |
 | `encoding` | `mif:encoding` | -- | Vector encoding format |
@@ -223,7 +223,6 @@ MIF reuses terms from established vocabularies:
 |--------|-----------|--------|
 | `dc` | `http://purl.org/dc/terms/` | Dublin Core Metadata Terms |
 | `prov` | `http://www.w3.org/ns/prov#` | W3C Provenance Ontology |
-| `xsd` | `http://www.w3.org/2001/XMLSchema#` | XML Schema Datatypes |
 | `schema` | `https://schema.org/` | Schema.org vocabulary |
 
 ## Usage in JSON-LD Context

@@ -231,7 +231,7 @@ def check_relationship_type_custom_namespace_still_works() -> list[str]:
 
 
 def check_strength_shared_by_relationship_and_decay() -> list[str]:
-    """`strength` is a plain (non-@vocab) xsd:decimal term shared by two
+    """`strength` is a plain (non-@vocab) term shared by two
     unrelated schema objects: Relationship.strength (relationships[].strength)
     and TemporalMetadata.decay.strength ("alias for currentStrength"). It must
     stay a single, shared top-level term -- an earlier version of this fix

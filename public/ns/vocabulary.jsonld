@@ -3,15 +3,14 @@
     "mif": "https://mif-spec.dev/ns/",
     "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
     "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
-    "owl": "http://www.w3.org/2002/07/owl#",
-    "xsd": "http://www.w3.org/2001/XMLSchema#"
+    "owl": "http://www.w3.org/2002/07/owl#"
   },
   "@graph": [
     {
       "@id": "https://mif-spec.dev/ns/",
       "@type": "owl:Ontology",
       "rdfs:label": "MIF Vocabulary",
-      "rdfs:comment": "The Modeled Information Format (MIF) vocabulary. It defines every mif: term that the MIF JSON-LD contexts and the ontology export use. MIF also reuses Dublin Core (dc), Schema.org (schema), W3C PROV (prov), and XML Schema (xsd) terms; those are defined by their own vocabularies and are not redefined here.",
+      "rdfs:comment": "The Modeled Information Format (MIF) vocabulary. It defines every mif: term that the MIF JSON-LD contexts and the ontology export use. MIF also reuses Dublin Core (dc), Schema.org (schema), and W3C PROV (prov) terms; those are defined by their own vocabularies and are not redefined here.",
       "rdfs:seeAlso": {
         "@id": "https://mif-spec.dev/schema/context.jsonld"
       }
@@ -535,19 +534,13 @@
       "@id": "mif:accessCount",
       "@type": "rdf:Property",
       "rdfs:label": "accessCount",
-      "rdfs:comment": "Number of times accessed.",
-      "rdfs:range": {
-        "@id": "xsd:integer"
-      }
+      "rdfs:comment": "Number of times accessed."
     },
     {
       "@id": "mif:accessed",
       "@type": "rdf:Property",
       "rdfs:label": "accessed",
-      "rdfs:comment": "When the citation was last accessed.",
-      "rdfs:range": {
-        "@id": "xsd:date"
-      }
+      "rdfs:comment": "When the citation was last accessed."
     },
     {
       "@id": "mif:agent",
@@ -583,10 +576,7 @@
       "@id": "mif:byteLength",
       "@type": "rdf:Property",
       "rdfs:label": "byteLength",
-      "rdfs:comment": "Size of the referenced document in bytes.",
-      "rdfs:range": {
-        "@id": "xsd:integer"
-      }
+      "rdfs:comment": "Size of the referenced document in bytes."
     },
     {
       "@id": "mif:citationRole",
@@ -610,10 +600,7 @@
       "@id": "mif:compressedAt",
       "@type": "rdf:Property",
       "rdfs:label": "compressedAt",
-      "rdfs:comment": "When compression was applied to a concept (Level 3).",
-      "rdfs:range": {
-        "@id": "xsd:dateTime"
-      }
+      "rdfs:comment": "When compression was applied to a concept (Level 3)."
     },
     {
       "@id": "mif:conceptType",
@@ -625,46 +612,31 @@
       "@id": "mif:confidence",
       "@type": "rdf:Property",
       "rdfs:label": "confidence",
-      "rdfs:comment": "Confidence score (0.0-1.0).",
-      "rdfs:range": {
-        "@id": "xsd:decimal"
-      }
+      "rdfs:comment": "Confidence score (0.0-1.0)."
     },
     {
       "@id": "mif:confidenceThreshold",
       "@type": "rdf:Property",
       "rdfs:label": "confidenceThreshold",
-      "rdfs:comment": "Lowest confidence at which a discovery pattern gives a suggestion.",
-      "rdfs:range": {
-        "@id": "xsd:decimal"
-      }
+      "rdfs:comment": "Lowest confidence at which a discovery pattern gives a suggestion."
     },
     {
       "@id": "mif:containerProfileVersion",
       "@type": "rdf:Property",
       "rdfs:label": "containerProfileVersion",
-      "rdfs:comment": "Container Profile: version of the profile that the envelope follows.",
-      "rdfs:range": {
-        "@id": "xsd:string"
-      }
+      "rdfs:comment": "Container Profile: version of the profile that the envelope follows."
     },
     {
       "@id": "mif:content",
       "@type": "rdf:Property",
       "rdfs:label": "content",
-      "rdfs:comment": "The textual content of a concept.",
-      "rdfs:range": {
-        "@id": "xsd:string"
-      }
+      "rdfs:comment": "The textual content of a concept."
     },
     {
       "@id": "mif:contentPattern",
       "@type": "rdf:Property",
       "rdfs:label": "contentPattern",
-      "rdfs:comment": "Regular expression that is matched against content.",
-      "rdfs:range": {
-        "@id": "xsd:string"
-      }
+      "rdfs:comment": "Regular expression that is matched against content."
     },
     {
       "@id": "mif:contentPatterns",
@@ -691,19 +663,13 @@
       "@id": "mif:createdAt",
       "@type": "rdf:Property",
       "rdfs:label": "createdAt",
-      "rdfs:comment": "Container Profile: when a transfer was created.",
-      "rdfs:range": {
-        "@id": "xsd:dateTime"
-      }
+      "rdfs:comment": "Container Profile: when a transfer was created."
     },
     {
       "@id": "mif:currentStrength",
       "@type": "rdf:Property",
       "rdfs:label": "currentStrength",
-      "rdfs:comment": "Current concept strength (0.0-1.0).",
-      "rdfs:range": {
-        "@id": "xsd:decimal"
-      }
+      "rdfs:comment": "Current concept strength (0.0-1.0)."
     },
     {
       "@id": "mif:data",
@@ -740,10 +706,7 @@
       "@id": "mif:dimensions",
       "@type": "rdf:Property",
       "rdfs:label": "dimensions",
-      "rdfs:comment": "Vector dimensions.",
-      "rdfs:range": {
-        "@id": "xsd:integer"
-      }
+      "rdfs:comment": "Vector dimensions."
     },
     {
       "@id": "mif:discoveryConfig",
@@ -755,10 +718,7 @@
       "@id": "mif:discoveryEnabled",
       "@type": "rdf:Property",
       "rdfs:label": "discoveryEnabled",
-      "rdfs:comment": "Whether discovery is on.",
-      "rdfs:range": {
-        "@id": "xsd:boolean"
-      }
+      "rdfs:comment": "Whether discovery is on."
     },
     {
       "@id": "mif:documentType",
@@ -846,10 +806,7 @@
       "@id": "mif:filePattern",
       "@type": "rdf:Property",
       "rdfs:label": "filePattern",
-      "rdfs:comment": "Pattern that is matched against file paths.",
-      "rdfs:range": {
-        "@id": "xsd:string"
-      }
+      "rdfs:comment": "Pattern that is matched against file paths."
     },
     {
       "@id": "mif:filePatterns",
@@ -864,10 +821,7 @@
       "@id": "mif:halfLife",
       "@type": "rdf:Property",
       "rdfs:label": "halfLife",
-      "rdfs:comment": "Decay half-life duration.",
-      "rdfs:range": {
-        "@id": "xsd:duration"
-      }
+      "rdfs:comment": "Decay half-life duration."
     },
     {
       "@id": "mif:hasChildNamespace",
@@ -906,19 +860,13 @@
       "@id": "mif:lastAccessed",
       "@type": "rdf:Property",
       "rdfs:label": "lastAccessed",
-      "rdfs:comment": "When the concept was last accessed.",
-      "rdfs:range": {
-        "@id": "xsd:dateTime"
-      }
+      "rdfs:comment": "When the concept was last accessed."
     },
     {
       "@id": "mif:lastReinforced",
       "@type": "rdf:Property",
       "rdfs:label": "lastReinforced",
-      "rdfs:comment": "When the concept was last reinforced.",
-      "rdfs:range": {
-        "@id": "xsd:dateTime"
-      }
+      "rdfs:comment": "When the concept was last reinforced."
     },
     {
       "@id": "mif:memoryType",
@@ -958,10 +906,7 @@
       "@id": "mif:normalized",
       "@type": "rdf:Property",
       "rdfs:label": "normalized",
-      "rdfs:comment": "Whether the vector is normalized.",
-      "rdfs:range": {
-        "@id": "xsd:boolean"
-      }
+      "rdfs:comment": "Whether the vector is normalized."
     },
     {
       "@id": "mif:note",
@@ -1006,10 +951,7 @@
       "@id": "mif:recordedAt",
       "@type": "rdf:Property",
       "rdfs:label": "recordedAt",
-      "rdfs:comment": "Transaction time (when recorded).",
-      "rdfs:range": {
-        "@id": "xsd:dateTime"
-      }
+      "rdfs:comment": "Transaction time (when recorded)."
     },
     {
       "@id": "mif:records",
@@ -1051,10 +993,7 @@
       "@id": "mif:relevance",
       "@type": "rdf:Property",
       "rdfs:label": "relevance",
-      "rdfs:comment": "Relevance score (0.0-1.0).",
-      "rdfs:range": {
-        "@id": "xsd:decimal"
-      }
+      "rdfs:comment": "Relevance score (0.0-1.0)."
     },
     {
       "@id": "mif:replaces",
@@ -1072,10 +1011,7 @@
       "@id": "mif:retrievedAt",
       "@type": "rdf:Property",
       "rdfs:label": "retrievedAt",
-      "rdfs:comment": "When the referenced document was retrieved.",
-      "rdfs:range": {
-        "@id": "xsd:dateTime"
-      }
+      "rdfs:comment": "When the referenced document was retrieved."
     },
     {
       "@id": "mif:role",
@@ -1105,10 +1041,7 @@
       "@id": "mif:strength",
       "@type": "rdf:Property",
       "rdfs:label": "strength",
-      "rdfs:comment": "Relationship strength (0.0-1.0). Under decay: an alias of currentStrength.",
-      "rdfs:range": {
-        "@id": "xsd:decimal"
-      }
+      "rdfs:comment": "Relationship strength (0.0-1.0). Under decay: an alias of currentStrength."
     },
     {
       "@id": "mif:strengthDelta",
@@ -1132,19 +1065,13 @@
       "@id": "mif:suggestsNamespace",
       "@type": "rdf:Property",
       "rdfs:label": "suggestsNamespace",
-      "rdfs:comment": "Namespace that a pattern suggests.",
-      "rdfs:range": {
-        "@id": "xsd:string"
-      }
+      "rdfs:comment": "Namespace that a pattern suggests."
     },
     {
       "@id": "mif:summary",
       "@type": "rdf:Property",
       "rdfs:label": "summary",
-      "rdfs:comment": "Compressed summary of a concept's content (Level 3, at most 500 characters).",
-      "rdfs:range": {
-        "@id": "xsd:string"
-      }
+      "rdfs:comment": "Compressed summary of a concept's content (Level 3, at most 500 characters)."
     },
     {
       "@id": "mif:tags",
@@ -1168,10 +1095,7 @@
       "@id": "mif:timestamp",
       "@type": "rdf:Property",
       "rdfs:label": "timestamp",
-      "rdfs:comment": "On a concept: the OKF-recommended mirror of modified (or created when never modified). In reinforcementHistory: when the reinforcement took place.",
-      "rdfs:range": {
-        "@id": "xsd:dateTime"
-      }
+      "rdfs:comment": "On a concept: the OKF-recommended mirror of modified (or created when never modified). In reinforcementHistory: when the reinforcement took place."
     },
     {
       "@id": "mif:transferId",
@@ -1189,19 +1113,13 @@
       "@id": "mif:ttl",
       "@type": "rdf:Property",
       "rdfs:label": "ttl",
-      "rdfs:comment": "Time-to-live duration.",
-      "rdfs:range": {
-        "@id": "xsd:duration"
-      }
+      "rdfs:comment": "Time-to-live duration."
     },
     {
       "@id": "mif:typeHint",
       "@type": "rdf:Property",
       "rdfs:label": "typeHint",
-      "rdfs:comment": "Default base type of concepts in a namespace.",
-      "rdfs:range": {
-        "@id": "xsd:string"
-      }
+      "rdfs:comment": "Default base type of concepts in a namespace."
     },
     {
       "@id": "mif:uri",
@@ -1213,19 +1131,13 @@
       "@id": "mif:validFrom",
       "@type": "rdf:Property",
       "rdfs:label": "validFrom",
-      "rdfs:comment": "When the fact becomes valid.",
-      "rdfs:range": {
-        "@id": "xsd:dateTime"
-      }
+      "rdfs:comment": "When the fact becomes valid."
     },
     {
       "@id": "mif:validUntil",
       "@type": "rdf:Property",
       "rdfs:label": "validUntil",
-      "rdfs:comment": "When the fact expires.",
-      "rdfs:range": {
-        "@id": "xsd:dateTime"
-      }
+      "rdfs:comment": "When the fact expires."
     },
     {
       "@id": "mif:value",

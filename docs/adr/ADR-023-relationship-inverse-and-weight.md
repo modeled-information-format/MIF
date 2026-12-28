@@ -415,7 +415,7 @@ token is `farm:breeds-with`.
 ```
 
 The ontology context gains `inverse` (`mif:inverseType`) and `weight`
-(`mif:defaultWeight`, `xsd:decimal`). `inverse` stays a plain string in the
+(`mif:defaultWeight`). `inverse` stays a plain string in the
 projection, because it is a name and need not be a defined type.
 
 A bundle's `.mif/config.yaml` has no JSON-LD projection, so the `weight` of a
