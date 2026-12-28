@@ -15,7 +15,7 @@ import tempfile
 from collections.abc import Mapping
 from pathlib import Path
 
-_RESULT_LINE = re.compile(r"^(?P<path>.+\.json) (?:valid|invalid)$")
+_RESULT_LINE = re.compile(r"^(?P<path>.+\.json) (?P<verdict>valid|invalid)$")
 
 # npx resolves ajv-cli from node_modules relative to its working directory;
 # pin it to the repo root so the lockfile-pinned install is used no matter
@@ -41,7 +41,9 @@ def _parse_stream(
             name = stem_to_name.get(stem)
             if name is None:
                 return False
-            seen.add(name)
+            # An invalid instance needs an error line. Without one, the output was cut off.
+            if m.group("verdict") == "valid":
+                seen.add(name)
             current = results[name]
         elif current is not None:
             current.append(line)
@@ -170,7 +172,7 @@ def ajv_validate_batch(
         for name in names:
             if name not in seen and not out[name]:
                 out[name] = preamble_text + [
-                    f"ajv exited {proc.returncode} without reporting a result for this instance; treating as failed"
+                    f"ajv exited {proc.returncode} without an error or a valid result for this instance; treating as failed"
                 ]
         return out
 

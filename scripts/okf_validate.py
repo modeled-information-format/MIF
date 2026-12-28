@@ -134,7 +134,7 @@ def _relationships_section(body: str) -> list[tuple[str, str]]:
     in_section = False
     for line in _lines_outside_code(body):
         stripped = line.strip()
-        if stripped.startswith("# "):
+        if re.match(r" {0,3}# ", line):  # further to the right it is code
             in_section = False
         if stripped.startswith("## "):
             in_section = stripped[3:].strip().lower() == "relationships"

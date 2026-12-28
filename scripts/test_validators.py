@@ -82,6 +82,7 @@ def test_broken_links(tmp_path):
         ("- uses [K](/k.md)\n- uses [K](/k.md)", 1),
         ("```\n- uses [K](/k.md)\n```", 1),
         ("- uses [K](/k.md)\n\n# Notes\n\n- uses [Other](/other.md)", 0),
+        ("- see:\n\n      # a comment\n\n- uses [K](/k.md)", 0),
         ("- uses [K](/k.md)\n\n### Notes\n\n- uses [Other](/other.md)", 1),
     ],
 )
@@ -248,11 +249,12 @@ def test_the_newest_version_folder_is_read(older, newer, tmp_path):
 
 def test_a_general_message_is_no_error_of_a_valid_record(monkeypatch):
     def fake_run(cmd, **_):
-        good, bad, _silent = [cmd[i + 1] for i, part in enumerate(cmd) if part == "-d"]
-        return subprocess.CompletedProcess(cmd, 1, f"{good} valid\n", f"npm warn something\n{bad} invalid\n[ wrong ]\n")
+        good, bad, cut, _silent = [cmd[i + 1] for i, part in enumerate(cmd) if part == "-d"]
+        return subprocess.CompletedProcess(cmd, 1, f"{good} valid\n", f"npm warn something\n{bad} invalid\n[ wrong ]\n{cut} invalid\n")
 
     monkeypatch.setattr(_ajv_common.subprocess, "run", fake_run)
-    seen = _ajv_common.ajv_validate_batch(ROOT / "schema/mif.schema.json", {"good": {}, "bad": {}, "silent": {}})
+    seen = _ajv_common.ajv_validate_batch(ROOT / "schema/mif.schema.json", {"good": {}, "bad": {}, "cut": {}, "silent": {}})
     assert seen["good"] == []
     assert any("wrong" in line for line in seen["bad"]) and "npm warn something" in seen["bad"]
-    assert any("without reporting a result" in line for line in seen["silent"])
+    for name in ("cut", "silent"):
+        assert any("without an error or a valid result" in line for line in seen[name])
