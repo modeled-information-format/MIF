@@ -21,6 +21,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **[Docs]**: the AI Memory profile maps MemPalace to MIF (§6.6; needs a Level 3
   implementation), with three examples in `profiles/ai-memory/examples/`.
 
+### Removed
+
+- **The migration from MIF 0.1.0-draft**: `scripts/migrate_0_1_to_1_0.py`, `MIGRATION.md`, and
+  their test file. They only concern the draft before the first release. Version 1.6.0 is the
+  last one that has them.
+
 ### Fixed
 
 - **A field of an ontology keeps its meaning inside a container.** The terms of the container
@@ -83,9 +89,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The guides give valid documents.** GETTING-STARTED used ids that are not UUIDs, and
   every script in MIGRATION-GUIDE wrote documents that the schema refuses: the ids were not
   UUIDs, and the Python times had two time zones. A test now runs the examples.
-- **The checks are named for what they check.** The tutorial, the README, and MIGRATION.md
+- **The checks are named for what they check.** The tutorial and the README
   say that `okf_validate.py` covers the OKF rules only, and add the schema check.
-  MIGRATION.md lists the old field names that its script leaves in place.
 - The Python validation example in API-REFERENCE finds referenced schemas without a network
   and checks dates. SCHEMA-REFERENCE has the missing schemas and fields.
 - The site's introduction no longer calls MIF a format for AI memory (Invariant 6).

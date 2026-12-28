@@ -253,14 +253,6 @@ framing, recall-oriented embeddings, and migration guides for Mem0, Zep, Letta,
 Subcog, Basic-Memory, and MemPalace — lives in the AI Memory profile:
 [profiles/ai-memory/](./profiles/ai-memory/).
 
-## Migration
-
-Upgrading a `0.1.0-draft` bundle? See [MIGRATION.md](./MIGRATION.md) and run:
-
-```bash
-python scripts/migrate_0_1_to_1_0.py <old-bundle> <new-bundle>
-```
-
 ## Specification
 
 See [SPECIFICATION.md](./SPECIFICATION.md) for the complete v1.6.0 specification,
