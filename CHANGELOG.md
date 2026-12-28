@@ -12,6 +12,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **[Docs]**: the AI Memory profile maps MemPalace to MIF (§6.6; needs a Level 3
   implementation), with three examples in `profiles/ai-memory/examples/`.
 
+### Fixed
+
+- **`docs/RELEASING.md` said that pushing a tag does nothing.** Pushing a `v*` tag
+  publishes a release that cannot be changed. The guide now says so, and three commands
+  and step names in it are corrected.
+- **A release can no longer ship outdated schemas.** `snapshot-schema-version.py` stops
+  when `public/schema/` lags `schema/`, and refuses a version that is already tagged. The
+  release workflow compares the folders too, and CI compares every released mirror with
+  its tag.
+- **The verify commands check the release tag** (`--source-ref`). Without it, files from a
+  dry-run on a branch passed too.
+- The CI requirements install on macOS, Linux aarch64, and Windows as well.
+- `VERSION.json` no longer calls itself a JSON Schema, and lists three more schemas.
+- The served ontology README no longer tells maintainers to put a version in `$id`.
+
+### Documentation
+
+- `public/schema/VERSIONING.md` explains how to pin a version, and names the four
+  versions whose copy differs from its tag, or that lack a copy or a tag: 0.1.0, 1.1.0,
+  1.3.0, and 1.4.1.
+- `CONTRIBUTING.md` names the steps that CI requires, and says when a minor version may
+  refuse a value.
+- Correction to the 1.6.0 entry: this repository no longer publishes the site. The
+  statement that publishing from it "is unchanged" was left over from before the deploy
+  workflow was removed.
+- Correction to the 1.3.0 entry: `context.jsonld` also changed. It dropped the top-level
+  terms for the core relationship types and the source and trust values, the lowercase
+  relationship names map to the `mif:` terms, and `extensions` became a JSON value.
+
 ## [1.6.0] - 2026-12-24
 
 ### Added

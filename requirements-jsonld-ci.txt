@@ -11,12 +11,17 @@
 # not just `pip download` on a non-matching host, since pip prefers the
 # highest manylinux tag the runner's glibc supports and manylinux2014 is NOT
 # what a real cp312/glibc>=2.28 resolution selects for lxml); regenerate via
-# pip download as above if any version changes.
+# pip download as above if any version changes. lxml also lists PyPI's cp312 wheels for
+# macOS, Linux aarch64, and Windows, so that contributors can install this file.
 cachetools==7.1.4 \
     --hash=sha256:323dc4127934744db5b54eb4924482d7edafbf9554e820d1531c2e08c0e4ef54
 frozendict==2.4.7 \
     --hash=sha256:972af65924ea25cf5b4d9326d549e69a9a4918d8a76a9d3a7cd174d98b237550
 lxml==6.1.1 \
+    --hash=sha256:104c09bda8d2a562824c0e319d0768ce26a779b7601e0931d33b09b53c392ef7 \
+    --hash=sha256:25c6997a9a534e016695a0ba06b2f07945de682731ff01065b6d5a4474179da1 \
+    --hash=sha256:26e6eda8d38c1fcab1090dd196ee87cbd13788e531937610e2589085de074e77 \
+    --hash=sha256:96f2ec43df44b1f76249ee0a615334f9b5b060e1c8bd90e706dad2d14d02f383 \
     --hash=sha256:ebe6af670449830d6d9b752c256a983291c766a1365ba5d5460048f9e33a7818
 pyld==3.1.0 \
     --hash=sha256:bb6418dfdc159e354b8cb42673086c86ce928023559742366e84109723932ef3

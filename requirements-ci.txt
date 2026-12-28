@@ -61,6 +61,8 @@ pyyaml==6.0.2 \
 # Hashes pinned for the CI job's env (ubuntu-latest, cp312, manylinux_2_17+
 # x86_64), same method as requirements-jsonld-ci.txt's lxml pin: confirmed via
 # `docker run --rm --platform linux/amd64 python:3.12-slim pip download`.
+# rpds-py is compiled: PyPI's cp312 wheels for macOS, Linux aarch64, and Windows are
+# listed too, so that contributors can install this file.
 attrs==26.1.0 \
     --hash=sha256:c647aa4a12dfbad9333ca4e71fe62ddc36f4e63b2d260a37a8b83d2f043ac309
 jsonschema-specifications==2025.9.1 \
@@ -68,6 +70,10 @@ jsonschema-specifications==2025.9.1 \
 referencing==0.37.0 \
     --hash=sha256:381329a9f99628c9069361716891d34ad94af76e461dcb0335825aecc7692231
 rpds-py==2026.6.3 \
+    --hash=sha256:2c958bf94822e9290a40aaf2a822d4bc5c88099093e3948ad6c571eca9272e5f \
+    --hash=sha256:538949e262e46caa31ac01bdb3c1e8f642622922cacbabbae6a8445d9dc33eaf \
+    --hash=sha256:55927d532399c2c646100ff7feb48eaa940ad70f42cd68e1328f3ded9f81ca24 \
+    --hash=sha256:a0811d33247c3d6128a3001d763f2aa056bb3425204335400ac54f89eec3a0d0 \
     --hash=sha256:ecabd69db66de867690f9797f2f8fa27ba501bbc24540cbdbdc649cd15888ba6
 typing-extensions==4.16.0 \
     --hash=sha256:481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8

@@ -14,10 +14,10 @@ the sections in order; each step has a verification checkpoint.
 
 > This runbook covers MIF-repo-specific mechanics. The governing org release process is documented in the [org release runbook](https://github.com/modeled-information-format/.github/blob/main/docs/runbooks/release-runbook.md).
 
-MIF releases are GitHub-Release-driven. The `release.yml` workflow fires on the
-`release: published` event -- a published GitHub Release named `vX.Y.Z` is the
-trigger, not a bare `git push --tags`. Pushing a tag alone does not fire
-attestation and does not upload artifacts.
+**Pushing a `v*` tag is the release.** It starts the `release.yml` workflow, which
+builds, attests, and verifies the artifacts, and then publishes a GitHub Release.
+A published release here cannot be changed. Never push a `v*` tag to try something
+out, and never create the release by hand (see 3b).
 
 Every published release produces two attested artifacts:
 
@@ -42,8 +42,7 @@ re-verified in-run. If verification fails the job fails and nothing is uploaded.
 ## 1. Pre-release checklist (release-prep PR to `main`)
 
 Cut a `chore/release-X.Y.Z` branch from a freshly fetched `main` and do the
-steps below there; they land as one release-prep PR. (The v1.0.0 release used a
-`develop/v1.0.0` branch instead; see 3a.)
+steps below there; they land as one release-prep PR.
 
 ### 1a. Bump VERSION.json
 
@@ -97,8 +96,8 @@ Unreleased section, move its items into the new header:
 the snapshot script copies *from* `public/schema/` (the served canonical
 surface), which deliberately lags the `schema/` source between releases. Any
 schema file added or changed under `schema/` since the last release must be
-copied to the same relative path under `public/schema/` now, or the script
-fails closed with `canonical source missing` / stale-copy drift. Then run the
+copied to the same relative path under `public/schema/` now. The script compares
+the two folders and stops if a copy is missing or out of date. Then run the
 snapshot script to create the immutable per-version schema mirror under
 `public/schema/X.Y.Z/` and refresh the `latest/` and `vN/` aliases. Pass the
 bare version string (no leading `v`):
@@ -110,7 +109,8 @@ python3 scripts/snapshot-schema-version.py X.Y.Z
 The script copies the files listed in `MIRRORED_FILES` from `public/schema/` into
 `public/schema/X.Y.Z/`, updates `public/schema/latest/`, updates
 `public/schema/vN/` (where N is the major version), and writes the updated
-`public/schema/index.json`. Review the diff, then commit everything:
+`public/schema/index.json`. It refuses a version whose tag already exists, because
+a released copy never changes. Review the diff, then commit everything:
 
 ```bash
 git add public/schema/ VERSION.json CHANGELOG.md CITATION.cff README.md SPECIFICATION.md
@@ -122,7 +122,7 @@ git commit -m "chore: release vX.Y.Z"
 After committing, confirm the snapshot check passes with no drift:
 
 ```bash
-python3 scripts/snapshot-schema-version.py X.Y.Z --check
+python3 scripts/snapshot-schema-version.py X.Y.Z --check --source
 ```
 
 Expected output: `schema mirror for X.Y.Z: present and current`
@@ -203,14 +203,14 @@ To test against an existing release tag (re-attestation smoke test):
 
 ```bash
 gh workflow run release.yml --ref main \
-  --field tag=v0.1.0
+  --field tag=v1.6.0
 ```
 
 The `workflow_dispatch` path derives the version from the supplied `tag` input
 when given (re-attesting that existing tag), or from `VERSION.json`'s
 `specification` when no tag is given (a dry-run against the current in-development
 version, whose schema mirror is already committed). It runs the full attest-verify
-sequence and then skips the upload step (`if: github.event_name == 'release'`
+sequence and then skips the publish step (`if: github.event_name == 'push'`
 guards it). A successful dry-run confirms the pipeline is intact before you cut
 the real release.
 
@@ -220,25 +220,17 @@ Monitor the run:
 gh run watch
 ```
 
-Confirm the final step `Upload attested artifacts to the release` was skipped, and
-that `Verify attestations (fail-closed, before publish)` passed.
+Confirm the final step `Create draft release, upload attested artifacts, publish` was
+skipped, and that `Verify attestations (fail-closed, before publish)` passed.
 
 ---
 
 ## 3. Cut the release
 
-### 3a. v1.0.0 cutover: merge develop/v1.0.0 into main
+### 3a. History: the v1.0.0 cutover
 
-For the `v1.0.0` release the normative branch is `develop/v1.0.0`. The deployed
-branch is `main` -- the org site's deploy publishes `mif-spec.dev` on every
-push to `main`. Before publishing the GitHub Release, land the bump on main:
-
-1. Open a PR from `develop/v1.0.0` targeting `main`.
-2. Confirm all required CI checks pass on the PR.
-3. Merge the PR (squash or merge commit, per project convention).
-
-For subsequent releases (patch/minor on main), there is no separate cutover step;
-work directly from the release branch or main.
+The v1.0.0 release was prepared on a `develop/v1.0.0` branch and merged into `main`
+before it was tagged. Later releases have no such step.
 
 ### 3b. Push the signed tag (the workflow publishes the release)
 
@@ -313,6 +305,7 @@ Verify the source tarball:
 gh attestation verify mif-X.Y.Z.tar.gz \
   --repo modeled-information-format/MIF \
   --signer-workflow modeled-information-format/MIF/.github/workflows/release.yml \
+  --source-ref refs/tags/vX.Y.Z \
   --predicate-type https://slsa.dev/provenance/v1
 ```
 
@@ -322,8 +315,12 @@ Verify the schema bundle:
 gh attestation verify mif-schemas-X.Y.Z.tar.gz \
   --repo modeled-information-format/MIF \
   --signer-workflow modeled-information-format/MIF/.github/workflows/release.yml \
+  --source-ref refs/tags/vX.Y.Z \
   --predicate-type https://slsa.dev/provenance/v1
 ```
+
+`--source-ref` accepts only files that were built from the release tag. Without it,
+files from a dry-run on any branch of this repository pass too.
 
 Both commands exit 0 on success and print the verified predicate. A non-zero exit
 means verification failed; do not use the artifact.
@@ -370,7 +367,7 @@ DAST is opt-in and is not a required PR gate. Trigger it manually before a major
 release:
 
 ```bash
-gh workflow run dast.yml --field target-url=https://mif-spec.dev
+gh workflow run dast.yml
 ```
 
 ---

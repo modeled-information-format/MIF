@@ -22,6 +22,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0   # with the tags, to compare released mirrors with them
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -116,6 +118,9 @@ jobs:
           done < <(find schema public/schema -name '*.jsonld' -print0)
           exit $fail
 
+      - name: Released mirrors still match their tags
+        run: python3 scripts/snapshot-schema-version.py --released
+
       - name: Mirror alias consistency (latest==canonical, vN==N.x)
         run: |
           set -uo pipefail
@@ -125,6 +130,9 @@ jobs:
                  ontology/ontology.schema.json ontology/ontology.context.jsonld \
                  container.schema.json container-context.jsonld \
                  document-reference.schema.json"
+          # relationship-types-config.schema.json joins the mirrors after 1.6.0.
+          [ -f public/schema/latest/relationship-types-config.schema.json ] && \
+            files="$files relationship-types-config.schema.json"
           check() { # alias_dir  source_dir
             local a="public/schema/$1" s="$2"
             [ -d "$a" ] || { echo "skip $a (absent)"; return; }
