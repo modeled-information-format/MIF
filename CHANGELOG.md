@@ -14,6 +14,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The ontology skill's validator no longer reports a wrong file as valid.** It printed the
+  errors in entity names and base types, and then ended with "VALID". Files that were wrongly
+  accepted now fail.
+- **The ontology skill's scaffold writes `relates-to` and `derived-from`.** It wrote
+  underscores, which no concept can use. Existing ontologies keep their names. The packaged
+  skill is rebuilt from the current files.
 - **`properties` reaches linked data.** `context.jsonld` had no term for it, so a JSON-LD
   processor dropped the block. It is now one JSON value. The container context also has
   the core provenance terms. These contexts are published with the next release.
@@ -48,6 +54,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Documentation
 
+- **AI Memory profile.** The provider mappings are now valid documents, and there is an
+  example of a session. The profile says that `temporal`, `provenance`, and `embedding` hold
+  the values that its traits name, and that JSON-LD is a projection, not a way to store
+  memories.
+- **Example documents.** The eight domain examples have valid ids of their own, two of which
+  were the same. Two links, two sums, and an impossible date are corrected.
+- The Copilot and ontology agent instructions describe the repository as it is.
 - **The guides give valid documents.** GETTING-STARTED used ids that are not UUIDs, and
   every script in MIGRATION-GUIDE wrote documents that the schema refuses: the ids were not
   UUIDs, and the Python times had two time zones. A test now runs the examples.

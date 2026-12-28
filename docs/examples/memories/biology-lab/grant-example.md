@@ -1,5 +1,5 @@
 ---
-id: e5f6a7b8-9012-34ef-0123-5678901234ef
+id: 9388ce02-fb25-4365-be28-dc862f24c921
 type: semantic
 created: '2026-01-05T11:00:00Z'
 modified: '2026-01-05T11:00:00Z'
@@ -36,7 +36,7 @@ citations:
   citationType: documentation
   citationRole: source
   title: NIH Reporter Grant Details
-  url: https://reporter.nih.gov/project-details/CA999999
+  url: https://example.com/nih-reporter/project-details/CA999999
   accessed: '2026-01-05'
   relevance: 1.0
 ontology:
@@ -54,7 +54,7 @@ entity:
   status: active
   total_budget: 2500000
   direct_costs: 1785714
-  indirect_rate: 0.56
+  indirect_rate: 0.4
   project_period:
     start: '2025-07-01'
     end: '2030-06-30'
@@ -76,7 +76,7 @@ ductal adenocarcinoma (PDAC) for therapeutic targeting.
 | **Period** | 07/01/2025 - 06/30/2030 |
 | **Total Budget** | $2,500,000 |
 | **Annual Direct** | $357,143 |
-| **F&A Rate** | 56% |
+| **F&A Rate** | 40% |
 
 ## Specific Aims
 
@@ -120,7 +120,7 @@ Test lead compounds in PDX mouse models of PDAC.
 | Supplies | $100,000 | $500,000 |
 | Other | $37,143 | $185,715 |
 | **Direct** | $357,143 | $1,785,714 |
-| **F&A (56%)** | $142,857 | $714,286 |
+| **F&A (40%)** | $142,857 | $714,286 |
 | **Total** | $500,000 | $2,500,000 |
 
 ## Personnel Supported

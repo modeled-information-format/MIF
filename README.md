@@ -235,7 +235,11 @@ criteria and the MIF → OKF mapping.
 
 The [examples/](./examples/) directory is a generalized (non-memory) core bundle
 demonstrating the three base types with body-link relationships. Memory-flavored
-examples live under [profiles/ai-memory/examples/](./profiles/ai-memory/examples/).
+examples live under [profiles/ai-memory/examples/](./profiles/ai-memory/examples/), and
+concepts of three domains under [docs/examples/memories/](./docs/examples/memories/).
+Most links in those two folders lead to files that are not there, because they show single
+concepts. A broken link is allowed, so `okf_validate.py` warns about each one and passes. Of
+the three domains, `k12-educational-publishing` has no published ontology.
 The one exception is [examples/container/](./examples/container/): worked
 `*.corpus.json` Container Profile transport envelopes (ADR-021) —
 not part of the bundle's concept graph (they are invisible to the `*.md`

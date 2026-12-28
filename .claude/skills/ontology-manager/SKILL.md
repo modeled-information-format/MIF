@@ -22,8 +22,8 @@ Schema at `schema/ontology/ontology.schema.json`.
 ```bash
 # Required
 brew install yq jq    # or equivalent package manager
-# Optional (for JSON Schema validation)
-pip install jsonschema
+# Required to validate against the JSON Schema
+pip install jsonschema    # or: npm install -g ajv-cli ajv-formats
 # Optional (for JSON-LD conversion)
 pip install pyyaml
 ```
@@ -38,7 +38,8 @@ User wants to...
 |   Then edit the generated YAML to add domain content.
 |
 +-> Validate an ontology
-|   validate_ontology.sh <file.yaml> [schema.json]
+|   validate_ontology.sh <file.yaml> schema/ontology/ontology.schema.json
+|   validate-ontologies.py --path <folder>   (also checks the parents)
 |
 +-> Inspect ontology contents
 |   inspect_ontology.sh <file.yaml> [--section X] [--json]
@@ -46,7 +47,7 @@ User wants to...
 |
 +-> Convert formats
 |   convert_format.sh yaml2json <in.yaml> [out.json]
-|   convert_format.sh json2yaml <in.json> [out.yaml]
+|   yq -p=json -o=yaml <in.json> > <out.yaml>
 |   convert_format.sh yaml2jsonld <in.yaml> [out.jsonld]
 |
 +-> Understand the schema
@@ -92,9 +93,18 @@ bash "$SKILL_DIR/scripts/validate_ontology.sh" my.ontology.yaml
 # With JSON Schema validation
 bash "$SKILL_DIR/scripts/validate_ontology.sh" my.ontology.yaml \
   schema/ontology/ontology.schema.json
+
+# Every check, with the parent ontologies in the same folder. Run both in a MIF checkout
+npm ci && export PATH="$PWD/node_modules/.bin:$PATH"   # once: the script looks for ajv on the PATH
+python scripts/validate-ontologies.py --path <folder>
 ```
 
-Checks: YAML syntax, required fields (`ontology.id`, `ontology.version`),
+Always pass the schema, because the basic validation checks only a part of the rules. When an
+ontology extends another, `validate_ontology.sh` does not check its trait references.
+`validate-ontologies.py` checks `subtype_of` and `extends` across all files in the folder. It
+needs `pip install pyyaml`, and reads files named `*.ontology.yaml`.
+
+Checks of `validate_ontology.sh`: YAML syntax, required fields (`ontology.id`, `ontology.version`),
 ID format, semver, base types, entity name format, trait references,
 discovery regex validity, optional JSON Schema compliance.
 
@@ -126,11 +136,14 @@ Convert between YAML, JSON, and JSON-LD.
 # YAML -> JSON
 bash "$SKILL_DIR/scripts/convert_format.sh" yaml2json my.ontology.yaml
 
-# JSON -> YAML
-bash "$SKILL_DIR/scripts/convert_format.sh" json2yaml my.ontology.json
+# JSON -> YAML (convert_format.sh json2yaml writes JSON text, so use yq)
+yq -p=json -o=yaml my.ontology.json > my.ontology.yaml
 
 # YAML -> JSON-LD (uses scripts/yaml2jsonld.py if in MIF repo)
 bash "$SKILL_DIR/scripts/convert_format.sh" yaml2jsonld my.ontology.yaml
+
+# YAML -> JSON-LD for a file outside a MIF checkout
+python <MIF checkout>/scripts/yaml2jsonld.py my.ontology.yaml my.ontology.jsonld
 ```
 
 ## Common yq/jq Operations
@@ -142,9 +155,8 @@ bash "$SKILL_DIR/scripts/convert_format.sh" yaml2jsonld my.ontology.yaml
 yq -r '.entity_types[].name' ontology.yaml
 
 # Count entities by base type
-yq '.entity_types | group_by(.base) |
-  map({key: .[0].base, value: length}) |
-  from_entries' ontology.yaml
+yq -o=json '.entity_types' ontology.yaml |
+  jq 'group_by(.base) | map({(.[0].base): length}) | add'
 
 # List all trait names
 yq -r '.traits | keys | .[]' ontology.yaml
@@ -153,7 +165,7 @@ yq -r '.traits | keys | .[]' ontology.yaml
 yq -r '.relationships | keys | .[]' ontology.yaml
 
 # Show namespace tree (children only)
-yq '.namespaces | .. | .children? // empty | keys' ontology.yaml
+yq '.namespaces | map_values((.children // {}) | keys)' ontology.yaml
 
 # Find entities using a specific trait
 yq '.entity_types[] |
@@ -226,6 +238,8 @@ yq -i '.ontology.version = "0.2.0"' ontology.yaml
 - **IDs**: lowercase, hyphens only (`my-domain`, not `myDomain`)
 - **Entity names**: lowercase, hyphens (`support-ticket`)
 - **Trait names**: lowercase, underscores for field names (`created_at`)
+- **Relationship names**: lowercase, hyphens (`derived-from`). A concept cannot use a name
+  with an underscore
 - **Namespaces**: underscore prefix for top-level (`_semantic`)
 
 ### Cognitive Triad Mapping

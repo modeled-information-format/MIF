@@ -155,9 +155,12 @@ entity_types:
 #
 # Memory-specific reinforcement of the base triad. These carry the
 # forgetting-curve and recall semantics that define the AI Memory domain.
+#
+# The values themselves are stored in the core fields: temporal, provenance, and
+# embedding. These traits name them. See SPECIFICATION.md section 5 in this folder.
 traits:
   decaying:
-    description: "Adds forgetting-curve decay tuning for a memory"
+    description: "Relies on forgetting-curve decay tuning. The values are in the core field temporal.decay"
     fields:
       decay_model:
         type: string
@@ -179,7 +182,7 @@ traits:
         description: "When an access last reset or slowed decay"
 
   confidence-scored:
-    description: "Adds a confidence score for an uncertain memory"
+    description: "Relies on a confidence score. The values are in the core field provenance"
     fields:
       confidence:
         type: number
@@ -196,7 +199,7 @@ traits:
           - uncertain
 
   recallable:
-    description: "Adds recall-oriented access tracking and embedding metadata"
+    description: "Relies on access tracking and embedding metadata. The values are in the core fields temporal and embedding"
     fields:
       accessCount:
         type: integer

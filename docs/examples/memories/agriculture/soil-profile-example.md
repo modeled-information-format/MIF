@@ -1,5 +1,5 @@
 ---
-id: a1b2c3d4-5678-90ab-cdef-1234567890ab
+id: e997f4a5-1872-4bc9-b1ed-90a04a8b6da5
 type: semantic
 created: '2026-01-15T10:30:00Z'
 modified: '2026-01-15T10:30:00Z'
@@ -29,7 +29,7 @@ citations:
   citationType: documentation
   citationRole: source
   title: Ward Laboratories Soil Analysis Report
-  url: https://wardlab.com/reports/2026-01-15-NF001
+  url: https://example.com/wardlab/reports/2026-01-15-NF001
   accessed: '2026-01-15'
   relevance: 1.0
 ontology:
@@ -71,7 +71,7 @@ The fungal-to-bacterial ratio of 1.8:1 indicates successful transition
 toward a fungal-dominant soil ecosystem, which is optimal for perennial
 systems and carbon sequestration.
 
-The 47% increase in organic matter over 3 years demonstrates that our
+The 50% increase in organic matter over 3 years demonstrates that our
 cover cropping and reduced tillage practices are working effectively.
 
 ## Recommendations

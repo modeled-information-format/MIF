@@ -154,14 +154,14 @@ traits:
 
 # Relationships
 relationships:
-  relates_to:
+  relates-to:
     description: >-
       General association
     from: []
     to: []
     symmetric: true
 
-  derived_from:
+  derived-from:
     description: >-
       Derived from another memory
     from: []

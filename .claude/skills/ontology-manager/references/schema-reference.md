@@ -45,6 +45,11 @@ entity_types:
   - name: my-entity          # REQUIRED, ^[a-z][a-z0-9-]*$
     base: semantic            # REQUIRED, semantic|episodic|procedural
     description: "..."
+    subtype_of:               # parent entity types, here or in an extended ontology
+      - parent-entity
+    aliases: ["..."]          # synonyms and label variations
+    exemplars: ["..."]        # example phrases or instances (2-5 recommended)
+    negative_examples: ["..."] # texts that look like this type but are not
     traits:                   # array of trait names
       - timestamped
       - confidence
@@ -102,6 +107,7 @@ discovery:
   content_patterns:
     - pattern: "\\bregex\\b"  # matched against content
       namespace: _semantic/decisions
+      namespaces: [_semantic/decisions]  # instead of namespace, for more than one
       suggest_entity: my-entity
       context: "human hint"
 ```
@@ -127,6 +133,16 @@ discovery:
       suggest_namespace: _procedural/patterns
 ```
 
+## Full Validation
+
+```bash
+# Every check, with the parent ontologies in the same folder. Run both in a MIF checkout
+npm ci && export PATH="$PWD/node_modules/.bin:$PATH"   # once: the script looks for ajv on the PATH
+python scripts/validate-ontologies.py --path <folder>
+```
+
+This is the only tool here that checks `subtype_of` and `extends` across files.
+
 ## Validation Rules Summary
 
 | Field | Rule |
@@ -145,11 +161,12 @@ discovery:
 Every ontology (base and domain) now lives in the `modeled-information-format/ontologies`
 repo, not in this repo — fetch/browse there for reference examples:
 
-| ID | Entities | Purpose |
-|----|----------|---------|
-| mif-base | 0 | Base cognitive triad |
-| shared-traits | 0 | Reusable traits library |
-| software-engineering | 9 | Dev domain example |
-| biology-research-lab | 19 | Science domain |
-| k12-educational-publishing | 16 | Education domain |
-| regenerative-agriculture | 19 | Agriculture domain |
+| ID | Purpose |
+|----|---------|
+| mif-base | Base cognitive triad and base relationships |
+| shared-traits | Reusable traits library |
+| software-engineering | Dev domain example |
+| biology-research-lab | Science domain |
+| regenerative-agriculture | Agriculture domain |
+
+The full list is at <https://mif-spec.dev/ontologies/index.json>.

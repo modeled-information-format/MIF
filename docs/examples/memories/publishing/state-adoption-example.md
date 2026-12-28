@@ -1,5 +1,5 @@
 ---
-id: c3d4e5f6-7890-12cd-ef01-3456789012cd
+id: 1364723b-7994-406b-9350-06111d654164
 type: semantic
 created: '2026-01-20T14:00:00Z'
 modified: '2026-01-20T14:00:00Z'
@@ -31,7 +31,7 @@ citations:
   citationType: documentation
   citationRole: source
   title: Texas Proclamation 2027 - Mathematics
-  url: https://tea.texas.gov/proclamation-2027
+  url: https://example.com/tea/proclamation-2027
   accessed: '2026-01-20'
   relevance: 1.0
 ontology:

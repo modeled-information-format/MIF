@@ -87,18 +87,20 @@ ok "Namespace type_hints validated"
 ET_COUNT=$(yq -r '.entity_types | length' "$FILE" 2>/dev/null || echo 0)
 if [[ "$ET_COUNT" -gt 0 ]]; then
 	# Check each entity name format
-	yq -r '.entity_types[].name' "$FILE" 2>/dev/null | while read -r name; do
+	# The loops read from <<<, not from a pipe: a loop behind a pipe runs in a
+	# subshell, and the errors it counts are lost.
+	while read -r name; do
 		if [[ -n "$name" && ! "$name" =~ ^[a-z][a-z0-9-]*$ ]]; then
 			err "Entity name '$name' must match ^[a-z][a-z0-9-]*$"
 		fi
-	done
+	done <<<"$(yq -r '.entity_types[].name' "$FILE" 2>/dev/null || true)"
 	# Check base types
-	yq -r '.entity_types[].base' "$FILE" 2>/dev/null | while read -r base; do
+	while read -r base; do
 		case "$base" in
 		semantic | episodic | procedural) ;;
 		*) err "Entity base '$base' invalid (must be semantic|episodic|procedural)" ;;
 		esac
-	done
+	done <<<"$(yq -r '.entity_types[].base' "$FILE" 2>/dev/null || true)"
 	ok "Entity types: $ET_COUNT defined"
 fi
 
@@ -150,14 +152,15 @@ if [[ -n "$SCHEMA" && -f "$SCHEMA" ]]; then
 import json, sys
 try:
     from jsonschema import validate, ValidationError
+except ImportError:
+    sys.exit(2)
+try:
     with open(sys.argv[1]) as s, open(sys.argv[2]) as d:
         validate(json.load(d), json.load(s))
     print('  OK:    JSON Schema validation passed')
 except ValidationError as e:
     print(f'  ERROR: {e.message}')
     sys.exit(1)
-except ImportError:
-    sys.exit(2)
 " "$SCHEMA" "$TMPJSON" 2>&1; then
 			VALIDATED=true
 		else
@@ -169,15 +172,18 @@ except ImportError:
 		fi
 	fi
 	if ! $VALIDATED && command -v ajv >/dev/null 2>&1; then
-		if ajv validate -s "$SCHEMA" -d "$TMPJSON" 2>&1; then
+		if AJV_OUT=$(ajv validate -s "$SCHEMA" -d "$TMPJSON" --spec=draft2020 --strict=false -c ajv-formats 2>&1); then
 			ok "JSON Schema validation passed"
-		else
+			VALIDATED=true
+		elif [[ "$AJV_OUT" != *"Cannot find module"* ]]; then
+			# Without the package ajv-formats, ajv checks nothing: not an error in the file.
+			echo "$AJV_OUT"
 			err "JSON Schema validation failed"
+			VALIDATED=true
 		fi
-		VALIDATED=true
 	fi
 	if ! $VALIDATED; then
-		warn "No JSON Schema validator (pip install jsonschema)"
+		warn "NOT checked against the JSON Schema: no validator (pip install jsonschema, or npm install -g ajv-cli ajv-formats)"
 	fi
 fi
 

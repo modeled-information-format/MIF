@@ -7,7 +7,7 @@
 > model. This profile reinterprets that model for one domain: the persistent
 > memory of autonomous AI agents.
 
-This document is a **normative domain profile** of MIF v1.0. It builds on:
+This document is a **normative domain profile** of MIF 1.x. It builds on:
 
 - The core specification at [`../../SPECIFICATION.md`](../../SPECIFICATION.md) — the general `.md`/JSON-LD knowledge model, namespaces, temporal model, embeddings, and provenance.
 - The AI-memory ontology at [`./ontology.yaml`](./ontology.yaml) — the entity types, traits, and relationships this profile adds on top of `mif-base`.
@@ -26,10 +26,10 @@ The AI Memory profile applies when MIF is used as the storage substrate for an
 agent's long-lived memory: facts it has learned, sessions it has lived through,
 and skills it can replay. A conforming AI-memory implementation:
 
-- Stores memories as MIF `.md` (or JSON-LD) documents per the core spec.
+- Stores memories as MIF `.md` documents per the core spec. JSON-LD is a derived projection.
 - Maps memory `type` onto the core triad: `semantic`, `episodic`, `procedural`.
 - Applies the forgetting-curve decay tuning in §3 to the core temporal model.
-- Uses recall-oriented embeddings (§4) for similarity retrieval.
+- Uses recall-oriented embeddings (§5) for similarity retrieval.
 - MAY use the `ai-memory` ontology entity types (`session`, `observation`, `skill`).
 
 This profile is OPTIONAL. A core-conformant tool that ignores it is still valid MIF.
@@ -133,7 +133,7 @@ temporal:
   decay:
     model: exponential
     halfLife: P7D          # forgetting-curve half-life
-    strength: 0.85
+    currentStrength: 0.85
     lastReinforced: 2026-01-18T09:00:00Z
   accessCount: 5
   lastAccessed: 2026-01-20T14:22:00Z
@@ -161,6 +161,36 @@ namespace. A session memory SHOULD record:
 - `participants` — agents or people present.
 - `outcomes` — decisions, fixes, or artifacts produced.
 
+These values go in the `entity` block (core spec §7.6). The times, the access counts, and
+the confidence of the memory itself stay in the core fields (§5):
+
+```markdown
+---
+id: e26c2666-0679-4341-88c2-706581aa0b12
+type: episodic
+created: 2026-01-15T11:45:00Z
+namespace: _episodic/sessions
+title: "Debugging the auth timeout"
+ontology:
+  id: ai-memory
+entity:
+  name: "Debugging the auth timeout"
+  entity_type: session
+  session_type: debug
+  summary: "JWT clock skew caused the 401 errors."
+  started_at: 2026-01-15T10:30:00Z
+  ended_at: 2026-01-15T11:45:00Z
+  participants: ["Jane Doe", "coding agent"]
+  outcomes: ["Allowed 30 seconds of clock skew"]
+temporal:
+  decay:
+    model: exponential
+    halfLife: P7D
+---
+
+The auth service refused valid tokens, because its clock was 20 seconds behind.
+```
+
 Session types correspond to recognizable agent activities:
 
 - **debug session** — reproducing and fixing a defect; high churn, short half-life.
@@ -181,9 +211,23 @@ purpose: **similarity recall** — finding the memories most relevant to the
 agent's current context.
 
 The `recallable` trait in [`./ontology.yaml`](./ontology.yaml) carries
-access-frequency and last-access metadata together with an embedding reference;
-in the JSON-LD projection these correspond to the schema's `accessCount`/`lastAccessed`
-and `model`/`sourceText`. Profile guidance:
+access-frequency and last-access metadata together with an embedding reference.
+
+**The core fields hold these values.** The traits `decaying`, `confidence-scored`, and
+`recallable` say which core fields an entity type relies on. They are not a second place
+to store the values:
+
+| Trait field | Core field that counts |
+|-------------|------------------------|
+| `decay_model`, `half_life`, `strength`, `last_reinforced` | `temporal.decay`: `model`, `halfLife`, `currentStrength`, `lastReinforced` |
+| `accessCount`, `lastAccessed` | `temporal.accessCount`, `temporal.lastAccessed` |
+| `confidence`, `trust_level` | `provenance.confidence`, `provenance.trustLevel` |
+| `model`, `sourceText` | `embedding.model`, `embedding.sourceText` |
+
+If a document also has one of these in its `entity` block, use the core field. The
+converter copies both and compares neither.
+
+Profile guidance:
 
 - Embed the `sourceText` that best represents *what the agent would search for*,
   not necessarily the full stored content. For a session, that is usually the
@@ -207,7 +251,10 @@ embedding:
 
 ## 6. Migration Guides
 
-These map each system's memory model onto MIF v1.0 `.md`/JSON-LD concepts.
+These map each system's memory model onto MIF 1.x concepts. Conversion
+scripts for Mem0, Zep, Letta, and Subcog are in the
+[Migration Guide](../../docs/MIGRATION-GUIDE.md), with the function `mif_id()` that the
+examples below use to make each `@id` from the name of the system and the source id.
 In every case, the memory `type` lands on the triad, the namespace uses a
 triad-prefixed path, and provider-specific fields are preserved under
 `extensions`.
@@ -229,13 +276,14 @@ Mem0 stores flat memories with a free-form `metadata.category`.
 # MIF mapping
 {
     "@context": "https://mif-spec.dev/schema/context.jsonld",
-    "@id": "urn:mif:fc22f3bc-9415-57af-966a-592a0e626acd",  # uuid5(id) -> @id; see MIGRATION.md
+    "@type": "Concept",
+    "@id": "urn:mif:b22a1ed6-fd60-5690-94c5-17021f1b9d02",  # mif_id("mem0", "mem0_123")
     "content": "User prefers dark mode",       # memory -> content
     "conceptType": "semantic",                  # a preference is a known fact
     "namespace": "_semantic/preferences",      # base type + category
     "created": "2026-01-15T10:30:00Z",         # created_at -> created
     "extensions": {
-        "mem0": {"original_id": "mem0_123", "category": "preference"}
+        "mem0": {"original_id": "mem0_123", "user_id": "user_456", "category": "preference"}
     }
 }
 ```
@@ -252,26 +300,37 @@ the bi-temporal model, and its entity edges become relationships.
     "content": "User prefers dark mode",
     "created_at": "2026-01-15T10:30:00Z",
     "t_valid": "2026-01-15T00:00:00Z",
-    "t_invalid": null,
-    "entity_edges": [...],
+    "t_invalid": None,
+    "entity_edges": [{"source": "user:jane", "target": "concept:dark-mode", "relation": "prefers"}],
     "embedding": [0.1, 0.2, ...]
 }
 
 # MIF mapping
 {
-    "@id": "urn:mif:58d6ba56-9007-56b1-b5df-6d7ca81cafc0",  # uuid5(source id); see MIGRATION.md
+    "@context": "https://mif-spec.dev/schema/context.jsonld",
+    "@type": "Concept",
+    "@id": "urn:mif:cfbfd775-1200-5c03-b7d5-e15e02965509",  # mif_id("zep", "zep_789")
+    "conceptType": "semantic",
+    "namespace": "_semantic/preferences",
     "content": "User prefers dark mode",
     "created": "2026-01-15T10:30:00Z",
     "temporal": {
         "validFrom": "2026-01-15T00:00:00Z",   # t_valid
-        "validUntil": null,                     # t_invalid
+        "validUntil": None,                     # t_invalid
         "recordedAt": "2026-01-15T10:30:00Z"   # created_at
     },
-    "relationships": [...],                     # entity_edges
+    "relationships": [                          # entity_edges
+        {
+            "type": "prefers",
+            "target": "urn:mif:entity:concept:dark-mode",
+            "metadata": {"source": "user:jane"}
+        }
+    ],
     "embedding": {
         "model": "zep-default",
         "sourceText": "User prefers dark mode"  # vectors re-embedded on import
-    }
+    },
+    "extensions": {"zep": {"original_id": "zep_789"}}
 }
 ```
 
@@ -288,18 +347,27 @@ memory per fact so decay and recall apply at the right granularity.
     "limit": 5000
 }
 
-# MIF mapping (one memory per fact)
+# MIF mapping (one memory per fact). Letta blocks have no ids, so name the agent,
+# the block, and the number of the fact.
 {
-    "@id": "urn:mif:4fcdbace-50ec-5c08-ac96-7e81b52144b1",  # uuid5(source id); see MIGRATION.md
+    "@context": "https://mif-spec.dev/schema/context.jsonld",
+    "@type": "Concept",
+    "@id": "urn:mif:5e07358f-e9e2-5815-ba16-2d29a14a3152",  # mif_id("letta", "agent-1-human-0")
     "conceptType": "semantic",
     "content": "Name: Alice",
-    "namespace": "_semantic/entities"
+    "namespace": "_semantic/entities",
+    "created": "2026-01-15T10:30:00Z",         # the time of the import
+    "extensions": {"letta": {"label": "human", "limit": 5000}}
 },
 {
-    "@id": "urn:mif:a790cad4-87b7-5b08-9dd8-415bc71c04e1",  # uuid5(source id); see MIGRATION.md
+    "@context": "https://mif-spec.dev/schema/context.jsonld",
+    "@type": "Concept",
+    "@id": "urn:mif:09cab2ae-be0d-5c4c-9063-0f4d352a30df",  # mif_id("letta", "agent-1-human-1")
     "conceptType": "semantic",
     "content": "Prefers dark mode",
-    "namespace": "_semantic/preferences"
+    "namespace": "_semantic/preferences",
+    "created": "2026-01-15T10:30:00Z",
+    "extensions": {"letta": {"label": "human", "limit": 5000}}
 }
 ```
 
@@ -321,12 +389,15 @@ namespace with its triad base type.
 
 # MIF mapping
 {
-    "@id": "urn:mif:68b30f6e-c272-5132-8996-3937dc319e9e",  # uuid5(source id); see MIGRATION.md
+    "@context": "https://mif-spec.dev/schema/context.jsonld",
+    "@type": "Concept",
+    "@id": "urn:mif:26038500-7451-5a0a-98ab-d07fffec2164",  # mif_id("subcog", "subcog_abc")
     "content": "Decision: Use React",
     "conceptType": "semantic",                  # a decision is known knowledge
     "namespace": "_semantic/decisions",        # base prefix + category
     "tags": ["frontend"],
-    "created": "2026-01-15T10:30:00Z"
+    "created": "2026-01-15T10:30:00Z",
+    "extensions": {"subcog": {"original_id": "subcog_abc", "domain": "project"}}
 }
 ```
 
@@ -344,25 +415,38 @@ relationships.
 - relates_to [[Auth Service]]
 ```
 
-```yaml
-# MIF mapping (frontmatter + body)
+The MIF document:
+
+```markdown
 ---
-id: ed8fb99e-53dd-59b1-aa42-7a9255752824   # uuid5("basicmem-debugging-auth"); see MIGRATION.md
+id: 8d1c1485-28c6-5264-b9eb-954e86d3ecd8   # mif_id("basic-memory", "debugging-auth"), without urn:mif:
 type: episodic                       # a note about a specific debugging effort
 namespace: _episodic/sessions
 title: "Debugging the auth timeout"
 created: 2026-01-15T10:30:00Z
 ontology:
   id: ai-memory
+entity:
+  name: "Debugging the auth timeout"
+  entity_type: session
+  session_type: debug
+  summary: "JWT clock skew caused the 401s."
 relationships:
   - type: relates-to
-    target: urn:mif:entity:auth-service   # [[Auth Service]] -> relates-to
+    target: /semantic/auth-service.md   # [[Auth Service]] -> relates-to
 ---
+
 The auth timeout was caused by JWT clock skew producing 401s.
+
+## Relationships
+
+- relates-to [Auth Service](/semantic/auth-service.md)
 ```
 
 Standalone `[observation]` lines map to `observation` entities under
-`_semantic/observations`, with the note recorded as their `derived_from_session`.
+`_semantic/observations`, each with a `learned-in` relationship to the note (§4).
+`derived_from_session` is an optional copy of that link. A tool that follows
+relationships does not read it.
 
 ### 6.6 From MemPalace
 
