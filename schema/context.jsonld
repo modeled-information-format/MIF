@@ -4,7 +4,6 @@
     "mif": "https://mif-spec.dev/ns/",
     "dc": "http://purl.org/dc/terms/",
     "prov": "http://www.w3.org/ns/prov#",
-    "xsd": "http://www.w3.org/2001/XMLSchema#",
     "schema": "https://schema.org/",
 
     "Memory": "mif:Memory",
@@ -25,10 +24,7 @@
     "id": "@id",
     "type": "@type",
 
-    "content": {
-      "@id": "mif:content",
-      "@type": "xsd:string"
-    },
+    "content": "mif:content",
     "conceptType": {
       "@id": "mif:conceptType",
       "@type": "@vocab",
@@ -58,27 +54,12 @@
       "@container": "@set"
     },
 
-    "created": {
-      "@id": "dc:created",
-      "@type": "xsd:dateTime"
-    },
-    "modified": {
-      "@id": "dc:modified",
-      "@type": "xsd:dateTime"
-    },
-    "timestamp": {
-      "@id": "mif:timestamp",
-      "@type": "xsd:dateTime"
-    },
+    "created": "dc:created",
+    "modified": "dc:modified",
+    "timestamp": "mif:timestamp",
     "description": "dc:description",
-    "summary": {
-      "@id": "mif:summary",
-      "@type": "xsd:string"
-    },
-    "compressedAt": {
-      "@id": "mif:compressedAt",
-      "@type": "xsd:dateTime"
-    },
+    "summary": "mif:summary",
+    "compressedAt": "mif:compressedAt",
 
     "entities": {
       "@id": "mif:entities",
@@ -145,18 +126,9 @@
       "@type": "@id"
     },
     "author": "schema:author",
-    "date": {
-      "@id": "schema:datePublished",
-      "@type": "xsd:date"
-    },
-    "accessed": {
-      "@id": "mif:accessed",
-      "@type": "xsd:date"
-    },
-    "relevance": {
-      "@id": "mif:relevance",
-      "@type": "xsd:decimal"
-    },
+    "date": "schema:datePublished",
+    "accessed": "mif:accessed",
+    "relevance": "mif:relevance",
     "note": "mif:note",
 
     "documents": {
@@ -193,14 +165,8 @@
       }
     },
     "contentType": "mif:contentType",
-    "byteLength": {
-      "@id": "mif:byteLength",
-      "@type": "xsd:integer"
-    },
-    "retrievedAt": {
-      "@id": "mif:retrievedAt",
-      "@type": "xsd:dateTime"
-    },
+    "byteLength": "mif:byteLength",
+    "retrievedAt": "mif:retrievedAt",
 
     "relationships": {
       "@id": "mif:relationships",
@@ -232,50 +198,20 @@
         }
       }
     },
-    "strength": {
-      "@id": "mif:strength",
-      "@type": "xsd:decimal"
-    },
+    "strength": "mif:strength",
 
     "temporal": "mif:temporal",
-    "validFrom": {
-      "@id": "mif:validFrom",
-      "@type": "xsd:dateTime"
-    },
-    "validUntil": {
-      "@id": "mif:validUntil",
-      "@type": "xsd:dateTime"
-    },
-    "recordedAt": {
-      "@id": "mif:recordedAt",
-      "@type": "xsd:dateTime"
-    },
-    "ttl": {
-      "@id": "mif:ttl",
-      "@type": "xsd:duration"
-    },
+    "validFrom": "mif:validFrom",
+    "validUntil": "mif:validUntil",
+    "recordedAt": "mif:recordedAt",
+    "ttl": "mif:ttl",
     "decay": "mif:decay",
     "model": "mif:model",
-    "halfLife": {
-      "@id": "mif:halfLife",
-      "@type": "xsd:duration"
-    },
-    "currentStrength": {
-      "@id": "mif:currentStrength",
-      "@type": "xsd:decimal"
-    },
-    "lastReinforced": {
-      "@id": "mif:lastReinforced",
-      "@type": "xsd:dateTime"
-    },
-    "accessCount": {
-      "@id": "mif:accessCount",
-      "@type": "xsd:integer"
-    },
-    "lastAccessed": {
-      "@id": "mif:lastAccessed",
-      "@type": "xsd:dateTime"
-    },
+    "halfLife": "mif:halfLife",
+    "currentStrength": "mif:currentStrength",
+    "lastReinforced": "mif:lastReinforced",
+    "accessCount": "mif:accessCount",
+    "lastAccessed": "mif:lastAccessed",
     "reinforcementHistory": {
       "@id": "mif:reinforcementHistory",
       "@container": "@list",
@@ -304,10 +240,7 @@
     },
     "agent": "mif:agent",
     "agentVersion": "mif:agentVersion",
-    "confidence": {
-      "@id": "mif:confidence",
-      "@type": "xsd:decimal"
-    },
+    "confidence": "mif:confidence",
     "trustLevel": {
       "@id": "mif:trustLevel",
       "@type": "@vocab",
@@ -341,22 +274,13 @@
       "@id": "prov:wasRevisionOf",
       "@type": "@id"
     },
-    "invalidatedAtTime": {
-      "@id": "prov:invalidatedAtTime",
-      "@type": "xsd:dateTime"
-    },
+    "invalidatedAtTime": "prov:invalidatedAtTime",
 
     "embedding": "mif:embedding",
     "modelVersion": "mif:modelVersion",
-    "dimensions": {
-      "@id": "mif:dimensions",
-      "@type": "xsd:integer"
-    },
+    "dimensions": "mif:dimensions",
     "sourceText": "mif:sourceText",
-    "normalized": {
-      "@id": "mif:normalized",
-      "@type": "xsd:boolean"
-    },
+    "normalized": "mif:normalized",
     "vectorUri": {
       "@id": "mif:vectorUri",
       "@type": "@id"

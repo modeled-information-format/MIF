@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking for RDF: the linked-data files name no XML Schema types.** The contexts and the
+  vocabulary give each term its address only. MIF documents and the JSON Schemas do not
+  change. In RDF, dates and durations are now plain text, and a tool that converts MIF to RDF
+  gives numbers a type itself. Change queries that ask for a type such as `xsd:dateTime`. By
+  §14.2, the next release needs a new major version. The vocabulary is published before the
+  release, and the contexts with it.
+
 ### Added
 
 - **[Docs]**: the AI Memory profile maps MemPalace to MIF (§6.6; needs a Level 3

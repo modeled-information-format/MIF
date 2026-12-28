@@ -131,6 +131,12 @@ def test_no_page_pipes_a_file_to_ajv():
     assert [str(p) for p in pages if "-d /dev/stdin" in p.read_text(encoding="utf-8")] == []
 
 
+def test_linked_data_files_name_no_xml_type():
+    files = [*(ROOT / "schema").rglob("*.json*"), *(ROOT / "public/ns").rglob("*.jsonld"), ROOT / "ns/README.md"]
+    assert len(files) > 5
+    assert [str(f.relative_to(ROOT)) for f in files if re.search(r"xsd|XMLSchema", f.read_text(), re.I)] == []
+
+
 def test_profile_mappings(guide):
     mappings = [b for b in blocks(PROFILE, "python") if "# MIF mapping" in b]
     assert len(mappings) == 4
