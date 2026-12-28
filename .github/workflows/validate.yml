@@ -141,14 +141,17 @@ jobs:
         run: |
           # ajv-cli detects the parser by file extension and does not recognize
           # .jsonld, so validate .json copies of the derived projections.
-          find dist/jsonld -name '*.jsonld' -print0 | while IFS= read -r -d '' f; do
+          count=0
+          while IFS= read -r -d '' f; do
+            count=$((count + 1))
             json="${f%.jsonld}.json"
             cp "$f" "$json"
             echo "Validating $json"
             npx --no-install ajv validate -s schema/mif.schema.json \
               -r "schema/definitions/*.schema.json" \
               -d "$json" --spec=draft2020 -c ajv-formats
-          done
+          done < <(find dist/jsonld -name '*.jsonld' -print0)
+          if [ "${count}" -eq 0 ]; then echo "::error::no projection to validate"; exit 1; fi
 
   container-validation:
     # Validates *.corpus.json Container Profile artifacts (ADR-021).

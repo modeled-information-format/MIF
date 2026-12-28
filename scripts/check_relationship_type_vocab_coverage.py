@@ -56,17 +56,24 @@ CONTEXT = json.loads((ROOT / "schema" / "context.jsonld").read_text())["@context
 VOCABULARY = json.loads((ROOT / "public" / "ns" / "vocabulary.jsonld").read_text())
 
 
+MIF_NS = "https://mif-spec.dev/ns/"
+
 # The exporter names the classes of an ontology itself; no context has them.
 EXPORTER = ROOT / "scripts" / "yaml2jsonld.py"
 CONTEXT_FILES = ("context.jsonld", "container-context.jsonld", "ontology/ontology.context.jsonld")
 
 
 def _mif_iris(node: object) -> set[str]:
-    """Every `mif:` IRI that a context maps a term to, at any depth."""
+    """Every MIF term that a context names, as `mif:x` or as a full address, at any depth.
+
+    An address that ends in `/` or `#` is a prefix, and `@vocab` and `@base` name no term."""
     if isinstance(node, str):
+        if node.startswith(MIF_NS) and not node.endswith(("/", "#")):
+            local = node[len(MIF_NS):]
+            return {f"mif:{local}" if local.isalnum() else node}
         return {node} if node.startswith("mif:") else set()
     if isinstance(node, dict):
-        return set().union(*(_mif_iris(v) for v in node.values()))
+        return set().union(*(_mif_iris(v) for k, v in node.items() if k not in ("@vocab", "@base")))
     if isinstance(node, list):
         return set().union(*(_mif_iris(v) for v in node))
     return set()

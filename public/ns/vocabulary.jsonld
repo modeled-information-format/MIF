@@ -836,6 +836,12 @@
       "rdfs:comment": "A discovery pattern of the ontology."
     },
     {
+      "@id": "https://mif-spec.dev/ns/ontology#negativeExample",
+      "@type": "rdf:Property",
+      "rdfs:label": "negativeExample",
+      "rdfs:comment": "A text that resembles an entity type but does not denote it."
+    },
+    {
       "@id": "mif:hasField",
       "@type": "rdf:Property",
       "rdfs:label": "hasField",

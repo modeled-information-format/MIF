@@ -182,9 +182,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   menu of the site links to `mif-spec.dev`.
 - `vendor-ontologies.py` takes the highest published release, ignores pre-releases, and
   fills `latest/` and `vN/` from the versions that `index.json` names.
+- The vocabulary defines `negativeExample`, which the ontology context already used for
+  `negative_examples`. The check of the vocabulary now also sees full addresses.
 - Checks that could pass without checking now fail or work: the vocabulary check, the
   citation check, and the build of the specification pages, which stops at a repeated
-  section number. Validation runs after every merge, and the security scans run for
+  section number. The citation check reads only the Audit tables. Validation runs after every merge, and the security scans run for
   `release/` branches.
 - Correction to the 1.6.0 entry: this repository no longer publishes the site. The
   statement that publishing from it "is unchanged" was left over from before the deploy

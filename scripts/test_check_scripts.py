@@ -76,11 +76,12 @@ def test_citations_are_found_with_any_git_settings(tmp_path, monkeypatch, settin
     git("commit", "-q", "--allow-empty", "-m", "a")
     adr = tmp_path / "docs" / "adr"
     adr.mkdir(parents=True)
-    (adr / "ADR-001-caf\u00e9.md").write_text("| a | L46 |\n")
+    (adr / "ADR-001-caf\u00e9.md").write_text("| L3 | a level |\n\n## Audit\n\n| a | L46 |\n\n## More\n\n| L2 | a level |\n")
     git("add", "-A")
     git("commit", "-q", "-m", "b")
     git("config", *setting.split("="))
-    assert len(mod.find_violations(mod.run_diff("HEAD~1", "HEAD"))) == 1
+    found = mod.find_violations(mod.run_diff("HEAD~1", "HEAD"), "HEAD")
+    assert [(line, text) for _, line, text in found] == [(5, "| a | L46 |")]
 
 
 def test_a_vocabulary_term_without_a_list_of_values_fails(monkeypatch, capsys):
@@ -90,3 +91,20 @@ def test_a_vocabulary_term_without_a_list_of_values_fails(monkeypatch, capsys):
     monkeypatch.setattr(mod, "_schema_enum", lambda name: None if name == "trustLevel" else real(name))
     assert mod.main() == 1
     assert "FAIL: trustLevel" in capsys.readouterr().out
+
+
+def test_a_term_written_as_a_full_address_must_be_defined(monkeypatch):
+    mod = load("check_relationship_type_vocab_coverage")
+    context = {"@vocab": "https://mif-spec.dev/ns/vocab", "mif": "https://mif-spec.dev/ns/", "a": "mif:a",
+               "b": {"@id": "https://mif-spec.dev/ns/ontology#b"}, "c": "https://mif-spec.dev/ns/c"}
+    assert mod._mif_iris(context) == {"mif:a", "https://mif-spec.dev/ns/ontology#b", "mif:c"}
+    assert mod.undefined_terms() == []
+    term = "https://mif-spec.dev/ns/ontology#negativeExample"
+    graph = [e for e in mod.VOCABULARY["@graph"] if e["@id"] != term]
+    monkeypatch.setattr(mod, "VOCABULARY", {**mod.VOCABULARY, "@graph": graph})
+    assert any(term in entry for entry in mod.undefined_terms())
+
+
+def test_an_empty_payload_context_is_no_crash():
+    mod = load("check_container_context_drift")
+    assert mod._terms_turned_off({"payload": {"@context": []}}) == set()
