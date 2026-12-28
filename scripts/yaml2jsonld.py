@@ -70,6 +70,14 @@ def transform_namespace(ns_name: str, ns_data: Dict[str, Any], parent_path: str 
     return result
 
 
+def _ids(data: Dict[str, Any], key: str, prefix: str) -> list:
+    """The list under `key` as identifiers. An empty key counts as an empty list."""
+    names = data.get(key) or []
+    if not isinstance(names, list):
+        raise ValueError(f"{key} must be a list, not {names!r}")
+    return [f"{prefix}/{name}" for name in names]
+
+
 def transform_entity_type(et_data: Dict[str, Any]) -> Dict[str, Any]:
     """Transform an entity type to JSON-LD format."""
     name = et_data.get("name", "unknown")
@@ -90,7 +98,7 @@ def transform_entity_type(et_data: Dict[str, Any]) -> Dict[str, Any]:
     if "negative_examples" in et_data:
         result["negative_examples"] = et_data["negative_examples"]
     if "traits" in et_data:
-        result["traits"] = [f"mif:trait/{t}" for t in et_data["traits"]]
+        result["traits"] = _ids(et_data, "traits", "mif:trait")
     if "subtype_of" in et_data:
         sub = et_data["subtype_of"]
         if isinstance(sub, list):
@@ -106,14 +114,6 @@ def transform_entity_type(et_data: Dict[str, Any]) -> Dict[str, Any]:
     return result
 
 
-def _parents(data: Dict[str, Any], prefix: str) -> list:
-    """The `extends` list as identifiers. An empty key counts as no parents."""
-    names = data.get("extends") or []
-    if not isinstance(names, list):
-        raise ValueError(f"extends must be a list, not {names!r}")
-    return [f"{prefix}/{name}" for name in names]
-
-
 def transform_trait(trait_name: str, trait_data: Dict[str, Any]) -> Dict[str, Any]:
     """Transform a trait to JSON-LD format."""
     result = {
@@ -124,7 +124,7 @@ def transform_trait(trait_name: str, trait_data: Dict[str, Any]) -> Dict[str, An
 
     if "description" in trait_data:
         result["description"] = trait_data["description"]
-    if parents := _parents(trait_data, "mif:trait"):
+    if parents := _ids(trait_data, "extends", "mif:trait"):
         result["extends"] = parents
     if "fields" in trait_data:
         result["fields"] = trait_data["fields"]
@@ -145,9 +145,9 @@ def transform_relationship(rel_name: str, rel_data: Dict[str, Any]) -> Dict[str,
     if "description" in rel_data:
         result["description"] = rel_data["description"]
     if "from" in rel_data:
-        result["from"] = [f"mif:entityType/{t}" for t in rel_data["from"]]
+        result["from"] = _ids(rel_data, "from", "mif:entityType")
     if "to" in rel_data:
-        result["to"] = [f"mif:entityType/{t}" for t in rel_data["to"]]
+        result["to"] = _ids(rel_data, "to", "mif:entityType")
     if "symmetric" in rel_data:
         result["symmetric"] = rel_data["symmetric"]
 
@@ -178,6 +178,10 @@ def yaml_to_jsonld(yaml_data: Dict[str, Any]) -> Dict[str, Any]:
     """Convert YAML ontology data to JSON-LD format."""
     context = load_context()
 
+    # An empty section counts as absent.
+    sections = ("namespaces", "entity_types", "traits", "relationships", "discovery")
+    yaml_data = {k: v for k, v in yaml_data.items() if v is not None or k not in sections}
+
     # Build the JSON-LD document
     jsonld = {
         "@context": context["@context"],
@@ -196,7 +200,7 @@ def yaml_to_jsonld(yaml_data: Dict[str, Any]) -> Dict[str, Any]:
         jsonld["description"] = ont_data["description"]
     if "schema_url" in ont_data:
         jsonld["schema_url"] = ont_data["schema_url"]
-    if parents := _parents(ont_data, "mif:ontology"):
+    if parents := _ids(ont_data, "extends", "mif:ontology"):
         jsonld["extends"] = parents
 
     # Transform namespaces
@@ -209,7 +213,7 @@ def yaml_to_jsonld(yaml_data: Dict[str, Any]) -> Dict[str, Any]:
     # Transform entity types
     entity_types = yaml_data.get("entity_types", [])
     if isinstance(entity_types, dict):
-        entity_types = [{"name": k, **v} for k, v in entity_types.items()]
+        entity_types = [{**(v or {}), "name": k} for k, v in entity_types.items()]
     if entity_types:
         jsonld["entity_types"] = [
             transform_entity_type(et) for et in entity_types

@@ -71,6 +71,27 @@ def test_extends_must_be_a_list():
         _mod.yaml_to_jsonld({"ontology": {"id": "a", "extends": "mif-base"}})
 
 
+@pytest.mark.parametrize(
+    "rest",
+    [{"entity_types": [{"name": "t", "traits": "audit"}]}, {"relationships": {"r": {"from": "ship"}}}, {"relationships": {"r": {"to": "ship"}}}],
+    ids=["traits", "from", "to"],
+)
+def test_a_text_is_not_split_into_letters(rest):
+    with pytest.raises(ValueError, match="must be a list"):
+        _mod.yaml_to_jsonld({"ontology": {"id": "a"}, **rest})
+
+
+def test_an_empty_section_counts_as_absent():
+    empty = dict.fromkeys(["namespaces", "entity_types", "traits", "relationships", "discovery"])
+    alone = {"ontology": {"id": "a"}}
+    assert _mod.yaml_to_jsonld({**alone, **empty}) == _mod.yaml_to_jsonld(alone)
+
+
+def test_the_key_names_an_entity_type():
+    out = _mod.yaml_to_jsonld({"ontology": {"id": "a"}, "entity_types": {"ship": {"name": "other"}}})
+    assert [(e["name"], e["@id"]) for e in out["entity_types"]] == [("ship", "mif:entityType/ship")]
+
+
 def test_entity_schema_is_one_json_value(expanded):
     ship = values(expanded, "definesEntityType")[0]["@list"][0]
     assert values(ship, "entitySchema") == [{"@type": "@json", "@value": SOURCE["entity_types"][0]["schema"]}]

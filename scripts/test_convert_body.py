@@ -61,8 +61,8 @@ def test_two_bundles_with_one_folder_name_do_not_overwrite_each_other(tmp_path, 
     assert not (tmp_path / "out").exists()
 
 
-@pytest.mark.parametrize("text", ["---\nid: [x\n---\n\nText\n", "---\n- a\n---\n\nText\n", with_field("extensions: { x: .nan }")],
-                         ids=["bad-yaml", "a-list", "not-a-number"])
+@pytest.mark.parametrize("text", ["---\nid: [x\n---\n\nText\n", "---\n- a\n---\n\nText\n", with_field("extensions: { x: .nan }"), with_field("extensions: { x: !!binary aGk= }")],
+                         ids=["bad-yaml", "a-list", "not-a-number", "binary"])
 def test_a_file_that_cannot_be_converted_is_named(text, tmp_path, capsys):
     kb = bundle(tmp_path, "kb", bad=text, good=HEAD + "\nText\n")
     assert mif_convert.cmd_roundtrip([kb]) == 1
@@ -80,6 +80,35 @@ def test_a_round_trip_that_tests_nothing_fails(tmp_path):
     assert mif_convert.cmd_roundtrip([kb]) == 0
     assert mif_convert.cmd_roundtrip([kb, tmp_path / "empty"]) == 1
     assert mif_convert.cmd_roundtrip([kb, tmp_path / "missing"]) == 1
+
+
+def test_an_export_of_nothing_fails(tmp_path, capsys):
+    kb = bundle(tmp_path, "kb", a=HEAD)
+    for other in (bundle(tmp_path, "empty"), tmp_path / "missing"):
+        assert mif_convert.cmd_emit_jsonld([kb, other], tmp_path / "out") == 1
+        assert str(other) in capsys.readouterr().err and not (tmp_path / "out").exists()
+
+
+def test_a_file_that_cannot_be_opened_is_named(tmp_path, capsys):
+    kb = bundle(tmp_path, "kb", good=HEAD)
+    (kb / "gone.md").symlink_to(tmp_path / "nowhere")
+    assert mif_convert.cmd_roundtrip([kb]) == 1
+    assert "gone.md" in capsys.readouterr().out
+    assert mif_convert.cmd_emit_jsonld([kb], tmp_path / "out") == 1
+    assert "gone.md" in capsys.readouterr().err
+
+
+def test_to_markdown_on_the_screen_and_with_wrong_input(tmp_path, capsys):
+    source, target = tmp_path / "a.jsonld", tmp_path / "a.md"
+    for text in ("no JSON", "[]"):
+        source.write_text(text)
+        assert mif_convert.cmd_to_markdown(source, None) == 1
+        assert "a.jsonld" in capsys.readouterr().err
+    source.write_text(mif_convert.to_json(mif_convert.md_to_jsonld(*mif_convert.parse_markdown(HEAD + "\nText\n"))))
+    mif_convert.cmd_to_markdown(source, target)
+    capsys.readouterr()
+    assert mif_convert.cmd_to_markdown(source, None) == 0
+    assert capsys.readouterr().out == target.read_text()
 
 
 def test_a_date_as_a_key_and_an_empty_modified(tmp_path):

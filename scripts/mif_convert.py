@@ -168,8 +168,12 @@ def parse_markdown(md_text: str) -> tuple[dict, str]:
 
 
 def to_json(jsonld: dict) -> str:
-    """The projection as text. Raises ValueError for .nan and .inf, which JSON does not have."""
-    return json.dumps(jsonld, indent=2, ensure_ascii=False, allow_nan=False)
+    """The projection as text. Raises ValueError for a value that JSON does not have, such as
+    .nan, .inf, or a YAML binary."""
+    try:
+        return json.dumps(jsonld, indent=2, ensure_ascii=False, allow_nan=False)
+    except TypeError as exc:
+        raise ValueError(str(exc)) from exc
 
 
 def clean_body(body: str) -> str:
@@ -268,7 +272,7 @@ def roundtrip_file(md_path: Path) -> str | None:
         frontmatter, body = parse_markdown(md_path.read_text())
         # Serialize and re-parse the JSON-LD to mimic a real on-disk projection.
         jsonld = json.loads(to_json(md_to_jsonld(frontmatter, body)))
-    except ValueError as exc:
+    except (OSError, ValueError) as exc:
         return f"{md_path}: {exc}"
     fm2, body2 = jsonld_to_md(jsonld)
     recovered = serialize_markdown(fm2, body2)
@@ -327,7 +331,7 @@ def cmd_to_jsonld(
             return 1
         namespaces = bundle_namespaces(bundle) if bundle else None
         text = to_json(md_to_jsonld(frontmatter, body, namespaces))
-    except ValueError as exc:
+    except (OSError, ValueError) as exc:
         print(f"error: {src}: {exc}", file=sys.stderr)
         return 1
     if out:
@@ -339,7 +343,13 @@ def cmd_to_jsonld(
 
 
 def cmd_to_markdown(src: Path, out: Path | None, strict: bool = False) -> int:
-    jsonld = json.loads(src.read_text())
+    try:
+        jsonld = json.loads(src.read_text())
+        if not isinstance(jsonld, dict):
+            raise ValueError("The file is not a JSON object")
+    except (OSError, ValueError) as exc:
+        print(f"error: {src}: {exc}", file=sys.stderr)
+        return 1
     if report_unknown_keys(src, unknown_jsonld_keys(jsonld), strict):
         return 1
     fm, body = jsonld_to_md(jsonld)
@@ -348,7 +358,7 @@ def cmd_to_markdown(src: Path, out: Path | None, strict: bool = False) -> int:
         out.write_text(text)
         print(f"Created: {out}")
     else:
-        print(text)
+        sys.stdout.write(text)
     return 0
 
 
@@ -358,15 +368,21 @@ def cmd_emit_jsonld(bundles: list[Path], out_dir: Path, strict: bool = False) ->
     pending: dict[Path, tuple[Path, str]] = {}
     stop = False
     for bundle in bundles:
+        concepts = list(iter_concepts(bundle)) if bundle.is_dir() else []
+        if not concepts:
+            problem = "no concept was found" if bundle.is_dir() else "bundle directory not found"
+            print(f"error: {bundle}: {problem}", file=sys.stderr)
+            stop = True
+            continue
         namespaces = bundle_namespaces(bundle)
-        for md_path in iter_concepts(bundle):
+        for md_path in concepts:
             try:
                 frontmatter, body = parse_markdown(md_path.read_text())
                 if report_unknown_keys(md_path, unknown_frontmatter_keys(frontmatter), strict):
                     stop = True
                     continue
                 text = to_json(md_to_jsonld(frontmatter, body, namespaces))
-            except ValueError as exc:
+            except (OSError, ValueError) as exc:
                 print(f"error: {md_path}: {exc}", file=sys.stderr)
                 stop = True
                 continue
