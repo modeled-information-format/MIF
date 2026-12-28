@@ -123,17 +123,18 @@ jobs:
           echo "tag=${TAG}" >>"${GITHUB_OUTPUT}"
           echo "Resolved tag='${TAG}' version='${VERSION}'"
 
-      - name: Verify that the tag is on the right commit (fail-closed)
-        if: github.event_name == 'push'
+      - name: Verify that the release is from the right commit (fail-closed)
         env:
           VERSION: ${{ steps.ver.outputs.version }}
         run: |
           set -euo pipefail
-          # A published release can never be changed, so a tag on a commit that was not
-          # merged, or whose files name another version, stops here.
+          # A published release can never be changed, and a trial run signs its files
+          # too. So a commit that was not merged stops here, also when a trial run names
+          # its tag, and so does a release whose files name another version.
           if [ -z "$(git branch -r --contains HEAD --list origin/main 'origin/release/*')" ]; then
-            echo "::error::the tagged commit is neither on main nor on a release/ branch"; exit 1
+            echo "::error::this commit is neither on main nor on a release/ branch"; exit 1
           fi
+          if [ "${GITHUB_EVENT_NAME}" != "push" ]; then exit 0; fi
           STATED="$(python3 -c 'import json; print(json.load(open("VERSION.json"))["specification"])')"
           if [ "${STATED}" != "${VERSION}" ]; then
             echo "::error::the tag is for ${VERSION}, but VERSION.json says ${STATED}"; exit 1

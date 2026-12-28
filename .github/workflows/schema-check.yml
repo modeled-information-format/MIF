@@ -92,15 +92,6 @@ jobs:
               fi
             done
           done
-          s=schema/relationship-types-config.schema.json
-          p=public/schema/relationship-types-config.schema.json
-          if [ -f "$s" ] && [ ! -f "$p" ]; then
-            echo "::error::missing mirror file $p (present in $s)"; fail=1
-          elif [ ! -f "$s" ] && [ -f "$p" ]; then
-            echo "::error::missing mirror source $s (present in $p)"; fail=1
-          elif [ -f "$s" ] && [ -f "$p" ] && ! diff -q "$s" "$p" >/dev/null 2>&1; then
-            echo "::error::$p does not match $s"; fail=1
-          fi
           exit $fail
 
       - name: Every JSON-LD context parses

@@ -119,8 +119,9 @@ The script copies the files listed in `MIRRORED_FILES` from `public/schema/` int
 `public/schema/index.json`. It refuses a version whose tag already exists, because
 a released copy never changes. For the same reason it refuses a version older than
 the newest one in the folder: prepare a fix of an older version on a `release/`
-branch that was cut from that version. It also stops when a schema in `schema/` is
-missing from `MIRRORED_FILES` or from `index.json`. Review the diff, then commit everything:
+branch that was cut from that version. Its schemas do not reach `mif-spec.dev`, because
+the site is built from `main`: publishing them there is not supported yet. The script
+also stops when a schema in `schema/` is missing from `MIRRORED_FILES` or from `index.json`. Review the diff, then commit everything:
 
 ```bash
 git add public/schema/ src/content/docs/specification/ VERSION.json CHANGELOG.md \
