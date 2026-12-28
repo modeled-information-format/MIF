@@ -164,7 +164,4 @@ def test_duplicate_heading_ids_get_suffixes():
 
 def test_real_spec_renders_cleanly_and_matches_committed_pages():
     """The repo's own pages are in sync (the same gate CI runs via --check)."""
-    rendered, errors = b.render_pages(b.SPEC.read_text(encoding="utf-8"))
-    assert errors == []
-    for name, content in rendered.items():
-        assert (b.OUT_DIR / name).read_text(encoding="utf-8") == content, name
+    assert b.main(["--check"]) == 0

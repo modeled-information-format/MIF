@@ -144,6 +144,21 @@ def check_refused_locations() -> list[str]:
     return problems
 
 
+def check_tilde_is_not_the_home_folder() -> list[str]:
+    import os
+    import shutil
+    import tempfile
+    from unittest import mock
+
+    with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, HOME=tmp, USERPROFILE=tmp):
+        shutil.copytree(FIXTURES / "universe", Path(tmp) / "universe")
+        bundle = _temp_bundle(tmp, "linked_bundles:\n  - name: home\n    location: ~/universe\n")
+        _errors, warnings, _count = okf_validate.validate_bundle(bundle, resolve_links=True)
+    if not any("location ~/universe is not a folder" in w for w in warnings):
+        return [f"expected ~/universe to be no folder, got {warnings}"]
+    return []
+
+
 def check_links_only_config_leaves_custom_types_unchecked() -> list[str]:
     errors, warnings, count = okf_validate.validate_bundle(
         FIXTURES / "links_only", resolve_links=True
@@ -343,6 +358,7 @@ CHECKS = [
     ("a name declared twice is a config error", check_duplicate_name_is_an_error),
     ("malformed entries are config errors", check_malformed_entries_are_config_errors),
     ("locations that are not another bundle are not read", check_refused_locations),
+    ("a location that starts with ~ is not in the home folder", check_tilde_is_not_the_home_folder),
     ("a config with only linked_bundles leaves custom types unchecked",
      check_links_only_config_leaves_custom_types_unchecked),
     ("locations that cannot be examined are reported, not a crash",

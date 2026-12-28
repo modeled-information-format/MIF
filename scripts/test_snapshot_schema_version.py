@@ -21,6 +21,10 @@ def git(root: Path, *args: str) -> str:
 @pytest.fixture
 def repo(tmp_path, monkeypatch):
     """A repository with one released version, 1.0.0, and the module pointed at it."""
+    # A Git hook sets variables such as GIT_DIR. They would send the commits below to the
+    # repository of that hook.
+    for name in subprocess.run(["git", "rev-parse", "--local-env-vars"], check=True, capture_output=True, text=True).stdout.split():
+        monkeypatch.delenv(name, raising=False)
     spec = importlib.util.spec_from_file_location("snapshot", SCRIPT)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)

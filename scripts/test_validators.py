@@ -2,6 +2,7 @@
 """Regression suite: a validator checks every file, names the bad one, and never
 reports success when it checked nothing."""
 import importlib.util
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -17,7 +18,9 @@ from _ontology_files import ontology_files  # noqa: E402  (local module, path se
 
 
 def run(script, *args):
-    done = subprocess.run([sys.executable, str(ROOT / "scripts" / script), *map(str, args)], capture_output=True, text=True)
+    # "npm ci" puts ajv in this folder.
+    env = {**os.environ, "PATH": f"{ROOT / 'node_modules/.bin'}:{os.environ['PATH']}"}
+    done = subprocess.run([sys.executable, str(ROOT / "scripts" / script), *map(str, args)], capture_output=True, text=True, env=env)
     return done.returncode, done.stdout + done.stderr
 
 

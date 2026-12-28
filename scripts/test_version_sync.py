@@ -71,6 +71,8 @@ def test_samples_and_historical_mentions_are_ignored(repo: Path) -> None:
          "SPECIFICATION.md **Version** header"),
         ("SPECIFICATION.md", "**Last Updated**: 2030-02-03", "**Last Updated**: 2026-06-18",
          "SPECIFICATION.md **Last Updated** header"),
+        ("SPECIFICATION.md", 'mif_version: "2.1.0"', 'mif_version: "2.0.0"',
+         "SPECIFICATION.md mif_version example"),
         ("README.md", "spec-v2.1.0-blue", "spec-v2.0.0-blue", "README.md spec badge"),
         ("README.md", "complete v2.1.0", "complete v1.0.0", "README.md specification link"),
         ("README.md", "= {2.1.0}", "= {1.0.0}", "README.md BibTeX version"),

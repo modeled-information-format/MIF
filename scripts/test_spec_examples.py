@@ -30,6 +30,10 @@ MARKDOWN = [b for b in blocks("markdown") if re.match(r"---\n(?:.*\n)*?id: \S+.*
 JSONLD = [json.loads(b) for b in blocks("json") if '"conceptType"' in b and "[...]" not in b]
 
 
+# Written out, because the date-time check of jsonschema needs one more package.
+UTC_TIME = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z")
+
+
 def validator() -> jsonschema.Draft202012Validator:
     schemas = [json.loads(f.read_text()) for f in (ROOT / "schema").rglob("*.schema.json")]
     registry = Registry().with_resources((s["$id"], Resource.from_contents(s)) for s in schemas)
@@ -49,6 +53,8 @@ def test_the_examples_are_found():
 def test_markdown_example_is_valid(text, tmp_path):
     frontmatter, body = mif_convert.parse_markdown(text)
     validator().validate(mif_convert.md_to_jsonld(frontmatter, body))
+    # In the text itself, because the converter writes each time in this form.
+    assert UTC_TIME.fullmatch(re.search(r"^created: *(.*?) *$", text, re.MULTILINE)[1])
     in_frontmatter = okf_validate._frontmatter_relationships(frontmatter)
     assert sorted(in_frontmatter) == sorted(okf_validate._relationships_section(body))
 
@@ -56,6 +62,7 @@ def test_markdown_example_is_valid(text, tmp_path):
 @pytest.mark.parametrize("doc", JSONLD)
 def test_jsonld_example_is_what_the_converter_writes(doc):
     validator().validate(doc)
+    assert UTC_TIME.fullmatch(doc["created"])
     frontmatter, body = mif_convert.jsonld_to_md(doc)
     assert mif_convert.md_to_jsonld(frontmatter, body) == doc
     in_frontmatter = okf_validate._frontmatter_relationships(frontmatter)

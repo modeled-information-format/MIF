@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """The ontology skill: its validator fails a wrong file, its scaffold is valid,
-and the packaged copy is the current one. Needs bash, yq (version 4), and jq."""
+and the packaged copy is the current one. Needs bash, yq (version 4), and jq.
+One test needs a yq that can read merge keys by the YAML rule."""
 import json
 import os
 import shutil
@@ -56,7 +57,15 @@ def test_a_missing_python_package_is_not_an_error_in_the_file(tmp_path):
     hidden = tmp_path / "hidden"
     hidden.mkdir()
     (hidden / "jsonschema.py").write_text("raise ImportError('hidden by the test')")
-    result = run("validate_ontology.sh", str(path), str(SCHEMA), env={**os.environ, "PYTHONPATH": str(hidden)})
+    # Only a missing package leads to ajv, so its mark shows that the package was missing.
+    ajv = hidden / "ajv"
+    real = shutil.which("ajv")
+    check = f"exec '{real}' \"$@\"" if real else "echo 'Cannot find module'; exit 1"
+    ajv.write_text(f"#!/bin/sh\ntouch '{tmp_path}/used'\n{check}\n")
+    ajv.chmod(0o755)
+    env = {**os.environ, "PYTHONPATH": str(hidden), "PATH": f"{hidden}:{os.environ['PATH']}"}
+    result = run("validate_ontology.sh", str(path), str(SCHEMA), env=env)
+    assert (tmp_path / "used").exists()
     assert result.returncode == 0, result.stdout
     assert "Traceback" not in result.stdout + result.stderr
     assert "NOT checked against the JSON Schema" in result.stdout or "JSON Schema validation passed" in result.stdout
@@ -270,6 +279,8 @@ MERGE = "x-1: &one { base: semantic, name: wrong }\nx-2: &two { base: wrong }\ne
 
 
 def test_a_key_wins_over_a_merge_key(tmp_path):
+    if subprocess.run(["yq", "--yaml-fix-merge-anchor-to-spec", "--version"], capture_output=True).returncode != 0:
+        pytest.skip("this yq cannot read merge keys by the YAML rule")
     path = str(ontology_file(tmp_path, MERGE))
     assert run("convert_format.sh", "yaml2json", path).returncode == 0
     assert json.loads((tmp_path / "a.ontology.json").read_text()) == yaml.safe_load(Path(path).read_text())
