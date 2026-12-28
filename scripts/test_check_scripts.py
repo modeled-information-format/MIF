@@ -60,7 +60,7 @@ def test_each_alias_holds_the_version_that_the_index_names(vendor, tmp_path, tar
     assert (tmp_path / "a.ontology.jsonld").read_text() == target
 
 
-@pytest.mark.parametrize("setting", ["diff.noprefix=true", "diff.mnemonicPrefix=true", "core.quotePath=true", "color.ui=always"])
+@pytest.mark.parametrize("setting", ["diff.noprefix=true", "diff.mnemonicPrefix=true", "core.quotePath=true", "color.ui=always", "diff.interHunkContext=9"])
 def test_citations_are_found_with_any_git_settings(tmp_path, monkeypatch, setting):
     names = subprocess.run(["git", "rev-parse", "--local-env-vars"], check=True, capture_output=True, text=True).stdout
     for name in names.split():
@@ -76,12 +76,16 @@ def test_citations_are_found_with_any_git_settings(tmp_path, monkeypatch, settin
     git("commit", "-q", "--allow-empty", "-m", "a")
     adr = tmp_path / "docs" / "adr"
     adr.mkdir(parents=True)
-    (adr / "ADR-001-caf\u00e9.md").write_text("| L3 | a level |\n++ b/none.md\n\n## Audit\n\n```sh\n# a comment\n```\n\n| a | L46 |\n\n## More\n\n| L2 | a level |\n")
+    (adr / "ADR-000.md").write_text("one\ntwo\nthree\n")
+    git("add", "-A")
+    git("commit", "-q", "-m", "first")
+    (adr / "ADR-000.md").write_text("ONE\ntwo\nTHREE\n")
+    (adr / "ADR-001-caf\u00e9.md").write_text("| L3 | a level |\n++ b/none.md\n\n## Audit\n\n````sh\n# a comment\n~~~\n```\n````\n\n| a | L46 |\n\n## More\n\n| L2 | a level |\n")
     git("add", "-A")
     git("commit", "-q", "-m", "b")
     git("config", *setting.split("="))
     found = mod.find_violations(mod.run_diff("HEAD~1", "HEAD"), "HEAD")
-    assert [(line, text) for _, line, text in found] == [(10, "| a | L46 |")]
+    assert [(line, text) for _, line, text in found] == [(12, "| a | L46 |")]
 
 
 def test_a_vocabulary_term_without_a_list_of_values_fails(monkeypatch, capsys):

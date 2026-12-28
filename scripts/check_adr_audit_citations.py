@@ -32,6 +32,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from build_spec_pages import iter_lines_with_fence
+
 ROOT = Path(__file__).parent.parent
 
 # A markdown table row: starts with `|`, and somewhere in it a raw line-number
@@ -61,7 +63,7 @@ def run_diff(base: str, head: str) -> str:
             [
                 # The settings of the person who runs this must not change the headers.
                 "git", "-c", "core.quotePath=false", "diff", "--no-ext-diff", "--no-color",
-                "--src-prefix=a/", "--dst-prefix=b/", "-M", "--unified=0", f"{base}...{head}", "--",
+                "--src-prefix=a/", "--dst-prefix=b/", "-M", "--unified=0", "--inter-hunk-context=0", f"{base}...{head}", "--",
                 "docs/adr/*.md", "docs/adr/**/*.md", "adr/*.md", "adr/**/*.md",
             ],
             cwd=ROOT,
@@ -82,10 +84,8 @@ def audit_lines(head: str, path: str) -> set[int]:
     text = subprocess.run(
         ["git", "show", f"{head}:{path}"], cwd=ROOT, capture_output=True, text=True, check=True
     ).stdout
-    lines, inside, in_code = set(), False, False
-    for number, line in enumerate(text.split("\n"), 1):
-        if re.match(r" {0,3}(```|~~~)", line):
-            in_code = not in_code
+    lines, inside = set(), False
+    for number, (line, in_code) in enumerate(iter_lines_with_fence(text.split("\n")), 1):
         if not in_code and re.match(r"##? ", line):
             inside = bool(re.match(r"## Audit\b", line))
         elif inside:
