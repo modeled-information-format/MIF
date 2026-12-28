@@ -61,6 +61,6 @@ python scripts/mif_convert.py emit-jsonld <new-bundle> --out-dir jsonld
 
 ## Coming from another memory system?
 
-System-specific migration guides (Mem0, Zep, Letta, Subcog, Basic-Memory) now
+System-specific migration guides (Mem0, Zep, Letta, Subcog, Basic-Memory, MemPalace) now
 live in the AI Memory profile: see
 [`profiles/ai-memory/SPECIFICATION.md`](profiles/ai-memory/SPECIFICATION.md).

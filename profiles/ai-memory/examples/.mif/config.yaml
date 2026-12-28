@@ -1,0 +1,6 @@
+namespaces:
+  mempalace: https://mif-spec.dev/ns/mempalace/
+relationship_types:
+  - name: WorksOn
+    namespace: mempalace
+    description: MemPalace works_on predicate
