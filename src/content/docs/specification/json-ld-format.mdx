@@ -58,17 +58,11 @@ remainder after `urn:mif:` parses as a UUID.
 
 ```json
 {
-  "@context": [
-    "https://mif-spec.dev/schema/context.jsonld",
-    {
-      "prov": "http://www.w3.org/ns/prov#",
-      "subcog": "https://github.com/zircote/subcog/ns/"
-    }
-  ],
-  "@type": ["Concept", "prov:Entity"],
+  "@context": "https://mif-spec.dev/schema/context.jsonld",
+  "@type": "Concept",
   "@id": "urn:mif:550e8400-e29b-41d4-a716-446655440000",
 
-  "content": "User prefers dark mode for all applications. This applies to:\n- IDE themes\n- Terminal colors\n- Web applications\n- Mobile apps",
+  "content": "User prefers dark mode for all applications. This applies to:\n- IDE themes\n- Terminal colors\n- Web applications\n- Mobile apps\n\n## Relationships\n\n- relates-to [High Contrast Preference](/semantic/preferences/high-contrast-preference.md)\n- supersedes [Light Mode Preference](/semantic/preferences/light-mode-preference.md)",
   "conceptType": "semantic",
   "title": "Dark Mode Preference",
 
@@ -177,8 +171,10 @@ remainder after `urn:mif:` parses as a UUID.
   ],
 
   "extensions": {
-    "subcog:domain": "user",
-    "subcog:hash": "sha256:4c04b32ddc2053b5..."
+    "subcog": {
+      "domain": "user",
+      "hash": "sha256:4c04b32ddc2053b5..."
+    }
   }
 }
 ```

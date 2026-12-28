@@ -23,15 +23,31 @@ between:
 | `decay` | Object | Decay model parameters |
 | `accessCount` | Integer | Times accessed |
 | `lastAccessed` | DateTime | Last access time |
+| `reinforcementHistory` | Array | Earlier reinforcements, each with a time |
 
 ### Decay Models
 
 | Model | Formula | Use Case |
 | --- | --- | --- |
 | `none` | No decay | Permanent concepts |
-| `linear` | strength = 1 - (t / ttl) | Simple linear decay |
-| `exponential` | strength = e^(-t/halfLife) | Gradual freshness decay |
+| `linear` | strength = max(0, 1 - t/ttl) | Simple linear decay |
+| `exponential` | strength = 0.5^(t/halfLife) | Gradual freshness decay |
 | `step` | strength = 1 if t < ttl else 0 | Hard expiration |
+
+`t` is the time since the concept was last current. This version does not say which
+field `t` starts from. Strength is never below 0. When the duration that a model needs
+is absent (`ttl` for `linear` and `step`, `halfLife` for `exponential`), a tool computes
+no decay.
+
+The `decay` object has these fields, all OPTIONAL:
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `model` | String | A model from the table above |
+| `halfLife` | Duration | Time in which strength halves |
+| `currentStrength` | Decimal | Strength when it was last computed (0.0-1.0) |
+| `strength` | Decimal | Alias for `currentStrength`; new documents use `currentStrength` |
+| `lastReinforced` | DateTime | When the concept was last reinforced |
 
 ### Freshness Rationale
 
@@ -41,9 +57,12 @@ question. The decay half-life defaults (P7D, P14D, P30D) are **pragmatic
 defaults** for how quickly knowledge of a given kind loses currency; they are
 not prescriptive.
 
-The `strength = e^(-t/halfLife)` curve models a value that is fully current when
+The `strength = 0.5^(t/halfLife)` curve models a value that is fully current when
 recorded and decays gradually toward stale, with `validFrom`/`validUntil`
 windows bounding the interval in which a fact is asserted to hold.
+
+A concept without `decay` does not decay. Low strength says that a concept may be out
+of date; it is not by itself a reason to delete the concept.
 
 #### Why These Specific Values?
 
@@ -81,7 +100,7 @@ temporal:
   decay:
     model: exponential
     halfLife: P7D
-    strength: 0.85
+    currentStrength: 0.85
     lastReinforced: 2026-01-18T09:00:00Z
   accessCount: 5
   lastAccessed: 2026-01-20T14:22:00Z

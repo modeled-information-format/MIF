@@ -29,7 +29,9 @@ A bundle conforms to OKF v0.1 when:
    file (except reserved filenames) is a *concept*.
 2. **Required frontmatter field.** Every concept file begins with YAML
    frontmatter containing at least a `type` field. All other fields are optional
-   and pass through untouched.
+   and pass through untouched. (This is about OKF files. The MIF JSON-LD projection
+   carries MIF fields only, and a tool warns about any other top-level key:
+   SPECIFICATION.md §15.)
 3. **Reserved filenames.** `index.md` (progressive disclosure) and `log.md`
    (chronological bundle history) are reserved at every directory level and MUST
    NOT be used as concept documents.

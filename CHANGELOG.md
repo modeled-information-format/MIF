@@ -14,6 +14,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The exponential decay formula is a half-life:** `0.5^(t/halfLife)` (§9.2, §9.3, and
+  the AI Memory profile). The printed `e^(-t/halfLife)` left 37% after one half-life.
+  ADR-008 already named the new formula canonical. A tool that copied the old one computes
+  other strengths; no document changes.
+- **`mif_convert.py` keeps the indentation of a body that starts with a code block**, and
+  writes `type` for a document that has only the deprecated `memoryType`.
+- The complete examples in the specification are valid, and CI checks them.
 - **`docs/RELEASING.md` said that pushing a tag does nothing.** Pushing a `v*` tag
   publishes a release that cannot be changed. The guide now says so, and three commands
   and step names in it are corrected.
@@ -29,6 +36,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Documentation
 
+- **Compression no longer invites a tool to destroy the original text** (§5.6.3). The
+  original SHOULD be kept, and the `## Relationships` section MUST be kept.
+- **Unknown top-level keys:** §15 says what the converter does. It does not carry them,
+  and it warns. §15 also says what "lossless" means.
+- **A tool MAY use a stored copy of the JSON-LD context** (§14.2). The text required a
+  network request, against the local-first principle.
+- §9 has a floor for strength, a table of the `decay` fields, and says that low strength
+  alone is no reason to delete a concept.
+- The citation error table (§5.4.7) is for imports. The result must meet the constraints.
 - **The specification describes `entity`, `properties`, and `documents`** (new §4.5 and
   §7.6). The schema and the converter already had them. §4.4 no longer says that a
   concept cannot name its ontology type: `entity.entity_type` does.

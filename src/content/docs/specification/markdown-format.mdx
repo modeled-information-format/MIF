@@ -24,11 +24,14 @@ relationships:
 
 Concept content in Markdown format.
 
-## Relationships (optional section, mirrors frontmatter)
+## Relationships
 
 - relates-to [Other Concept](/semantic/other-concept.md)
 - derived-from [Source Concept](/episodic/source-concept.md)
 ```
+
+The `## Relationships` section mirrors the frontmatter. A concept without relationships
+does not need it.
 
 ### Frontmatter Schema
 
@@ -60,7 +63,7 @@ temporal:
   decay:
     model: exponential                      # Decay model
     halfLife: P7D                          # Half-life duration
-    strength: 0.85                          # Current strength (0-1)
+    currentStrength: 0.85                   # Current strength (0-1)
   accessCount: 5                            # Times accessed
   lastAccessed: 2026-01-20T14:22:00Z       # Last access time
 
@@ -328,22 +331,26 @@ Implementations SHOULD validate citations according to these rules:
 | `date` | MUST be ISO 8601 date format (`YYYY-MM-DD`) |
 | `accessed` | MUST be ISO 8601 date format (`YYYY-MM-DD`) |
 | `relevance` | MUST be decimal between 0.0 and 1.0 inclusive |
-| `note` | SHOULD be under 1000 characters; longer notes SHOULD use body section |
+| `note` | MUST be 1000 characters or fewer; longer notes SHOULD use the body section |
 
 ##### Validation Errors
 
-| Error | Severity | Action |
+This table is for a tool that imports citations from another system. A tool MAY repair
+a value as the table says. The citation that it writes MUST meet the constraints above:
+a citation that does not meet them is not valid MIF.
+
+| Error | Severity | Action on import |
 | --- | --- | --- |
 | Missing required field | Error | Reject citation |
-| Invalid `type` value | Warning | Accept with `type: "other"` fallback |
-| Invalid `role` value | Warning | Accept with `role: "background"` fallback |
+| Invalid `citationType` value | Warning | Write `citationType: other` |
+| Invalid `citationRole` value | Warning | Write `citationRole: background` |
 | Malformed URL | Error | Reject citation |
 | `relevance` out of range | Warning | Clamp to 0.0-1.0 |
-| Invalid date format | Warning | Accept as plain text |
+| Invalid date format | Warning | Leave the date out, and keep its text in `note` |
 
 ### Compression (Level 3)
 
-Compression allows large concepts to be summarized while preserving the original content. Compression is typically applied by garbage collection processes to reduce storage footprint while retaining semantic value.
+Compression replaces the body of a large concept with a summary, so that a reader or a tool loads less text. It is typically applied by a maintenance process.
 
 #### Compression Fields
 
@@ -372,7 +379,10 @@ Implementations MAY apply compression when concepts meet these criteria:
 #### Compression Behavior
 
 - The `content` field SHOULD be replaced with the compressed summary
-- The original `content` MAY be preserved in `extensions.original_content`
+- The `## Relationships` section of the body MUST be kept, because it mirrors the
+  frontmatter relationships ([Relationship Syntax](#relationship-syntax))
+- The original `content` SHOULD be kept, in `extensions.original_content` or in
+  another place that the implementation documents. Without it, the original text is lost
 - The `summary` field contains the generated summary text
 - The `compressedAt` timestamp indicates when compression occurred
 - Compressed concepts retain all other metadata (relationships, entities, etc.)
