@@ -69,7 +69,7 @@ jobs:
       - name: Vocab term coverage (every @type:@vocab enum value is registered)
         run: python scripts/check_vocab_term_coverage.py
 
-      - name: Relationship-type vocab coverage (context.jsonld terms are registered in vocabulary.jsonld)
+      - name: Vocabulary coverage (every MIF term of the contexts is defined in vocabulary.jsonld)
         run: python scripts/check_relationship_type_vocab_coverage.py
 
       - name: Custom relationship_types registry (.mif/config.yaml)
@@ -92,6 +92,9 @@ jobs:
 
       - name: Converter body and type regression suite
         run: python -m pytest scripts/test_convert_body.py -q
+
+      - name: Ontology JSON-LD export regression suite
+        run: python -m pytest scripts/test_yaml2jsonld.py -q
 
       - name: Spec page generator regression suite
         run: python -m pytest scripts/test_build_spec_pages.py -q

@@ -105,6 +105,14 @@ def transform_entity_type(et_data: Dict[str, Any]) -> Dict[str, Any]:
     return result
 
 
+def _parents(data: Dict[str, Any], prefix: str) -> list:
+    """The `extends` list as identifiers. An empty key counts as no parents."""
+    names = data.get("extends") or []
+    if not isinstance(names, list):
+        raise ValueError(f"extends must be a list, not {names!r}")
+    return [f"{prefix}/{name}" for name in names]
+
+
 def transform_trait(trait_name: str, trait_data: Dict[str, Any]) -> Dict[str, Any]:
     """Transform a trait to JSON-LD format."""
     result = {
@@ -115,6 +123,8 @@ def transform_trait(trait_name: str, trait_data: Dict[str, Any]) -> Dict[str, An
 
     if "description" in trait_data:
         result["description"] = trait_data["description"]
+    if parents := _parents(trait_data, "mif:trait"):
+        result["extends"] = parents
     if "fields" in trait_data:
         result["fields"] = trait_data["fields"]
     if "requires" in trait_data:
@@ -184,6 +194,8 @@ def yaml_to_jsonld(yaml_data: Dict[str, Any]) -> Dict[str, Any]:
         jsonld["description"] = ont_data["description"]
     if "schema_url" in ont_data:
         jsonld["schema_url"] = ont_data["schema_url"]
+    if parents := _parents(ont_data, "mif:ontology"):
+        jsonld["extends"] = parents
 
     # Transform namespaces
     if "namespaces" in yaml_data:
@@ -222,6 +234,9 @@ def yaml_to_jsonld(yaml_data: Dict[str, Any]) -> Dict[str, Any]:
             "enabled": discovery.get("enabled", False),
             "confidence_threshold": discovery.get("confidence_threshold", 0.8),
         }
+        for key in ("content_patterns", "file_patterns"):
+            if key in discovery:
+                jsonld["discovery"][key] = discovery[key]
         if "patterns" in discovery:
             jsonld["discovery"]["patterns"] = [
                 transform_discovery_pattern(p, i)

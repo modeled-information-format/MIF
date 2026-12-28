@@ -444,6 +444,10 @@ discovery:
 | `base` | Yes | Base type: `semantic`, `episodic`, `procedural` |
 | `description` | No | Type description |
 | `traits` | No | Array of trait names |
+| `subtype_of` | No | Array of parent entity types that this type specializes |
+| `aliases` | No | Array of other names for the type |
+| `exemplars` | No | Array of typical examples; 2 to 5 are recommended |
+| `negative_examples` | No | Array of texts that look like this type and are not. Never part of a text that describes the type to a classifier |
 | `schema` | No | JSON Schema for entity fields |
 
 ### Trait Definition
@@ -451,6 +455,7 @@ discovery:
 | Field | Description |
 |-------|-------------|
 | `description` | Trait description |
+| `extends` | Array of traits whose fields this trait inherits |
 | `fields` | Field definitions (JSON Schema) |
 | `requires` | Required MIF fields |
 
@@ -464,6 +469,9 @@ discovery:
 | `symmetric` | Whether bidirectional |
 
 ### Discovery Pattern
+
+The `discovery` block also has `enabled` (default `false`) and `confidence_threshold`, the
+lowest confidence, from 0 to 1, at which a pattern gives a suggestion (default 0.8).
 
 | Field | Required | Description |
 |-------|----------|-------------|

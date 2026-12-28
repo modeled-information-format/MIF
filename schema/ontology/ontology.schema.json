@@ -17,7 +17,7 @@
         },
         "version": {
           "type": "string",
-          "description": "Semantic version string",
+          "description": "Semantic version. Only the first three numbers are checked; any text may follow them",
           "pattern": "^\\d+\\.\\d+\\.\\d+.*$"
         },
         "description": {

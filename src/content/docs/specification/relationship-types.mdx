@@ -146,7 +146,10 @@ relationship_types:
 ```
 
 `namespaces` gives each prefix its IRI. The converter writes it into the `@context` of
-the projection. A prefix without an entry stays plain text in RDF.
+the projection. A prefix without an entry stays plain text in RDF. An IRI SHOULD end
+with `/` or `#`, because JSON-LD does not expand the prefix otherwise. A prefix has only
+lowercase letters and digits. It SHOULD NOT be a term of the MIF context, such as
+`title`, because it would replace that term.
 
 #### JSON-LD representation of custom relationship types
 

@@ -6,14 +6,16 @@
     "owl": "http://www.w3.org/2002/07/owl#",
     "xsd": "http://www.w3.org/2001/XMLSchema#"
   },
-  "@id": "https://mif-spec.dev/ns/",
-  "@type": "owl:Ontology",
-  "rdfs:label": "MIF Vocabulary",
-  "rdfs:comment": "The Modeled Information Format (MIF) vocabulary for portable AI memory. Term descriptions are derived from the canonical JSON-LD context at https://mif-spec.dev/schema/context.jsonld. MIF also reuses Dublin Core (dc), Schema.org (schema), W3C PROV (prov), and XML Schema (xsd) terms; those are defined by their own vocabularies and are not redefined here.",
-  "rdfs:seeAlso": {
-    "@id": "https://mif-spec.dev/schema/context.jsonld"
-  },
   "@graph": [
+    {
+      "@id": "https://mif-spec.dev/ns/",
+      "@type": "owl:Ontology",
+      "rdfs:label": "MIF Vocabulary",
+      "rdfs:comment": "The Modeled Information Format (MIF) vocabulary. It defines every mif: term that the MIF JSON-LD contexts and the ontology export use. MIF also reuses Dublin Core (dc), Schema.org (schema), W3C PROV (prov), and XML Schema (xsd) terms; those are defined by their own vocabularies and are not redefined here.",
+      "rdfs:seeAlso": {
+        "@id": "https://mif-spec.dev/schema/context.jsonld"
+      }
+    },
     {
       "@id": "mif:AgentInferred",
       "@type": "rdfs:Class",
@@ -25,6 +27,138 @@
       "@type": "rdfs:Class",
       "rdfs:label": "Citation",
       "rdfs:comment": "A citation or bibliographic reference."
+    },
+    {
+      "@id": "mif:CitationRoleBackground",
+      "@type": "rdfs:Class",
+      "rdfs:label": "CitationRoleBackground",
+      "rdfs:comment": "General context. A value of citationRole."
+    },
+    {
+      "@id": "mif:CitationRoleContradicts",
+      "@type": "rdfs:Class",
+      "rdfs:label": "CitationRoleContradicts",
+      "rdfs:comment": "The source conflicts with claims in the concept. A value of citationRole."
+    },
+    {
+      "@id": "mif:CitationRoleDerived",
+      "@type": "rdfs:Class",
+      "rdfs:label": "CitationRoleDerived",
+      "rdfs:comment": "The concept is derived directly from the source. A value of citationRole."
+    },
+    {
+      "@id": "mif:CitationRoleExample",
+      "@type": "rdfs:Class",
+      "rdfs:label": "CitationRoleExample",
+      "rdfs:comment": "Illustrative example. A value of citationRole."
+    },
+    {
+      "@id": "mif:CitationRoleExtends",
+      "@type": "rdfs:Class",
+      "rdfs:label": "CitationRoleExtends",
+      "rdfs:comment": "The concept builds on the cited work. A value of citationRole."
+    },
+    {
+      "@id": "mif:CitationRoleMethodology",
+      "@type": "rdfs:Class",
+      "rdfs:label": "CitationRoleMethodology",
+      "rdfs:comment": "Source of a method or approach. A value of citationRole."
+    },
+    {
+      "@id": "mif:CitationRoleRefutes",
+      "@type": "rdfs:Class",
+      "rdfs:label": "CitationRoleRefutes",
+      "rdfs:comment": "The source contradicts or disputes the concept. A value of citationRole."
+    },
+    {
+      "@id": "mif:CitationRoleReview",
+      "@type": "rdfs:Class",
+      "rdfs:label": "CitationRoleReview",
+      "rdfs:comment": "Critical review or analysis. A value of citationRole."
+    },
+    {
+      "@id": "mif:CitationRoleSource",
+      "@type": "rdfs:Class",
+      "rdfs:label": "CitationRoleSource",
+      "rdfs:comment": "Primary source material. A value of citationRole."
+    },
+    {
+      "@id": "mif:CitationRoleSupports",
+      "@type": "rdfs:Class",
+      "rdfs:label": "CitationRoleSupports",
+      "rdfs:comment": "The source gives supporting evidence. A value of citationRole."
+    },
+    {
+      "@id": "mif:CitationTypeArticle",
+      "@type": "rdfs:Class",
+      "rdfs:label": "CitationTypeArticle",
+      "rdfs:comment": "Journal article or blog post. A value of citationType."
+    },
+    {
+      "@id": "mif:CitationTypeBook",
+      "@type": "rdfs:Class",
+      "rdfs:label": "CitationTypeBook",
+      "rdfs:comment": "Published book. A value of citationType."
+    },
+    {
+      "@id": "mif:CitationTypeDataset",
+      "@type": "rdfs:Class",
+      "rdfs:label": "CitationTypeDataset",
+      "rdfs:comment": "Data source. A value of citationType."
+    },
+    {
+      "@id": "mif:CitationTypeDocumentation",
+      "@type": "rdfs:Class",
+      "rdfs:label": "CitationTypeDocumentation",
+      "rdfs:comment": "Technical documentation. A value of citationType."
+    },
+    {
+      "@id": "mif:CitationTypeOther",
+      "@type": "rdfs:Class",
+      "rdfs:label": "CitationTypeOther",
+      "rdfs:comment": "Another kind of source. A value of citationType."
+    },
+    {
+      "@id": "mif:CitationTypePaper",
+      "@type": "rdfs:Class",
+      "rdfs:label": "CitationTypePaper",
+      "rdfs:comment": "Conference or research paper. A value of citationType."
+    },
+    {
+      "@id": "mif:CitationTypePodcast",
+      "@type": "rdfs:Class",
+      "rdfs:label": "CitationTypePodcast",
+      "rdfs:comment": "Podcast episode. A value of citationType."
+    },
+    {
+      "@id": "mif:CitationTypeRepository",
+      "@type": "rdfs:Class",
+      "rdfs:label": "CitationTypeRepository",
+      "rdfs:comment": "Code repository. A value of citationType."
+    },
+    {
+      "@id": "mif:CitationTypeSpecification",
+      "@type": "rdfs:Class",
+      "rdfs:label": "CitationTypeSpecification",
+      "rdfs:comment": "Technical specification. A value of citationType."
+    },
+    {
+      "@id": "mif:CitationTypeTool",
+      "@type": "rdfs:Class",
+      "rdfs:label": "CitationTypeTool",
+      "rdfs:comment": "Software tool or service. A value of citationType."
+    },
+    {
+      "@id": "mif:CitationTypeVideo",
+      "@type": "rdfs:Class",
+      "rdfs:label": "CitationTypeVideo",
+      "rdfs:comment": "Video content. A value of citationType."
+    },
+    {
+      "@id": "mif:CitationTypeWebsite",
+      "@type": "rdfs:Class",
+      "rdfs:label": "CitationTypeWebsite",
+      "rdfs:comment": "General website. A value of citationType."
     },
     {
       "@id": "mif:Concept",
@@ -42,7 +176,7 @@
       "@id": "mif:Created",
       "@type": "rdfs:Class",
       "rdfs:label": "Created",
-      "rdfs:comment": "Authored by an entity."
+      "rdfs:comment": "The concept created the target."
     },
     {
       "@id": "mif:DerivedFrom",
@@ -51,10 +185,94 @@
       "rdfs:comment": "Created based on a source."
     },
     {
+      "@id": "mif:DiscoveryPattern",
+      "@type": "rdfs:Class",
+      "rdfs:label": "DiscoveryPattern",
+      "rdfs:comment": "A pattern in an ontology that suggests an entity type or a namespace for content or files."
+    },
+    {
       "@id": "mif:DocumentReference",
       "@type": "rdfs:Class",
       "rdfs:label": "DocumentReference",
       "rdfs:comment": "A reference to an external document, by URI and hash, rather than embedded content."
+    },
+    {
+      "@id": "mif:DocumentTypeAudio",
+      "@type": "rdfs:Class",
+      "rdfs:label": "DocumentTypeAudio",
+      "rdfs:comment": "Audio recording. A value of documentType."
+    },
+    {
+      "@id": "mif:DocumentTypeDataset",
+      "@type": "rdfs:Class",
+      "rdfs:label": "DocumentTypeDataset",
+      "rdfs:comment": "Dataset. A value of documentType."
+    },
+    {
+      "@id": "mif:DocumentTypeEmail",
+      "@type": "rdfs:Class",
+      "rdfs:label": "DocumentTypeEmail",
+      "rdfs:comment": "Email message. A value of documentType."
+    },
+    {
+      "@id": "mif:DocumentTypeHtml",
+      "@type": "rdfs:Class",
+      "rdfs:label": "DocumentTypeHtml",
+      "rdfs:comment": "HTML page. A value of documentType."
+    },
+    {
+      "@id": "mif:DocumentTypeImage",
+      "@type": "rdfs:Class",
+      "rdfs:label": "DocumentTypeImage",
+      "rdfs:comment": "Image. A value of documentType."
+    },
+    {
+      "@id": "mif:DocumentTypeMarkdown",
+      "@type": "rdfs:Class",
+      "rdfs:label": "DocumentTypeMarkdown",
+      "rdfs:comment": "Markdown document. A value of documentType."
+    },
+    {
+      "@id": "mif:DocumentTypeOther",
+      "@type": "rdfs:Class",
+      "rdfs:label": "DocumentTypeOther",
+      "rdfs:comment": "Another kind of document. A value of documentType."
+    },
+    {
+      "@id": "mif:DocumentTypePdf",
+      "@type": "rdfs:Class",
+      "rdfs:label": "DocumentTypePdf",
+      "rdfs:comment": "PDF document. A value of documentType."
+    },
+    {
+      "@id": "mif:DocumentTypePresentation",
+      "@type": "rdfs:Class",
+      "rdfs:label": "DocumentTypePresentation",
+      "rdfs:comment": "Presentation. A value of documentType."
+    },
+    {
+      "@id": "mif:DocumentTypeSpreadsheet",
+      "@type": "rdfs:Class",
+      "rdfs:label": "DocumentTypeSpreadsheet",
+      "rdfs:comment": "Spreadsheet. A value of documentType."
+    },
+    {
+      "@id": "mif:DocumentTypeText",
+      "@type": "rdfs:Class",
+      "rdfs:label": "DocumentTypeText",
+      "rdfs:comment": "Plain text. A value of documentType."
+    },
+    {
+      "@id": "mif:DocumentTypeTranscript",
+      "@type": "rdfs:Class",
+      "rdfs:label": "DocumentTypeTranscript",
+      "rdfs:comment": "Transcript of speech or a conversation. A value of documentType."
+    },
+    {
+      "@id": "mif:DocumentTypeVideo",
+      "@type": "rdfs:Class",
+      "rdfs:label": "DocumentTypeVideo",
+      "rdfs:comment": "Video recording. A value of documentType."
     },
     {
       "@id": "mif:EmbeddingReference",
@@ -79,6 +297,18 @@
       "@type": "rdfs:Class",
       "rdfs:label": "EntityReference",
       "rdfs:comment": "A reference to an entity within a concept."
+    },
+    {
+      "@id": "mif:EntityType",
+      "@type": "rdfs:Class",
+      "rdfs:label": "EntityType",
+      "rdfs:comment": "A type of entity that an ontology defines."
+    },
+    {
+      "@id": "mif:EpisodicMemory",
+      "@type": "rdfs:Class",
+      "rdfs:label": "EpisodicMemory",
+      "rdfs:comment": "Base type episodic of an entity type in an ontology. Concepts use EpisodicType for the same base type."
     },
     {
       "@id": "mif:EpisodicType",
@@ -127,6 +357,12 @@
       }
     },
     {
+      "@id": "mif:MemoryCorpus",
+      "@type": "rdfs:Class",
+      "rdfs:label": "MemoryCorpus",
+      "rdfs:comment": "Container Profile: an envelope that carries many records."
+    },
+    {
       "@id": "mif:MentionedIn",
       "@type": "rdfs:Class",
       "rdfs:label": "MentionedIn",
@@ -137,6 +373,18 @@
       "@type": "rdfs:Class",
       "rdfs:label": "ModerateConfidence",
       "rdfs:comment": "Moderate confidence inference."
+    },
+    {
+      "@id": "mif:Namespace",
+      "@type": "rdfs:Class",
+      "rdfs:label": "Namespace",
+      "rdfs:comment": "A namespace that an ontology defines."
+    },
+    {
+      "@id": "mif:Ontology",
+      "@type": "rdfs:Class",
+      "rdfs:label": "Ontology",
+      "rdfs:comment": "A MIF ontology definition."
     },
     {
       "@id": "mif:OntologyReference",
@@ -163,10 +411,28 @@
       "rdfs:comment": "A human individual."
     },
     {
+      "@id": "mif:ProceduralMemory",
+      "@type": "rdfs:Class",
+      "rdfs:label": "ProceduralMemory",
+      "rdfs:comment": "Base type procedural of an entity type in an ontology. Concepts use ProceduralType for the same base type."
+    },
+    {
       "@id": "mif:ProceduralType",
       "@type": "rdfs:Class",
       "rdfs:label": "ProceduralType",
       "rdfs:comment": "Concept type for processes, runbooks, patterns, and how-to guides."
+    },
+    {
+      "@id": "mif:RecordKindDocument",
+      "@type": "rdfs:Class",
+      "rdfs:label": "RecordKindDocument",
+      "rdfs:comment": "Container Profile: the record holds a document reference."
+    },
+    {
+      "@id": "mif:RecordKindMemory",
+      "@type": "rdfs:Class",
+      "rdfs:label": "RecordKindMemory",
+      "rdfs:comment": "Container Profile: the record holds a concept."
     },
     {
       "@id": "mif:RelatesTo",
@@ -179,6 +445,12 @@
       "@type": "rdfs:Class",
       "rdfs:label": "Relationship",
       "rdfs:comment": "A typed relationship between concepts or entities."
+    },
+    {
+      "@id": "mif:SemanticMemory",
+      "@type": "rdfs:Class",
+      "rdfs:label": "SemanticMemory",
+      "rdfs:comment": "Base type semantic of an entity type in an ontology. Concepts use SemanticType for the same base type."
     },
     {
       "@id": "mif:SemanticType",
@@ -209,6 +481,12 @@
       "@type": "rdfs:Class",
       "rdfs:label": "TemporalMetadata",
       "rdfs:comment": "Temporal validity and decay metadata."
+    },
+    {
+      "@id": "mif:Trait",
+      "@type": "rdfs:Class",
+      "rdfs:label": "Trait",
+      "rdfs:comment": "A set of fields that entity types of an ontology can share."
     },
     {
       "@id": "mif:Uncertain",
@@ -296,6 +574,12 @@
       "rdfs:comment": "Alternative names or identifiers."
     },
     {
+      "@id": "mif:baseType",
+      "@type": "rdf:Property",
+      "rdfs:label": "baseType",
+      "rdfs:comment": "Base knowledge type of an entity type."
+    },
+    {
       "@id": "mif:byteLength",
       "@type": "rdf:Property",
       "rdfs:label": "byteLength",
@@ -347,6 +631,24 @@
       }
     },
     {
+      "@id": "mif:confidenceThreshold",
+      "@type": "rdf:Property",
+      "rdfs:label": "confidenceThreshold",
+      "rdfs:comment": "Lowest confidence at which a discovery pattern gives a suggestion.",
+      "rdfs:range": {
+        "@id": "xsd:decimal"
+      }
+    },
+    {
+      "@id": "mif:containerProfileVersion",
+      "@type": "rdf:Property",
+      "rdfs:label": "containerProfileVersion",
+      "rdfs:comment": "Container Profile: version of the profile that the envelope follows.",
+      "rdfs:range": {
+        "@id": "xsd:string"
+      }
+    },
+    {
       "@id": "mif:content",
       "@type": "rdf:Property",
       "rdfs:label": "content",
@@ -356,10 +658,43 @@
       }
     },
     {
+      "@id": "mif:contentPattern",
+      "@type": "rdf:Property",
+      "rdfs:label": "contentPattern",
+      "rdfs:comment": "Regular expression that is matched against content.",
+      "rdfs:range": {
+        "@id": "xsd:string"
+      }
+    },
+    {
+      "@id": "mif:contentPatterns",
+      "@type": "rdf:Property",
+      "rdfs:label": "contentPatterns",
+      "rdfs:comment": "Discovery patterns for content, as one JSON value.",
+      "rdfs:range": {
+        "@id": "rdf:JSON"
+      }
+    },
+    {
       "@id": "mif:contentType",
       "@type": "rdf:Property",
       "rdfs:label": "contentType",
       "rdfs:comment": "MIME type of the referenced document."
+    },
+    {
+      "@id": "mif:corpusSupersedes",
+      "@type": "rdf:Property",
+      "rdfs:label": "corpusSupersedes",
+      "rdfs:comment": "Container Profile: the transfer that this one replaces."
+    },
+    {
+      "@id": "mif:createdAt",
+      "@type": "rdf:Property",
+      "rdfs:label": "createdAt",
+      "rdfs:comment": "Container Profile: when a transfer was created.",
+      "rdfs:range": {
+        "@id": "xsd:dateTime"
+      }
     },
     {
       "@id": "mif:currentStrength",
@@ -384,12 +719,45 @@
       "rdfs:comment": "Decay model container."
     },
     {
+      "@id": "mif:definesEntityType",
+      "@type": "rdf:Property",
+      "rdfs:label": "definesEntityType",
+      "rdfs:comment": "An entity type that the ontology defines."
+    },
+    {
+      "@id": "mif:definesRelationship",
+      "@type": "rdf:Property",
+      "rdfs:label": "definesRelationship",
+      "rdfs:comment": "A relationship that the ontology defines."
+    },
+    {
+      "@id": "mif:definesTrait",
+      "@type": "rdf:Property",
+      "rdfs:label": "definesTrait",
+      "rdfs:comment": "A trait that the ontology defines, or that an entity type uses."
+    },
+    {
       "@id": "mif:dimensions",
       "@type": "rdf:Property",
       "rdfs:label": "dimensions",
       "rdfs:comment": "Vector dimensions.",
       "rdfs:range": {
         "@id": "xsd:integer"
+      }
+    },
+    {
+      "@id": "mif:discoveryConfig",
+      "@type": "rdf:Property",
+      "rdfs:label": "discoveryConfig",
+      "rdfs:comment": "Settings for suggesting entity types."
+    },
+    {
+      "@id": "mif:discoveryEnabled",
+      "@type": "rdf:Property",
+      "rdfs:label": "discoveryEnabled",
+      "rdfs:comment": "Whether discovery is on.",
+      "rdfs:range": {
+        "@id": "xsd:boolean"
       }
     },
     {
@@ -403,6 +771,12 @@
       "@type": "rdf:Property",
       "rdfs:label": "documents",
       "rdfs:comment": "Collection of external document references."
+    },
+    {
+      "@id": "mif:editChain",
+      "@type": "rdf:Property",
+      "rdfs:label": "editChain",
+      "rdfs:comment": "Container Profile: earlier transfers of the same corpus."
     },
     {
       "@id": "mif:embedding",
@@ -430,6 +804,15 @@
       "rdfs:comment": "Reference to a single entity."
     },
     {
+      "@id": "mif:entitySchema",
+      "@type": "rdf:Property",
+      "rdfs:label": "entitySchema",
+      "rdfs:comment": "JSON Schema for the fields of an entity type, as one JSON value.",
+      "rdfs:range": {
+        "@id": "rdf:JSON"
+      }
+    },
+    {
       "@id": "mif:entityType",
       "@type": "rdf:Property",
       "rdfs:label": "entityType",
@@ -448,10 +831,34 @@
       "rdfs:comment": "Alias for entityType."
     },
     {
+      "@id": "mif:extends",
+      "@type": "rdf:Property",
+      "rdfs:label": "extends",
+      "rdfs:comment": "An ontology or a trait that this one builds on, in the order declared."
+    },
+    {
       "@id": "mif:extensions",
       "@type": "rdf:Property",
       "rdfs:label": "extensions",
       "rdfs:comment": "Vendor-specific extension data."
+    },
+    {
+      "@id": "mif:filePattern",
+      "@type": "rdf:Property",
+      "rdfs:label": "filePattern",
+      "rdfs:comment": "Pattern that is matched against file paths.",
+      "rdfs:range": {
+        "@id": "xsd:string"
+      }
+    },
+    {
+      "@id": "mif:filePatterns",
+      "@type": "rdf:Property",
+      "rdfs:label": "filePatterns",
+      "rdfs:comment": "Discovery patterns for file paths, as one JSON value.",
+      "rdfs:range": {
+        "@id": "rdf:JSON"
+      }
     },
     {
       "@id": "mif:halfLife",
@@ -461,6 +868,33 @@
       "rdfs:range": {
         "@id": "xsd:duration"
       }
+    },
+    {
+      "@id": "mif:hasChildNamespace",
+      "@type": "rdf:Property",
+      "rdfs:label": "hasChildNamespace",
+      "rdfs:comment": "A child of a namespace."
+    },
+    {
+      "@id": "mif:hasDiscoveryPattern",
+      "@type": "rdf:Property",
+      "rdfs:label": "hasDiscoveryPattern",
+      "rdfs:comment": "A discovery pattern of the ontology."
+    },
+    {
+      "@id": "mif:hasField",
+      "@type": "rdf:Property",
+      "rdfs:label": "hasField",
+      "rdfs:comment": "Fields that a trait provides, as one JSON value.",
+      "rdfs:range": {
+        "@id": "rdf:JSON"
+      }
+    },
+    {
+      "@id": "mif:hasNamespace",
+      "@type": "rdf:Property",
+      "rdfs:label": "hasNamespace",
+      "rdfs:comment": "A root namespace of the ontology."
     },
     {
       "@id": "mif:hash",
@@ -506,7 +940,7 @@
       "@id": "mif:model",
       "@type": "rdf:Property",
       "rdfs:label": "model",
-      "rdfs:comment": "Decay model type (none, linear, exponential, step)."
+      "rdfs:comment": "In decay: the decay model (none, linear, exponential, step). In an embedding: the name of the embedding model."
     },
     {
       "@id": "mif:modelVersion",
@@ -542,10 +976,31 @@
       "rdfs:comment": "Ontology reference container."
     },
     {
+      "@id": "mif:payload",
+      "@type": "rdf:Property",
+      "rdfs:label": "payload",
+      "rdfs:comment": "Container Profile: the content of a record."
+    },
+    {
+      "@id": "mif:properties",
+      "@type": "rdf:Property",
+      "rdfs:label": "properties",
+      "rdfs:comment": "Simple facts about a concept, as one JSON value.",
+      "rdfs:range": {
+        "@id": "rdf:JSON"
+      }
+    },
+    {
       "@id": "mif:provenance",
       "@type": "rdf:Property",
       "rdfs:label": "provenance",
       "rdfs:comment": "Provenance metadata container."
+    },
+    {
+      "@id": "mif:recordKind",
+      "@type": "rdf:Property",
+      "rdfs:label": "recordKind",
+      "rdfs:comment": "Container Profile: what a record holds."
     },
     {
       "@id": "mif:recordedAt",
@@ -555,6 +1010,12 @@
       "rdfs:range": {
         "@id": "xsd:dateTime"
       }
+    },
+    {
+      "@id": "mif:records",
+      "@type": "rdf:Property",
+      "rdfs:label": "records",
+      "rdfs:comment": "Container Profile: the records of the envelope."
     },
     {
       "@id": "mif:reinforcementHistory",
@@ -582,6 +1043,18 @@
       "rdfs:range": {
         "@id": "xsd:decimal"
       }
+    },
+    {
+      "@id": "mif:replaces",
+      "@type": "rdf:Property",
+      "rdfs:label": "replaces",
+      "rdfs:comment": "The base namespace that this namespace replaces."
+    },
+    {
+      "@id": "mif:requiresField",
+      "@type": "rdf:Property",
+      "rdfs:label": "requiresField",
+      "rdfs:comment": "A MIF field that a trait requires."
     },
     {
       "@id": "mif:retrievedAt",
@@ -620,9 +1093,30 @@
       "@id": "mif:strength",
       "@type": "rdf:Property",
       "rdfs:label": "strength",
-      "rdfs:comment": "Relationship strength (0.0-1.0).",
+      "rdfs:comment": "Relationship strength (0.0-1.0). Under decay: an alias of currentStrength.",
       "rdfs:range": {
         "@id": "xsd:decimal"
+      }
+    },
+    {
+      "@id": "mif:subtypeOf",
+      "@type": "rdf:Property",
+      "rdfs:label": "subtypeOf",
+      "rdfs:comment": "A parent entity type that this entity type specializes."
+    },
+    {
+      "@id": "mif:suggestsEntityType",
+      "@type": "rdf:Property",
+      "rdfs:label": "suggestsEntityType",
+      "rdfs:comment": "Entity type that a pattern suggests."
+    },
+    {
+      "@id": "mif:suggestsNamespace",
+      "@type": "rdf:Property",
+      "rdfs:label": "suggestsNamespace",
+      "rdfs:comment": "Namespace that a pattern suggests.",
+      "rdfs:range": {
+        "@id": "xsd:string"
       }
     },
     {
@@ -662,6 +1156,12 @@
       }
     },
     {
+      "@id": "mif:transferId",
+      "@type": "rdf:Property",
+      "rdfs:label": "transferId",
+      "rdfs:comment": "Container Profile: identifier of a transfer."
+    },
+    {
       "@id": "mif:trustLevel",
       "@type": "rdf:Property",
       "rdfs:label": "trustLevel",
@@ -674,6 +1174,15 @@
       "rdfs:comment": "Time-to-live duration.",
       "rdfs:range": {
         "@id": "xsd:duration"
+      }
+    },
+    {
+      "@id": "mif:typeHint",
+      "@type": "rdf:Property",
+      "rdfs:label": "typeHint",
+      "rdfs:comment": "Default base type of concepts in a namespace.",
+      "rdfs:range": {
+        "@id": "xsd:string"
       }
     },
     {

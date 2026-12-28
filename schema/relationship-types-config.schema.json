@@ -11,7 +11,7 @@
     },
     "namespaces": {
       "type": "object",
-      "description": "Maps each custom namespace prefix used by this bundle's relationship_types (or any other namespaced token) to the IRI it expands to -- the same mapping SPECIFICATION.md 8.3's JSON-LD representation example shows added as a second @context array entry (e.g. {\"farm\": \"https://example.org/farm/\"}). scripts/mif_convert.py merges this into every JSON-LD projection emitted for the bundle, so a declared namespace prefix actually resolves to a real IRI on expansion instead of staying an opaque, unexpanded compact-IRI-looking string.",
+      "description": "Maps each custom namespace prefix used by this bundle's relationship_types (or any other namespaced token) to the IRI it expands to -- the same mapping SPECIFICATION.md 8.3's JSON-LD representation example shows added as a second @context array entry (e.g. {\"farm\": \"https://example.org/farm/\"}). scripts/mif_convert.py merges this into every JSON-LD projection emitted for the bundle, so a declared namespace prefix actually resolves to a real IRI on expansion instead of staying an opaque, unexpanded compact-IRI-looking string. An IRI SHOULD end in / or #, or JSON-LD does not expand the prefix. A prefix SHOULD NOT be a term of the MIF context, such as `title`, because it would replace that term.",
       "propertyNames": { "pattern": "^[a-z][a-z0-9]*$" },
       "additionalProperties": { "type": "string", "format": "uri" }
     },
@@ -49,7 +49,7 @@
         "name": {
           "type": "string",
           "pattern": "^[A-Z][a-zA-Z0-9]*$",
-          "description": "PascalCase display name and IRI local name (e.g. \"BreedsWith\"). The kebab-cased form (\"breeds-with\") is the actual relationships[].type token."
+          "description": "PascalCase display name (e.g. \"BreedsWith\"). Its kebab-cased form (\"breeds-with\") is the relationships[].type token, and the last part of the IRI that the token expands to."
         },
         "namespace": {
           "type": "string",
@@ -61,7 +61,7 @@
         },
         "inverse": {
           "type": "string",
-          "description": "PascalCase name of this type's inverse relationship (e.g. \"Derives\" for \"DerivedFrom\"), if directional and not self-symmetric. Declaration only: scripts/okf_validate.py does not check that a reciprocal edge of this type actually exists anywhere in the bundle."
+          "description": "Name of this type's inverse relationship, which SHOULD be PascalCase like `name`; this schema does not check its form (e.g. \"Derives\" for \"DerivedFrom\"), if directional and not self-symmetric. Declaration only: scripts/okf_validate.py does not check that a reciprocal edge of this type actually exists anywhere in the bundle."
         },
         "symmetric": {
           "type": "boolean",

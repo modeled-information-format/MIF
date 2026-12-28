@@ -506,7 +506,9 @@ the interoperability the base types provide.
 
 `properties` holds simple facts about the concept that have no target concept, and
 so cannot be relationships. Each value MUST be a string, a number, a boolean, or
-null. Objects and arrays are not allowed.
+null. Objects and arrays are not allowed. The context of 1.6.0 and earlier has no term
+for `properties`, so RDF made with it lacks them; later contexts carry the block as one
+JSON value.
 
 ```yaml
 properties:
@@ -1513,7 +1515,10 @@ relationship_types:
 ```
 
 `namespaces` gives each prefix its IRI. The converter writes it into the `@context` of
-the projection. A prefix without an entry stays plain text in RDF.
+the projection. A prefix without an entry stays plain text in RDF. An IRI SHOULD end
+with `/` or `#`, because JSON-LD does not expand the prefix otherwise. A prefix has only
+lowercase letters and digits. It SHOULD NOT be a term of the MIF context, such as
+`title`, because it would replace that term.
 
 #### JSON-LD representation of custom relationship types
 
@@ -1896,7 +1901,9 @@ They enable domain-specific customization while maintaining MIF compatibility.
 
 #### 10.8.1 Ontology Files
 
-Ontologies are defined in YAML files with optional JSON-LD export:
+Ontologies are defined in YAML files with optional JSON-LD export. The YAML file is the
+source, and `scripts/yaml2jsonld.py` makes the export. An export made with version 1.6.0
+or earlier leaves out `extends`, `content_patterns`, and `file_patterns`:
 
 ```text
 .mif/ontologies/
@@ -1950,6 +1957,10 @@ entity_types:
         dependencies: { type: array, items: { type: string } }
 ```
 
+An entity type MAY also have three lists that help a tool suggest a type for a text:
+`aliases` (other names), `exemplars` (typical examples), and `negative_examples` (texts
+that look like this type and are not). ADR-020 gives guidance on using them.
+
 #### 10.8.4 Discovery Patterns
 
 Ontologies can define patterns for suggesting entity types:
@@ -1966,6 +1977,9 @@ discovery:
       suggest_entity: component
       suggest_namespace: _semantic/components
 ```
+
+`confidence_threshold` is the lowest confidence at which a pattern gives a suggestion.
+How a tool scores a match is its own choice.
 
 #### 10.8.5 Ontology Resolution
 
@@ -2008,9 +2022,15 @@ When multiple traits define the same field (e.g., both `auditable` and `lifecycl
 | Scenario | Resolution | Rationale |
 | --- | --- | --- |
 | Same field inherited via different paths | Use shared ancestor definition | Diamond inheritance resolved to common base |
-| Same field defined in multiple independent traits | Error at composition time | Ambiguous definition requires explicit resolution |
+| Same field defined differently in multiple independent traits | Error at composition time | Ambiguous definition requires explicit resolution |
 | Field in trait overrides inherited field | Child definition wins | Explicit override is intentional |
 | Field in entity overrides trait field | Entity definition wins | Most specific wins |
+
+Two identical definitions of a field are no conflict. This version does not decide two
+cases: a field that one path overrides and another path inherits unchanged, and a trait
+name that two ontologies of a chain (§10.8.7) both define.
+
+`scripts/validate-ontologies.py` does not check these rules.
 
 ##### Example - Diamond Inheritance
 
@@ -2018,6 +2038,7 @@ When multiple traits define the same field (e.g., both `auditable` and `lifecycl
 # Both auditable and lifecycle inherit timestamped
 entity_types:
   - name: document
+    base: semantic
     traits: [auditable, lifecycle]  # No conflict: `created` from shared `timestamped`
 ```
 
@@ -2034,10 +2055,18 @@ traits:
       status: { type: string, enum: [draft, published] }
 
 entity_types:
-  - name: conflicting_entity
+  - name: conflicting-entity
+    base: semantic
+    traits: [trait_a, trait_b]   # ERROR: `status` is defined differently in both traits
+```
+
+The entity type resolves the conflict when it defines the field itself:
+
+```yaml
+entity_types:
+  - name: resolved-entity
+    base: semantic
     traits: [trait_a, trait_b]
-    # ERROR: `status` defined differently in both traits
-    # Resolution: Override explicitly in entity schema
     schema:
       properties:
         status: { type: string, enum: [draft, open, published, closed] }
@@ -2218,6 +2247,10 @@ provenance:
   trustLevel: user_stated                   # trust classification
 ```
 
+In RDF, the PROV statements belong to the provenance node, which has no name of its own,
+and not to the concept's `@id`. A consumer reads them as statements about the concept
+that has the node as its `mif:provenance`.
+
 To attach a W3C-PROV-aligned lineage, add the OPTIONAL PROV fields. Keys stay
 plain (no `prov:` prefix) and are mapped to the W3C PROV vocabulary by the
 JSON-LD context; the `@type` values use the `prov:` prefix:
@@ -2365,6 +2398,11 @@ and its kebab-case values map to the published `mif:` IRIs (`relates-to` →
 `mif:RelatesTo`, `derived-from` → `mif:DerivedFrom`, …). The deprecated v0.1 terms
 `memoryType` and `Memory` remain defined (as their own `mif:` IRIs) for
 backward compatibility; new documents use `conceptType` and `Concept`.
+
+Two values are not absolute identifiers: a bundle-relative `target`, and a short
+`ontology.id` such as `mif-base`. JSON-LD expands them against the address of the
+document, so the result depends on where the document is. Read them from the JSON values,
+not from the expanded form.
 
 ---
 

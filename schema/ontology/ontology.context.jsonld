@@ -29,6 +29,12 @@
       "@type": "@id"
     },
 
+    "extends": {
+      "@id": "mif:extends",
+      "@type": "@id",
+      "@container": "@list"
+    },
+
     "namespaces": {
       "@id": "mif:hasNamespace",
       "@container": "@id"
@@ -48,7 +54,13 @@
 
     "entity_types": {
       "@id": "mif:definesEntityType",
-      "@container": "@list"
+      "@container": "@list",
+      "@context": {
+        "schema": {
+          "@id": "mif:entitySchema",
+          "@type": "@json"
+        }
+      }
     },
     "name": {
       "@id": "schema:name",
@@ -85,7 +97,7 @@
     },
     "fields": {
       "@id": "mif:hasField",
-      "@container": "@id"
+      "@type": "@json"
     },
     "requires": {
       "@id": "mif:requiresField",
@@ -119,6 +131,14 @@
     "patterns": {
       "@id": "mif:hasDiscoveryPattern",
       "@container": "@list"
+    },
+    "content_patterns": {
+      "@id": "mif:contentPatterns",
+      "@type": "@json"
+    },
+    "file_patterns": {
+      "@id": "mif:filePatterns",
+      "@type": "@json"
     },
     "confidence_threshold": {
       "@id": "mif:confidenceThreshold",

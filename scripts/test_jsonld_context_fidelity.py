@@ -269,6 +269,14 @@ def check_strength_shared_by_relationship_and_decay() -> list[str]:
     return errors
 
 
+def check_properties_round_trip() -> list[str]:
+    """`properties` had no term, so its values vanished on expand."""
+    value = {"max_connections": 200, "reviewed": True, "title": "x", "none": None}
+    doc = {"@context": CONTEXT, "@type": "Concept", "@id": "urn:mif:test", "properties": value}
+    got = _compact(jsonld.expand(doc), CONTEXT).get("properties")
+    return [] if got == value else [f"properties did not round-trip: got {got!r}"]
+
+
 def check_document_type_citation_type_no_cross_contamination() -> list[str]:
     """documentType and citationType share enum values (video/dataset/other);
     each must resolve within its own vocab, never the other's."""
@@ -323,6 +331,7 @@ CHECKS = [
     ("documentType and citationType don't contaminate each other's shared enum values", check_document_type_citation_type_no_cross_contamination),
     ("relationships[].type resolves to its documented ontology IRI, not mif:<kebab-value> (#230)", check_relationship_type_resolves_to_documented_ontology_iri),
     ("relationships[].type custom-namespaced escape hatch still resolves", check_relationship_type_custom_namespace_still_works),
+    ("properties round-trips losslessly through @type:@json", check_properties_round_trip),
     ("strength stays shared by relationships[].strength and temporal.decay.strength", check_strength_shared_by_relationship_and_decay),
     ("timestamp, description, summary, compressedAt survive expand/compact", check_mirror_and_compression_fields_round_trip),
 ]

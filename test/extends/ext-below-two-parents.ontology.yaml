@@ -1,0 +1,5 @@
+# Invented fixture for scripts/test_extends_entity_types.py.
+ontology:
+  id: ext-below-two-parents
+  version: "0.1.0"
+  extends: [ext-two-parents]

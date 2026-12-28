@@ -55,6 +55,10 @@ provenance:
   trustLevel: user_stated                   # trust classification
 ```
 
+In RDF, the PROV statements belong to the provenance node, which has no name of its own,
+and not to the concept's `@id`. A consumer reads them as statements about the concept
+that has the node as its `mif:provenance`.
+
 To attach a W3C-PROV-aligned lineage, add the OPTIONAL PROV fields. Keys stay
 plain (no `prov:` prefix) and are mapped to the W3C PROV vocabulary by the
 JSON-LD context; the `@type` values use the `prov:` prefix:

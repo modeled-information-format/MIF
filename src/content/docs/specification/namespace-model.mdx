@@ -190,7 +190,9 @@ They enable domain-specific customization while maintaining MIF compatibility.
 
 #### Ontology Files
 
-Ontologies are defined in YAML files with optional JSON-LD export:
+Ontologies are defined in YAML files with optional JSON-LD export. The YAML file is the
+source, and `scripts/yaml2jsonld.py` makes the export. An export made with version 1.6.0
+or earlier leaves out `extends`, `content_patterns`, and `file_patterns`:
 
 ```text
 .mif/ontologies/
@@ -244,6 +246,10 @@ entity_types:
         dependencies: { type: array, items: { type: string } }
 ```
 
+An entity type MAY also have three lists that help a tool suggest a type for a text:
+`aliases` (other names), `exemplars` (typical examples), and `negative_examples` (texts
+that look like this type and are not). ADR-020 gives guidance on using them.
+
 #### Discovery Patterns
 
 Ontologies can define patterns for suggesting entity types:
@@ -260,6 +266,9 @@ discovery:
       suggest_entity: component
       suggest_namespace: _semantic/components
 ```
+
+`confidence_threshold` is the lowest confidence at which a pattern gives a suggestion.
+How a tool scores a match is its own choice.
 
 #### Ontology Resolution
 
@@ -302,9 +311,15 @@ When multiple traits define the same field (e.g., both `auditable` and `lifecycl
 | Scenario | Resolution | Rationale |
 | --- | --- | --- |
 | Same field inherited via different paths | Use shared ancestor definition | Diamond inheritance resolved to common base |
-| Same field defined in multiple independent traits | Error at composition time | Ambiguous definition requires explicit resolution |
+| Same field defined differently in multiple independent traits | Error at composition time | Ambiguous definition requires explicit resolution |
 | Field in trait overrides inherited field | Child definition wins | Explicit override is intentional |
 | Field in entity overrides trait field | Entity definition wins | Most specific wins |
+
+Two identical definitions of a field are no conflict. This version does not decide two
+cases: a field that one path overrides and another path inherits unchanged, and a trait
+name that two ontologies of a chain ([Extending an Ontology](#extending-an-ontology)) both define.
+
+`scripts/validate-ontologies.py` does not check these rules.
 
 ##### Example - Diamond Inheritance
 
@@ -312,6 +327,7 @@ When multiple traits define the same field (e.g., both `auditable` and `lifecycl
 # Both auditable and lifecycle inherit timestamped
 entity_types:
   - name: document
+    base: semantic
     traits: [auditable, lifecycle]  # No conflict: `created` from shared `timestamped`
 ```
 
@@ -328,10 +344,18 @@ traits:
       status: { type: string, enum: [draft, published] }
 
 entity_types:
-  - name: conflicting_entity
+  - name: conflicting-entity
+    base: semantic
+    traits: [trait_a, trait_b]   # ERROR: `status` is defined differently in both traits
+```
+
+The entity type resolves the conflict when it defines the field itself:
+
+```yaml
+entity_types:
+  - name: resolved-entity
+    base: semantic
     traits: [trait_a, trait_b]
-    # ERROR: `status` defined differently in both traits
-    # Resolution: Override explicitly in entity schema
     schema:
       properties:
         status: { type: string, enum: [draft, open, published, closed] }
