@@ -140,3 +140,15 @@ def test_all_reports_a_failure(folder, tmp_path, monkeypatch):
     with pytest.raises(SystemExit) as stop:
         _mod.main()
     assert stop.value.code == 1
+
+
+def test_a_name_without_content_is_empty():
+    made = _mod.yaml_to_jsonld({
+        "ontology": {"id": "a"},
+        "traits": {"t": None},
+        "relationships": {"r": None},
+        "discovery": {"patterns": None, "content_patterns": None},
+    })
+    assert made["traits"]["t"] == {"@id": "mif:trait/t", "@type": "mif:Trait", "name": "t"}
+    assert made["relationships"]["r"]["name"] == "r"
+    assert set(made["discovery"]) == {"enabled", "confidence_threshold"}

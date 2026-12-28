@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 from datetime import date, datetime
@@ -60,7 +61,7 @@ def bundle_namespaces(bundle: Path) -> dict[str, str]:
     config_path = bundle / ".mif" / "config.yaml"
     try:
         config = yaml.safe_load(config_path.read_text())
-    except (OSError, UnicodeDecodeError, yaml.YAMLError):
+    except (OSError, ValueError, yaml.YAMLError):  # ValueError: not UTF-8, or an impossible date
         return {}
     if not isinstance(config, dict):
         return {}
@@ -158,7 +159,7 @@ def parse_markdown(md_text: str) -> tuple[dict, str]:
         raise ValueError("No YAML frontmatter found")
     try:
         frontmatter = yaml.safe_load(match.group(1)) or {}
-    except yaml.YAMLError as exc:
+    except (yaml.YAMLError, ValueError) as exc:  # ValueError: an impossible date
         raise ValueError(f"The frontmatter is not valid YAML: {exc}") from exc
     if not isinstance(frontmatter, dict):
         raise ValueError("The frontmatter is not a YAML mapping")
@@ -347,6 +348,9 @@ def cmd_to_markdown(src: Path, out: Path | None, strict: bool = False) -> int:
         jsonld = json.loads(src.read_text())
         if not isinstance(jsonld, dict):
             raise ValueError("The file is not a JSON object")
+        for key in ("@id", "content"):
+            if not isinstance(jsonld.get(key, ""), str):
+                raise ValueError(f"The value of {key} is not text")
     except (OSError, ValueError) as exc:
         print(f"error: {src}: {exc}", file=sys.stderr)
         return 1
@@ -386,7 +390,8 @@ def cmd_emit_jsonld(bundles: list[Path], out_dir: Path, strict: bool = False) ->
                 print(f"error: {md_path}: {exc}", file=sys.stderr)
                 stop = True
                 continue
-            dest = out_dir / bundle.name / md_path.relative_to(bundle).with_suffix(".jsonld")
+            # The absolute path, because "." and ".." do not give the name of the folder.
+            dest = out_dir / Path(os.path.abspath(bundle)).name / md_path.relative_to(bundle).with_suffix(".jsonld")
             if dest in pending:
                 print(f"error: {md_path} and {pending[dest][0]} have the same output file, {dest}", file=sys.stderr)
                 stop = True

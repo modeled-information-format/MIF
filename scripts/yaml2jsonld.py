@@ -116,6 +116,7 @@ def transform_entity_type(et_data: Dict[str, Any]) -> Dict[str, Any]:
 
 def transform_trait(trait_name: str, trait_data: Dict[str, Any]) -> Dict[str, Any]:
     """Transform a trait to JSON-LD format."""
+    trait_data = trait_data or {}  # a name without content
     result = {
         "@id": f"mif:trait/{trait_name}",
         "@type": "mif:Trait",
@@ -136,6 +137,7 @@ def transform_trait(trait_name: str, trait_data: Dict[str, Any]) -> Dict[str, An
 
 def transform_relationship(rel_name: str, rel_data: Dict[str, Any]) -> Dict[str, Any]:
     """Transform a relationship to JSON-LD format."""
+    rel_data = rel_data or {}  # a name without content
     result = {
         "@id": f"mif:relationship/{rel_name}",
         "@type": "mif:Relationship",
@@ -241,9 +243,9 @@ def yaml_to_jsonld(yaml_data: Dict[str, Any]) -> Dict[str, Any]:
             "confidence_threshold": discovery.get("confidence_threshold", 0.8),
         }
         for key in ("content_patterns", "file_patterns"):
-            if key in discovery:
+            if discovery.get(key) is not None:
                 jsonld["discovery"][key] = discovery[key]
-        if "patterns" in discovery:
+        if discovery.get("patterns") is not None:
             jsonld["discovery"]["patterns"] = [
                 transform_discovery_pattern(p, i, str(ont_data.get("id") or ""))
                 for i, p in enumerate(discovery["patterns"])

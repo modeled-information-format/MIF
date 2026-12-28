@@ -126,3 +126,30 @@ def test_a_configuration_that_is_not_utf8_gives_no_namespaces(tmp_path):
     (tmp_path / ".mif").mkdir()
     (tmp_path / ".mif/config.yaml").write_bytes(b"namespaces: \xff\n")
     assert mif_convert.bundle_namespaces(tmp_path) == {}
+
+
+def test_an_impossible_date_is_named_and_gives_no_namespaces(tmp_path):
+    (tmp_path / ".mif").mkdir()
+    (tmp_path / ".mif/config.yaml").write_text("namespaces: { a: 2024-13-01 }\n")
+    assert mif_convert.bundle_namespaces(tmp_path) == {}
+    with pytest.raises(ValueError, match="not valid YAML"):
+        mif_convert.parse_markdown(with_field("modified: 2024-13-01"))
+
+
+@pytest.mark.parametrize("text", ['{"@id": 5}', '{"content": ["x"]}', '{"content": null}'])
+def test_to_markdown_names_a_value_that_is_not_text(text, tmp_path, capsys):
+    source = tmp_path / "a.jsonld"
+    source.write_text(text)
+    assert mif_convert.cmd_to_markdown(source, tmp_path / "a.md") == 1
+    assert "a.jsonld" in capsys.readouterr().err
+    assert not (tmp_path / "a.md").exists()
+
+
+@pytest.mark.parametrize(("place", "given", "name"), [("b", ".", "b"), ("b/sub", "..", "b"), (".", "link", "link")])
+def test_emit_writes_to_a_folder_with_the_name_of_the_bundle(place, given, name, tmp_path, monkeypatch):
+    (tmp_path / "b/sub").mkdir(parents=True)
+    (tmp_path / "b/a.md").write_text(HEAD + "\nText\n")
+    (tmp_path / "link").symlink_to(tmp_path / "b")
+    monkeypatch.chdir(tmp_path / place)
+    assert mif_convert.cmd_emit_jsonld([Path(given)], tmp_path / "out") == 0
+    assert [str(p.relative_to(tmp_path / "out")) for p in (tmp_path / "out").rglob("*.jsonld")] == [f"{name}/a.jsonld"]
