@@ -6,17 +6,20 @@ from pathlib import Path
 COPIES = re.compile(r"latest|v(\d+)|(\d+)\.(\d+)\.(\d+)(.*)")
 
 
-def _version(folder_name: str) -> tuple[float, ...] | None:
+def _version(folder_name: str) -> tuple | None:
     """The sort key of a version folder, or None for another folder. `latest` is the newest,
     `v1` is newer than each 1.x.y, because it is a copy of the last one, and a release is
-    newer than its pre-releases."""
+    newer than its pre-releases. These have the order of Semantic Versioning: rc.10 is newer
+    than rc.9, and the text after "+" does not count."""
     match = COPIES.fullmatch(folder_name)
     if match is None:
         return None
     if match[1]:
         return (int(match[1]), float("inf"))
     if match[2]:
-        return (int(match[2]), int(match[3]), int(match[4]), not match[5])
+        pre = match[5].split("+")[0].removeprefix("-")
+        names = [(0, int(n), "") if n.isdecimal() else (1, 0, n) for n in pre.split(".")]
+        return (int(match[2]), int(match[3]), int(match[4]), not pre, names)
     return (float("inf"),)
 
 
@@ -25,7 +28,7 @@ def ontology_files(folders: list[Path]) -> list[Path]:
     in a version folder is left out if the same path exists without that folder, or in the
     folder of a newer version, because it is a copy or an older version of that file. To
     read a version, name its folder."""
-    newest: dict[Path, tuple[tuple[float, ...], Path]] = {}
+    newest: dict[Path, tuple[tuple, Path]] = {}
     for folder in folders:
         for f in folder.rglob("*.ontology.yaml"):
             parts = f.relative_to(folder).parts

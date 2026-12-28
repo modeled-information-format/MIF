@@ -161,7 +161,9 @@ def ajv_validate_batch(
             return {n: raw for n in names}
 
         preamble_text = [ln for ln in preamble if ln.strip()]
-        out = {name: preamble_text + [ln for ln in lines if ln.strip()] for name, lines in results.items()}
+        # The preamble can be a general message, so a valid instance does not get it.
+        errors = {name: [ln for ln in lines if ln.strip()] for name, lines in results.items()}
+        out = {name: preamble_text + lines if lines else [] for name, lines in errors.items()}
         # ajv exited nonzero: any instance with no result line at all was
         # never validated (crash/kill mid-batch) -- fail closed, never
         # report it valid by silence.

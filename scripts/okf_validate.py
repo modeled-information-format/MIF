@@ -57,7 +57,6 @@ Usage::
 from __future__ import annotations
 
 import difflib
-import importlib.util
 import json
 import os
 import re
@@ -65,6 +64,7 @@ import sys
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import unquote
 
 import jsonschema
 import yaml  # PyYAML; parse_markdown's safe_load can raise yaml.YAMLError
@@ -86,12 +86,14 @@ DERIVATION_TYPES = {"derived-from", "supersedes", "cites"}
 # since it would never be extracted here in the first place.
 # The text of a link can hold brackets in pairs, as in "[Plan [draft]](/plan.md)".
 LINK_TEXT = r"\[(?:[^\]]+|(?:[^\[\]]|\[[^\[\]]*\])+)\]"
-REL_LINE_RE = re.compile(r"^-\s+([a-z0-9][a-z0-9-]*(?::[a-z0-9][a-z0-9-]*)?)\s+" + LINK_TEXT + r"\(([^)]+)\)\s*$")
+# The target of a link can hold parentheses in pairs, as in "[Plan](/plan_(v2).md)".
+LINK_TARGET = r"\(((?:[^()]|\([^()]*\))+|[^)]+)\)"
+REL_LINE_RE = re.compile(r"^-\s+([a-z0-9][a-z0-9-]*(?::[a-z0-9][a-z0-9-]*)?)\s+" + LINK_TEXT + LINK_TARGET + r"\s*$")
 # The start of a fenced code block, which can be in a list item, and its end.
 FENCE_START_RE = re.compile(r"^\s*(?:(?:[-*+]|\d+[.)])\s+)*(`{3,}(?=[^`]*$)|~{3,})")
 FENCE_END_RE = re.compile(r"^(\s*)(`{3,}|~{3,})\s*$")
 # Any markdown link, for broken-link scanning.
-MD_LINK_RE = re.compile(LINK_TEXT + r"\(([^)]+)\)")
+MD_LINK_RE = re.compile(LINK_TEXT + LINK_TARGET)
 
 
 def _kebab(value: str) -> str:
@@ -132,6 +134,8 @@ def _relationships_section(body: str) -> list[tuple[str, str]]:
     in_section = False
     for line in _lines_outside_code(body):
         stripped = line.strip()
+        if stripped.startswith("# "):
+            in_section = False
         if stripped.startswith("## "):
             in_section = stripped[3:].strip().lower() == "relationships"
             continue
@@ -198,7 +202,7 @@ def _load_relationship_types_config(bundle: Path) -> tuple[dict | None, list[str
         return None, [f"{config_path}: could not be read: {exc}"]
     try:
         config = yaml.safe_load(text)
-    except yaml.YAMLError as exc:
+    except (yaml.YAMLError, ValueError) as exc:  # ValueError: an impossible date
         return None, [f"{config_path}: invalid YAML: {exc}"]
     if config is None:  # empty, or only comments
         config = {}
@@ -522,6 +526,8 @@ def _resolve(target: str, md_path: Path, bundle: Path) -> Path | None:
     target = target.split("#", 1)[0]
     if not target or target.startswith(("http://", "https://", "urn:", "mailto:")):
         return None
+    # "%20" is a space. A null character is in no path.
+    target = unquote(target).replace("\0", "%00")
     if target.startswith("/"):
         return bundle / target.lstrip("/")
     return (md_path.parent / target).resolve()
@@ -634,7 +640,7 @@ def validate_bundle(
     # (9) linked bundles (SPECIFICATION.md 5.3.1).
     errors.extend(_linked_bundle_errors(rel_types_config))
     warnings.extend(_config_key_warnings(rel_types_config))
-    if rel_types_config and rel_types_config.get("namespaces") and not importlib.util.find_spec("rfc3987"):
+    if rel_types_config and rel_types_config.get("namespaces") and "uri" not in jsonschema.FormatChecker().checkers:
         warnings.append(
             "config.yaml: the addresses in 'namespaces' were not checked, because the "
             "Python package rfc3987 is missing (pip install rfc3987)"

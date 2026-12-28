@@ -33,7 +33,7 @@ def extract_frontmatter(memory_path: Path) -> dict | None:
         return None
     try:
         return yaml.safe_load(match.group(1))
-    except yaml.YAMLError:
+    except (yaml.YAMLError, ValueError):  # ValueError: an impossible date
         return None
 
 

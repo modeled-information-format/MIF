@@ -63,6 +63,8 @@ def validate_corpus(path: Path) -> list[str]:
     errors: list[str] = []
     try:
         corpus = json.loads(path.read_text(encoding="utf-8"))
+    except OSError as e:
+        return [f"{path}: could not be read: {e}"]
     except ValueError as e:  # not JSON, or not UTF-8
         return [f"{path}: invalid JSON: {e}"]
 

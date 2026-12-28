@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Regression suite: a validator checks every file, names the bad one, and never
 reports success when it checked nothing."""
+import importlib.util
 import subprocess
 import sys
 from pathlib import Path
@@ -80,6 +81,8 @@ def test_broken_links(tmp_path):
         ("```\n- step\n    ```\n- uses [Other](/other.md)\n    ```\n```\n- uses [K](/k.md)", 0),
         ("- uses [K](/k.md)\n- uses [K](/k.md)", 1),
         ("```\n- uses [K](/k.md)\n```", 1),
+        ("- uses [K](/k.md)\n\n# Notes\n\n- uses [Other](/other.md)", 0),
+        ("- uses [K](/k.md)\n\n### Notes\n\n- uses [Other](/other.md)", 1),
     ],
 )
 def test_the_relationships_section(body, errors, tmp_path):
@@ -100,8 +103,10 @@ def test_configuration(tmp_path, monkeypatch):
     assert "could not be read" in okf_validate.validate_bundle(tmp_path)[0][0]
     config.write_text("namespaces: { farm: 'https://example.org/farm/' }\n")
     assert okf_validate.validate_bundle(tmp_path)[:2] == ([], [])
-    monkeypatch.setattr(okf_validate.importlib.util, "find_spec", lambda name: None)
+    monkeypatch.delitem(okf_validate.jsonschema.FormatChecker.checkers, "uri")
     assert "rfc3987" in okf_validate.validate_bundle(tmp_path)[1][0]
+    config.write_text("namespaces: { farm: 2024-13-01 }\n")
+    assert "invalid YAML" in okf_validate.validate_bundle(tmp_path)[0][0]
 
 
 def ontology(path, oid, rest=""):
@@ -198,3 +203,56 @@ def test_a_large_batch_is_checked_in_groups(monkeypatch):
     names = {f"r{i}": {} for i in range(5)}
     assert _ajv_common.ajv_validate_batch(ROOT / "schema/mif.schema.json", names) == {n: [] for n in names}
     assert calls == [2, 2, 1]
+
+
+def test_a_link_with_parentheses_or_an_encoded_space(tmp_path):
+    concept(tmp_path, "k_(v2)", number=2)
+    concept(tmp_path, "my plan", number=3)
+    fields = "relationships:\n- type: derived-from\n  target: /k_(v2).md\n- type: derived-from\n  target: /my%20plan.md\n"
+    body = "([K](/k_(v2).md)) and ([gone](/gone.md)) and [odd](/a%00.md)\n\n## Relationships\n\n- derived-from [K](/k_(v2).md)\n- derived-from [P](/my%20plan.md)"
+    concept(tmp_path, "a", fields, body)
+    errors, warnings, _ = okf_validate.validate_bundle(tmp_path)
+    assert errors == []
+    assert [w.split("-> ")[1] for w in warnings] == ["/gone.md", "/a%00.md"]
+    later = tmp_path / "my plan.md"
+    later.write_text(later.read_text().replace("2026-01-01", "2026-02-01"))
+    assert any("my%20plan" in w or "my plan" in w for w in okf_validate.validate_bundle(tmp_path)[1])
+
+
+def test_an_impossible_date_does_not_stop_the_list_of_namespaces(tmp_path):
+    (tmp_path / "a.memory.md").write_text("---\ncreated: 2024-13-01\n---\n")
+    spec = importlib.util.spec_from_file_location("namespaces", ROOT / "scripts/validate-namespaces.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    assert module.extract_frontmatter(tmp_path / "a.memory.md") is None
+
+
+def test_a_container_that_cannot_be_opened_is_named(tmp_path):
+    (tmp_path / "a.corpus.json").symlink_to(tmp_path / "nowhere")
+    (tmp_path / "b.corpus.json").write_text("[")
+    code, seen = run("validate_container.py", tmp_path)
+    assert code == 1 and "Traceback" not in seen
+    assert "a.corpus.json: could not be read" in seen and "b.corpus.json: invalid JSON" in seen
+
+
+@pytest.mark.parametrize(
+    ("older", "newer"),
+    [("1.0.0-rc.9", "1.0.0-rc.10"), ("1.0.0-rc.1", "1.0.0+b1"), ("1.0.0-1", "1.0.0-alpha"), ("1.0.0-rc", "1.0.0-rc.1"),
+     ("1.0.0-rc.10", "1.0.0"), ("1.0.0+b1", "1.0.1-rc.1"), ("1.9.0", "v1"), ("v1", "2.0.0-rc.1"), ("2.0.0", "latest")],
+)
+def test_the_newest_version_folder_is_read(older, newer, tmp_path):
+    for folder in (older, newer):
+        ontology(tmp_path / folder / "a.ontology.yaml", "a")
+    assert ontology_files([tmp_path]) == [tmp_path / newer / "a.ontology.yaml"]
+
+
+def test_a_general_message_is_no_error_of_a_valid_record(monkeypatch):
+    def fake_run(cmd, **_):
+        good, bad, _silent = [cmd[i + 1] for i, part in enumerate(cmd) if part == "-d"]
+        return subprocess.CompletedProcess(cmd, 1, f"{good} valid\n", f"npm warn something\n{bad} invalid\n[ wrong ]\n")
+
+    monkeypatch.setattr(_ajv_common.subprocess, "run", fake_run)
+    seen = _ajv_common.ajv_validate_batch(ROOT / "schema/mif.schema.json", {"good": {}, "bad": {}, "silent": {}})
+    assert seen["good"] == []
+    assert any("wrong" in line for line in seen["bad"]) and "npm warn something" in seen["bad"]
+    assert any("without reporting a result" in line for line in seen["silent"])
