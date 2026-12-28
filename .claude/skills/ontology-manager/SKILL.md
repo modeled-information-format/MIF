@@ -47,7 +47,7 @@ User wants to...
 |
 +-> Convert formats
 |   convert_format.sh yaml2json <in.yaml> [out.json]
-|   yq -p=json -o=yaml <in.json> > <out.yaml>
+|   convert_format.sh json2yaml <in.json> [out.yaml]
 |   convert_format.sh yaml2jsonld <in.yaml> [out.jsonld]
 |
 +-> Understand the schema
@@ -136,13 +136,13 @@ Convert between YAML, JSON, and JSON-LD.
 # YAML -> JSON
 bash "$SKILL_DIR/scripts/convert_format.sh" yaml2json my.ontology.yaml
 
-# JSON -> YAML (convert_format.sh json2yaml writes JSON text, so use yq)
-yq -p=json -o=yaml my.ontology.json > my.ontology.yaml
+# JSON -> YAML
+bash "$SKILL_DIR/scripts/convert_format.sh" json2yaml my.ontology.json
 
-# YAML -> JSON-LD (uses scripts/yaml2jsonld.py if in MIF repo)
+# YAML -> JSON-LD (complete only if this skill is in a MIF checkout)
 bash "$SKILL_DIR/scripts/convert_format.sh" yaml2jsonld my.ontology.yaml
 
-# YAML -> JSON-LD for a file outside a MIF checkout
+# YAML -> JSON-LD with an installed copy of this skill
 python <MIF checkout>/scripts/yaml2jsonld.py my.ontology.yaml my.ontology.jsonld
 ```
 

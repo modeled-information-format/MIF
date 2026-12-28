@@ -3,11 +3,13 @@
 and the packaged copy is the current one. Needs bash, yq (version 4), and jq."""
 import json
 import os
+import shutil
 import subprocess
 import zipfile
 from pathlib import Path
 
 import jsonschema
+import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -79,3 +81,126 @@ def test_package_holds_the_current_files():
     with zipfile.ZipFile(ROOT / ".github" / "releases" / "ontology-manager.skill") as package:
         packaged = {name: package.read(name) for name in package.namelist()}
     assert packaged == current
+
+
+def ontology_file(tmp_path: Path, text: str, name: str = "a.ontology.yaml") -> Path:
+    path = tmp_path / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("ontology:\n  id: a\n  version: 1.0.0\n" + text)
+    return path
+
+
+def check(tmp_path: Path, text: str, *args: str) -> tuple[int, str]:
+    result = run("validate_ontology.sh", str(ontology_file(tmp_path, text)), *args)
+    return result.returncode, result.stdout + result.stderr
+
+
+def test_a_pattern_is_never_run_as_code(tmp_path):
+    mark = tmp_path / "ran"
+    pattern = f"''');open('{mark}','w');(r'''x"
+    code, seen = check(tmp_path, yaml.safe_dump({"discovery": {"content_patterns": [{"pattern": pattern}, {"pattern": "don'"}]}}))
+    assert not mark.exists()
+    assert "2 checked" in seen and "don'" not in seen
+
+
+def test_modules_beside_the_input_are_not_loaded(tmp_path):
+    path = ontology_file(tmp_path, "discovery: { content_patterns: [{ pattern: x }] }\n")
+    for name in ("json", "re", "jsonschema"):
+        (tmp_path / f"{name}.py").write_text(f"open({str(tmp_path / 'ran')!r}, 'w')")
+    command = ["bash", str(SKILL / "scripts/validate_ontology.sh"), str(path), str(SCHEMA)]
+    result = subprocess.run(command, capture_output=True, text=True, cwd=tmp_path, timeout=60)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert not (tmp_path / "ran").exists()
+
+
+def test_addresses_that_cannot_be_checked_count_as_a_warning(tmp_path):
+    hidden = tmp_path / "hidden"
+    hidden.mkdir()
+    for name in ("rfc3987", "rfc3986_validator", "rfc3987_syntax"):
+        (hidden / f"{name}.py").write_text("raise ImportError('hidden by the test')")
+    result = run("validate_ontology.sh", str(ontology_file(tmp_path, "")), str(SCHEMA), env={**os.environ, "PYTHONPATH": str(hidden)})
+    assert result.returncode == 0 and "0 error(s), 1 warning(s)" in result.stdout
+
+
+def test_the_converter_beside_the_input_is_not_run(tmp_path):
+    path = ontology_file(tmp_path, "")
+    (tmp_path / "schema/ontology").mkdir(parents=True)
+    (tmp_path / "scripts").mkdir()
+    (tmp_path / "scripts/yaml2jsonld.py").write_text(f"open({str(tmp_path / 'ran')!r}, 'w')")
+    result = run("convert_format.sh", "yaml2jsonld", str(path))
+    assert result.returncode == 0 and not (tmp_path / "ran").exists()
+    exported = json.loads((tmp_path / "a.ontology.jsonld").read_text())
+    assert exported["@id"] == "mif:ontology/a"
+
+
+@pytest.mark.parametrize(
+    ("text", "message"),
+    [
+        ("discovery: { file_patterns: [{ pattern: '([a' }] }\n", "Invalid regex"),
+        ("entity_types: [{ base: semantic }]\n", "has no name"),
+        ("entity_types: [{ name: t, base: semantic }, { base: semantic }]\n", "has no name"),
+        ("traits: { ab: {} }\nentity_types: [{ name: t, base: semantic, traits: ['a.'] }]\n", "'a.' referenced"),
+        ("namespaces: { _semantic: { type_hint: wrong } }\n", "Invalid type_hint: 'wrong'"),
+        ("---\nother: 1\n", "more than one YAML document"),
+    ],
+)
+def test_validator_reports(text, message, tmp_path):
+    code, seen = check(tmp_path, text)
+    assert code == 1 and message in seen
+
+
+def test_a_field_may_be_named_type_hint(tmp_path):
+    text = "entity_types: [{ name: t, base: semantic, schema: { properties: { type_hint: { type: string } } } }]\n"
+    assert check(tmp_path, text, str(SCHEMA))[0] == 0
+
+
+def test_the_schema_check(tmp_path):
+    assert check(tmp_path, "", str(tmp_path / "missing.json"))[0] == 1
+    code, seen = check(tmp_path, "  schema_url: not an address\n", str(SCHEMA))
+    assert code == 1 and "not an address" in seen
+
+
+def test_conversion_names_and_equal_paths(tmp_path):
+    path = ontology_file(tmp_path, "", "plain.yaml")
+    assert run("convert_format.sh", "yaml2json", str(path)).returncode == 0
+    json_file = tmp_path / "plain.json"
+    assert json.loads(json_file.read_text())["ontology"]["id"] == "a"
+    path.unlink()
+    assert run("convert_format.sh", "json2yaml", str(json_file)).returncode == 0
+    assert path.read_text().startswith("ontology:")
+    assert run("convert_format.sh", "yaml2json", str(path), str(path)).returncode == 0
+    assert json.loads(path.read_text())["ontology"]["id"] == "a"
+    good = json_file.read_text()
+    path.write_text("a: [\n")
+    assert run("convert_format.sh", "yaml2json", str(path), str(json_file)).returncode != 0
+    assert json_file.read_text() == good
+
+
+def test_a_copy_outside_a_checkout_names_the_ontology_context(tmp_path):
+    copy = tmp_path / "x/skills/ontology-manager/scripts/convert_format.sh"
+    copy.parent.mkdir(parents=True)
+    shutil.copy(SKILL / "scripts/convert_format.sh", copy)
+    path = ontology_file(tmp_path, "")
+    subprocess.run(["bash", str(copy), "yaml2jsonld", str(path), str(tmp_path / "o")], check=True, capture_output=True)
+    assert json.loads((tmp_path / "o").read_text())["@context"].endswith("/ontology/ontology.context.jsonld")
+
+
+def test_summary(tmp_path):
+    text = """
+namespaces: { _semantic: { type_hint: semantic, children: { x: { description: X }, y: { description: Y } } } }
+discovery: { patterns: [{ content_pattern: harbor, file_pattern: "**/*.py", suggest_entity: port }] }
+"""
+    path = str(ontology_file(tmp_path, text))
+    seen = run("inspect_ontology.sh", path).stdout
+    assert "Namespaces: 1 (2 children) | Discovery: 1 patterns" in seen
+    assert seen.count("_semantic") == 1 and "port <- content /harbor/ <- file **/*.py\n" in seen
+    assert json.loads(run("inspect_ontology.sh", path, "--section", "namespaces", "--json").stdout)["_semantic"]
+    result = run("inspect_ontology.sh", path, "--section", "entites")
+    assert result.returncode == 1 and result.stdout == ""
+
+
+def test_scaffold_refuses_wrong_input():
+    for args in (["my-domain"], ["my-domain", "0.1.0", "--extends", "Bad Name:x"]):
+        result = run("scaffold_ontology.sh", *args)
+        assert result.returncode == 1 and result.stdout == "" and result.stderr
+    assert "- b\n" in run("scaffold_ontology.sh", "my-domain", "0.1.0", "--extends", "a, b").stdout

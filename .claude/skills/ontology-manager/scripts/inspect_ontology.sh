@@ -38,128 +38,121 @@ if [[ ! -f "$FILE" ]]; then
 	exit 1
 fi
 
+case "$SECTION" in
+all | entities | namespaces | traits | relationships | discovery) ;;
+*)
+	echo "Error: Unknown section '$SECTION' (all, entities, namespaces, traits, relationships, discovery)" >&2
+	exit 1
+	;;
+esac
+
+DATA=$(yq -o=json '.' "$FILE")
+query() { jq -r "$1" <<<"$DATA"; }
+
 show_header() {
-	local id ver ext et_c tr_c rel_c ns_c dp_c
-	id=$(yq -r '.ontology.id // "?"' "$FILE")
-	ver=$(yq -r '.ontology.version // "?"' "$FILE")
-	ext=$(yq -r '.ontology.extends // [] | join(", ")' "$FILE")
-	et_c=$(yq '.entity_types | length' "$FILE" 2>/dev/null || echo 0)
-	tr_c=$(yq '.traits | keys | length' "$FILE" 2>/dev/null || echo 0)
-	rel_c=$(yq '.relationships | keys | length' "$FILE" 2>/dev/null || echo 0)
-	ns_c=$(yq '[.namespaces | .. | .children? // "" | keys | .[]] | length' "$FILE" 2>/dev/null || echo 0)
-	dp_c=$(yq '[.discovery.content_patterns // [], .discovery.file_patterns // [], .discovery.patterns // []] | flatten | length' "$FILE" 2>/dev/null || echo 0)
+	local id ver ext et_c tr_c rel_c ns_c ch_c dp_c
+	id=$(query '.ontology.id // "?"')
+	ver=$(query '.ontology.version // "?"')
+	ext=$(query '.ontology.extends // [] | join(", ")')
+	et_c=$(query '.entity_types // [] | length')
+	tr_c=$(query '.traits // {} | length')
+	rel_c=$(query '.relationships // {} | length')
+	ns_c=$(query '.namespaces // {} | length')
+	ch_c=$(query '[.namespaces // {} | .[] | .. | objects | .children? // empty | keys[]] | length')
+	dp_c=$(query '.discovery // {} | [.content_patterns, .file_patterns, .patterns] | map(. // [] | length) | add')
 
 	echo "Ontology: $id v$ver"
 	[[ -n "$ext" ]] && echo "Extends:  $ext"
 	echo "Entities: $et_c | Traits: $tr_c | Relationships: $rel_c"
-	echo "Namespaces: $ns_c (children) | Discovery: $dp_c patterns"
+	echo "Namespaces: $ns_c ($ch_c children) | Discovery: $dp_c patterns"
 	echo "---"
 }
 
 show_namespaces() {
 	echo "NAMESPACES:"
-	yq -r '
-    .namespaces | to_entries[] |
-    "  " + .key + " (" + (.value.type_hint // "?") + ")" +
-    (if .value.children then
-      "\n" + (
-        .value.children | to_entries[] |
-        "    " + .key + " - " +
-        (.value.description // "no description")
-      )
-    else "" end)
-  ' "$FILE" 2>/dev/null
+	query '
+    .namespaces // {} | to_entries[] |
+    "  " + .key + " (" + (.value.type_hint? // "?") + ")",
+    (.value.children? // {} | to_entries[] |
+      "    " + .key + " - " + (.value.description? // "no description"))
+  '
 }
 
 show_entities() {
 	echo "ENTITY TYPES:"
-	yq -r '
-    .entity_types[] |
-    "  " + .name + " [" + .base + "]" +
-    (if .traits then
-      " traits=" + (.traits | join(","))
-    else "" end) +
-    (if .description then
-      "\n    " + .description
-    else "" end)
-  ' "$FILE" 2>/dev/null
+	query '
+    .entity_types // [] | .[] |
+    "  " + (.name // "?") + " [" + (.base // "?") + "]" +
+    (if .traits then " traits=" + (.traits | join(",")) else "" end) +
+    (if .description then "\n    " + .description else "" end)
+  '
 }
 
 show_traits() {
 	echo "TRAITS:"
-	yq -r '
-    .traits | to_entries[] |
+	query '
+    .traits // {} | to_entries[] |
     "  " + .key +
-    (if .value.fields then
-      " fields=" +
-      (.value.fields | keys | join(","))
-    else "" end) +
-    (if .value.description then
-      "\n    " + .value.description
-    else "" end)
-  ' "$FILE" 2>/dev/null
+    (if .value.fields? then " fields=" + (.value.fields | keys | join(",")) else "" end) +
+    (if .value.description? then "\n    " + .value.description else "" end)
+  '
 }
 
 show_relationships() {
 	echo "RELATIONSHIPS:"
-	yq -r '
-    .relationships | to_entries[] |
+	query '
+    .relationships // {} | to_entries[] |
     "  " + .key +
-    (if .value.symmetric then " [symmetric]"
-    else " [directed]" end) +
-    (if .value.from and (.value.from | length) > 0 then
-      " from=" + (.value.from | join(","))
-    else "" end) +
-    (if .value.to and (.value.to | length) > 0 then
-      " to=" + (.value.to | join(","))
-    else "" end)
-  ' "$FILE" 2>/dev/null
+    (if .value.symmetric? then " [symmetric]" else " [directed]" end) +
+    (if (.value.from? // [] | length) > 0 then " from=" + (.value.from | join(",")) else "" end) +
+    (if (.value.to? // [] | length) > 0 then " to=" + (.value.to | join(",")) else "" end)
+  '
 }
 
 show_discovery() {
 	echo "DISCOVERY PATTERNS:"
-	local enabled threshold
-	enabled=$(yq -r '.discovery.enabled // false' "$FILE")
-	threshold=$(yq -r '.discovery.confidence_threshold // 0.8' "$FILE")
-	echo "  enabled: $enabled  threshold: $threshold"
-
+	query '
+    "  enabled: \(.discovery.enabled // false)  threshold: \(.discovery.confidence_threshold // 0.8)"
+  '
 	echo "  Content patterns:"
-	yq -r '
-    .discovery.content_patterns[]? |
-    "    " +
-    (.namespace // (.namespaces | join(","))) +
-    " <- /" + .pattern + "/"
-  ' "$FILE" 2>/dev/null || true
-
+	query '
+    .discovery.content_patterns // [] | .[] |
+    "    " + (.namespace // (.namespaces // [] | join(","))) + " <- /" + (.pattern // "?") + "/"
+  '
 	echo "  File patterns:"
-	yq -r '
-    .discovery.file_patterns[]? |
-    "    " +
-    (.namespaces | join(",")) +
-    " <- /" + .pattern + "/"
-  ' "$FILE" 2>/dev/null || true
+	query '
+    .discovery.file_patterns // [] | .[] |
+    "    " + (.namespaces // [] | join(",")) + " <- /" + (.pattern // "?") + "/"
+  '
+	echo "  Unified patterns:"
+	query '
+    .discovery.patterns // [] | .[] |
+    "    " + ([.suggest_entity, .suggest_namespace] | map(select(.)) | join(", ")) +
+    (if .content_pattern then " <- content /" + .content_pattern + "/" else "" end) +
+    (if .file_pattern then " <- file " + .file_pattern else "" end)
+  '
 }
 
 # JSON output mode
 if $JSON; then
 	case "$SECTION" in
 	entities)
-		yq -o=json '.entity_types' "$FILE" | jq '.'
+		query '.entity_types'
 		;;
 	namespaces)
-		yq -o=json '.namespaces' "$FILE" | jq '.'
+		query '.namespaces'
 		;;
 	traits)
-		yq -o=json '.traits' "$FILE" | jq '.'
+		query '.traits'
 		;;
 	relationships)
-		yq -o=json '.relationships' "$FILE" | jq '.'
+		query '.relationships'
 		;;
 	discovery)
-		yq -o=json '.discovery' "$FILE" | jq '.'
+		query '.discovery'
 		;;
-	all | *)
-		yq -o=json '.' "$FILE" | jq '.'
+	all)
+		query '.'
 		;;
 	esac
 	exit 0
@@ -187,7 +180,7 @@ discovery)
 	show_header
 	show_discovery
 	;;
-all | *)
+all)
 	show_header
 	show_namespaces
 	echo

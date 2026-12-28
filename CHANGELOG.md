@@ -29,6 +29,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The ontology skill's scripts are safe to use on someone else's file.** Checking an ontology
+  could run code that was hidden in a discovery pattern, and converting it could run a script
+  from its folder. If you checked or converted an ontology from a source that you do not trust,
+  look at what it contains. The conversion no longer destroys a file that is both input and
+  output, and `json2yaml` writes YAML. The validator also reports a missing schema file, a
+  missing entity name, and wrong patterns for file names. The summary counts namespaces and
+  lists unified patterns.
 - **The validators check every file, and never pass when they checked nothing.** Some bundles
   that passed now fail. `okf_validate.py` refuses a bundle without concepts and
   `relationships` that is not a list or has an entry without fields, and one bad file no

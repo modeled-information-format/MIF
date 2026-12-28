@@ -60,13 +60,10 @@ bash .claude/skills/ontology-manager/scripts/inspect_ontology.sh \
 
 ```bash
 bash .claude/skills/ontology-manager/scripts/convert_format.sh \
-  <yaml2json|yaml2jsonld> <input> [output]
+  <yaml2json|json2yaml|yaml2jsonld> <input> [output]
 
-# For JSON-LD from a file outside a MIF checkout, such as one in the ontologies repo
+# For JSON-LD with a copy of the skill outside a MIF checkout
 python <path-to-MIF-checkout>/scripts/yaml2jsonld.py <input> <output>
-
-# JSON to YAML
-yq -p=json -o=yaml <input> > <output>
 ```
 
 ## Ontology Structure
