@@ -294,7 +294,7 @@ A concept is the atomic element of MIF. It contains:
 | `created` | REQUIRED | DateTime | When the concept was created |
 | `modified` | RECOMMENDED | DateTime | When last modified |
 | `ontology` | RECOMMENDED | Object | Reference to applied ontology (see 4.3) |
-| `namespace` | RECOMMENDED | String | Hierarchical scope (see 10) |
+| `namespace` | RECOMMENDED | String | Hierarchical scope (see §10) |
 | `title` | RECOMMENDED | String | Display title |
 | `tags` | OPTIONAL | Array | Classification tags |
 | `aliases` | OPTIONAL | Array | Alternative names |
@@ -315,6 +315,9 @@ A concept is the atomic element of MIF. It contains:
 appears as a named property only in the JSON-LD projection, where §15.1 maps
 the body to `content`. The other properties in this table are frontmatter
 keys in Markdown.
+
+A DateTime in a MIF field is an ISO 8601 date and time with a time zone, such as
+`2026-01-15T10:30:00Z` or `2026-01-15T10:30:00+01:00`.
 
 The frontmatter `type` field holds the base knowledge classification; in the
 JSON-LD projection produced by `scripts/mif_convert.py`, this value is
@@ -447,7 +450,7 @@ fields defined above; MIF therefore does **not** define a separate flat
 
 1. **`type`** (REQUIRED, see 4.2) — the base knowledge type: `semantic`,
    `episodic`, or `procedural`.
-2. **`namespace`** (RECOMMENDED, see 10) — hierarchical scope that carries the
+2. **`namespace`** (RECOMMENDED, see §10) — hierarchical scope that carries the
    finer-grained label (e.g. `_semantic/knowledge`, `_episodic/sessions`).
 3. **`entity.entity_type`** (OPTIONAL, see 7.6) — an extended type that the
    concept's ontology defines, e.g. `incident`.
@@ -477,7 +480,7 @@ namespace: _semantic/knowledge
 ```
 
 An **Event** is an `episodic` concept — something that happened. Events MAY
-carry `temporal` validity to bound when they hold (see 9):
+carry `temporal` validity to bound when they hold (see §9):
 
 ```yaml
 ---
@@ -497,7 +500,7 @@ introducing a separate flat `category` (or `memoryCategory`) field: such a field
 would duplicate the `type` taxonomy, fork it across implementations, and break
 the interoperability the base types provide.
 
-> **Note.** The entity types in 7 (Person, Organization, …) classify the
+> **Note.** The entity types in §7 (Person, Organization, …) classify the
 > entities a concept *references* via its `entities` array; they are a distinct
 > axis and do not categorize the concept itself.
 
@@ -548,9 +551,9 @@ Four fields can name where a concept comes from:
 | Use | For |
 | --- | --- |
 | `documents` | A file that the concept was made from, and that travels with it |
-| `citations` (5.4) | A published source that supports or disputes the content |
-| `provenance.sourceRef` (12) | The event or record that produced the concept, such as a conversation |
-| `provenance.wasDerivedFrom` (12.3) | Another resource, as a W3C PROV statement |
+| `citations` (§5.4) | A published source that supports or disputes the content |
+| `provenance.sourceRef` (§12) | The event or record that produced the concept, such as a conversation |
+| `provenance.wasDerivedFrom` (§12.3) | Another resource, as a W3C PROV statement |
 
 ---
 
@@ -673,7 +676,7 @@ relationships:
     target: /semantic/old-policy.md
 ```
 
-Each line is `- <type> [Text](<target>)`, where `<type>` is a kebab-case relationship type and `<target>` is a bundle-relative path to the target concept or a `urn:mif:` identifier (see 8). Every frontmatter `relationships` entry MUST have a corresponding body markdown link in the `## Relationships` section, and every such body link maps back to a frontmatter entry. Entity references are declared in the frontmatter `entities[]` array (see 7.5).
+Each line is `- <type> [Text](<target>)`, where `<type>` is a kebab-case relationship type and `<target>` is a bundle-relative path to the target concept or a `urn:mif:` identifier (see §8). Every frontmatter `relationships` entry MUST have a corresponding body markdown link in the `## Relationships` section, and every such body link maps back to a frontmatter entry. Entity references are declared in the frontmatter `entities[]` array (see 7.5).
 
 When the target is a concept in the same bundle, `target` SHOULD be its
 bundle-relative path, not its `urn:mif:<uuid>`. The body mirror then carries a
@@ -682,9 +685,12 @@ link that OKF consumers and Markdown tools can follow
 concepts outside the bundle. The frontmatter entry and its body line carry the
 same target, so this choice is made once, in frontmatter.
 
+A path that begins with `/` starts at the root of the bundle. Any other path starts at
+the folder of the concept that holds the relationship, as in Markdown.
+
 The path of a concept file SHOULD NOT contain spaces or brackets. A target with a
-space is not a link in CommonMark, and a target with a closing bracket ends the
-link too early, so that its body line never matches the frontmatter.
+space is not a link in CommonMark. A parenthesis without its partner ends the link too
+early, so that its body line never matches the frontmatter.
 
 #### 5.3.1 Links to Another Bundle
 
@@ -1533,11 +1539,16 @@ A property can limit its values: `enum` lists the values that a `string` may hav
 `range: [0.0, 1.0]`. A `date` has the form `YYYY-MM-DD`.
 
 `namespaces` gives each prefix its IRI. The converter writes it into the `@context` of
-the projection: `emit-jsonld` always, and `to-jsonld` when `--bundle` names the bundle. A prefix without an entry is not expanded: RDF then has the address
-`farm:breeds-with` itself, which leads nowhere. An IRI SHOULD end
-with `/` or `#`, because JSON-LD does not expand the prefix otherwise. A prefix has only
-lowercase letters and digits. It SHOULD NOT be a term of the MIF context, such as
-`title`, because it would replace that term.
+the projection: `emit-jsonld` always, and `to-jsonld` when `--bundle` names the bundle. A
+prefix without an entry is not expanded: RDF then has the address `farm:breeds-with`
+itself, which leads nowhere. An IRI SHOULD end with `/` or `#`, because JSON-LD does not
+expand the prefix otherwise. A prefix has only lowercase letters and digits, and starts
+with a letter. It SHOULD NOT be a term of the MIF context, such as `title`, because it
+would replace that term.
+
+Once a bundle has the key `relationship_types`, each type with a prefix that its concepts
+use MUST be declared there, as a type or as the `inverse` of one. The core types (§8.2)
+need no declaration.
 
 #### JSON-LD representation of custom relationship types
 
@@ -1641,7 +1652,7 @@ between:
 
 | Property | Type | Description |
 | --- | --- | --- |
-| `validFrom` | DateTime | When fact becomes valid |
+| `validFrom` | DateTime | When fact becomes valid (null = not known) |
 | `validUntil` | DateTime | When fact expires (null = indefinite) |
 | `recordedAt` | DateTime | When recorded (transaction time) |
 | `ttl` | Duration | Time-to-live (ISO 8601 duration) |
@@ -2385,7 +2396,10 @@ Two checks together show that a bundle is valid. The first covers the OKF rules,
 relationship mirror, and the round trip. It does not notice a missing `id`, a wrong
 `type`, or a relationship in a form that the schema refuses: a type such as `RelatesTo` in
 place of `relates-to`, the key `relationshipType`, or a `target` that is an object. The
-second check does, against `schema/mif.schema.json`. Neither check compares a
+second check does, against `schema/mif.schema.json`; it also refuses a MIF field whose
+DateTime has no time zone. The first check refuses a top-level key that is not a MIF field, because the
+round trip loses it (§15), and a type with a prefix that the bundle should have declared
+(§8.3). Neither check compares a
 `## Citations` section with the frontmatter (§5.4.5). Run them in a checkout of the MIF
 repository.
 
@@ -2462,7 +2476,7 @@ Data that MIF does not define belongs under `extensions`, which is carried uncha
 
 ### 15.2 JSON-LD to Markdown
 
-1. Recover the frontmatter from the JSON-LD properties: `@id` (`urn:mif:<uuid>`) becomes `id` (`<uuid>`), `conceptType` becomes `type` (or the deprecated `memoryType` does, when there is no `conceptType`), and the remaining MIF properties (including `relationships[]`) pass through.
+1. Recover the frontmatter from the JSON-LD properties: `@id` (`urn:mif:<uuid>`) becomes `id` (`<uuid>`), `conceptType` becomes `type` (or the deprecated `memoryType` does, when there is no `conceptType`; the key `memoryType` itself is kept as well), and the remaining MIF properties (including `relationships[]`) pass through.
 2. Write the `content` field back as the Markdown body, unchanged. Any `## Relationships` body mirror is authored content preserved unchanged, which is what keeps the round trip lossless.
 
 ### 15.3 Example Conversion

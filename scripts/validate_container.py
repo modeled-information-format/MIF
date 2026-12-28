@@ -10,8 +10,8 @@ For each ``*.corpus.json`` under the given directories:
 
 1. Validate the envelope itself against ``schema/container.schema.json``.
 2. For every ``records[]`` entry with ``kind == "memory"``: ajv-validate
-   ``.payload`` against ``schema/mif.schema.json`` (the same per-unit check
-   ``okf_validate.py`` performs for ``.md`` concepts).
+   ``.payload`` against ``schema/mif.schema.json`` (the same check that
+   the job ``schema-validation`` in ``validate.yml`` performs for ``.md`` concepts).
 3. For every ``records[]`` entry with ``kind == "document"``: ajv-validate
    ``.payload`` against ``schema/document-reference.schema.json`` -- a
    standalone pointer onto ``mif.schema.json``'s ``DocumentReference``

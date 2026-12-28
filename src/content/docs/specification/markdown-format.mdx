@@ -131,9 +131,12 @@ link that OKF consumers and Markdown tools can follow
 concepts outside the bundle. The frontmatter entry and its body line carry the
 same target, so this choice is made once, in frontmatter.
 
+A path that begins with `/` starts at the root of the bundle. Any other path starts at
+the folder of the concept that holds the relationship, as in Markdown.
+
 The path of a concept file SHOULD NOT contain spaces or brackets. A target with a
-space is not a link in CommonMark, and a target with a closing bracket ends the
-link too early, so that its body line never matches the frontmatter.
+space is not a link in CommonMark. A parenthesis without its partner ends the link too
+early, so that its body line never matches the frontmatter.
 
 #### Links to Another Bundle
 

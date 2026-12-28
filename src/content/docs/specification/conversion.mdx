@@ -26,7 +26,7 @@ Data that MIF does not define belongs under `extensions`, which is carried uncha
 
 ### JSON-LD to Markdown
 
-1. Recover the frontmatter from the JSON-LD properties: `@id` (`urn:mif:<uuid>`) becomes `id` (`<uuid>`), `conceptType` becomes `type` (or the deprecated `memoryType` does, when there is no `conceptType`), and the remaining MIF properties (including `relationships[]`) pass through.
+1. Recover the frontmatter from the JSON-LD properties: `@id` (`urn:mif:<uuid>`) becomes `id` (`<uuid>`), `conceptType` becomes `type` (or the deprecated `memoryType` does, when there is no `conceptType`; the key `memoryType` itself is kept as well), and the remaining MIF properties (including `relationships[]`) pass through.
 2. Write the `content` field back as the Markdown body, unchanged. Any `## Relationships` body mirror is authored content preserved unchanged, which is what keeps the round trip lossless.
 
 ### Example Conversion

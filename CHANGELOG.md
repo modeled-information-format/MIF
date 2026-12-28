@@ -31,6 +31,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The public OpenSSF score is updated again.** The service had refused the results since
   2026-12-12, and the job stayed green. A refusal now fails the job.
+- **The specification describes what the tools already do**: the time zone of a DateTime
+  (§4.1), paths without `/` at the start (§5.3), the declaration of relationship types
+  (§8.3), a null `validFrom` (§9.1), and what each check refuses (§13.5).
+- **The checks behind the site and the releases are stricter.** The provenance and the SBOM of
+  an ontology release must come from its release workflow. Every address in the schema
+  catalog is checked. A release stops if GitHub cannot say whether it exists.
 - **The converter and the validator agree with the specification where they meet.**
   `okf_validate.py` accepts the `inverse` of a declared relationship type, such as
   `subcog:reinforced-by`. It warns about two concepts with one `id`, and about an `enum` or

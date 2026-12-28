@@ -177,6 +177,20 @@ def test_every_alias_is_checked(repo, capsys):
     assert run("--aliases") == 1
 
 
+@pytest.mark.parametrize("name", ["latest", "v1", "1.0.0"])
+def test_every_address_in_the_index_is_checked(repo, capsys, name):
+    root, run, _, _ = repo
+    assert run("1.7.0") == 0
+    assert run("1.7.0", "--check") == 0
+    path = root / "public/schema/index.json"
+    index = json.loads(path.read_text())
+    assert name in index["schemas"][0]["versioned"]
+    index["schemas"][0]["versioned"][name] = "https://example.org/wrong"
+    path.write_text(json.dumps(index))
+    assert run("1.7.0", "--check") == 1
+    assert f"versioned[{name}]" in capsys.readouterr().err
+
+
 def test_latest_is_checked_against_the_canonical_files(repo):
     root, run, _, _ = repo
     assert run("--aliases") == 0

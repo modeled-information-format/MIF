@@ -51,6 +51,8 @@ FINAL_ROOT = Path(__file__).resolve().parent.parent / "public" / "ontologies"
 # whichever directory is currently being built.
 ROOT = FINAL_ROOT
 CANONICAL_BASE = "https://mif-spec.dev/ontologies/"
+RELEASE_WORKFLOW = f"{REPO}/.github/workflows/release.yml"
+RELEASE_LIMIT = 1000
 SEAM_WORKFLOW = f"{OWNER}/.github/.github/workflows/reusable-attest-scan.yml"
 VEX_SIGNER_WORKFLOW = f"{OWNER}/.github/.github/workflows/reusable-vex.yml"
 
@@ -105,20 +107,24 @@ def resolve_tag(ref: str | None) -> str:
 def all_release_tags() -> list[str]:
     """The published X.Y.Z releases: no drafts, and no pre-releases."""
     releases = gh_json(
-        "release", "list", "--repo", REPO, "--json", "tagName,isDraft,isPrerelease", "--limit", "100"
+        "release", "list", "--repo", REPO, "--json", "tagName,isDraft,isPrerelease", "--limit", str(RELEASE_LIMIT)
     )
+    if len(releases) >= RELEASE_LIMIT:
+        print(f"vendor-ontologies: {REPO} has {RELEASE_LIMIT} releases or more, so the list may lack the oldest", file=sys.stderr)
+        raise SystemExit(1)
     return [
         r["tagName"] for r in releases
         if not r["isDraft"] and not r["isPrerelease"] and SEMVER.match(r["tagName"].lstrip("v"))
     ]
 
 
-def verify_attestations(tarball: Path) -> None:
-    """Fail-closed verification -- mirrors ontologies' own release.yml verify job."""
-    run("gh", "attestation", "verify", str(tarball), "--repo", REPO,
-        "--predicate-type", "https://slsa.dev/provenance/v1")
-    run("gh", "attestation", "verify", str(tarball), "--repo", REPO,
-        "--predicate-type", "https://cyclonedx.org/bom")
+def verify_attestations(tarball: Path, tag: str) -> None:
+    """Fail-closed verification -- mirrors ontologies' own release.yml verify job.
+    The provenance and the SBOM must come from its release workflow, run for this tag."""
+    for predicate in ("https://slsa.dev/provenance/v1", "https://cyclonedx.org/bom"):
+        run("gh", "attestation", "verify", str(tarball), "--repo", REPO,
+            "--signer-workflow", RELEASE_WORKFLOW, "--source-ref", f"refs/tags/{tag}",
+            "--predicate-type", predicate)
     for predicate in ("sast", "sca", "iac-license"):
         run("gh", "attestation", "verify", str(tarball),
             "--owner", OWNER, "--signer-workflow", SEAM_WORKFLOW,
@@ -139,7 +145,7 @@ def fetch_and_verify(tag: str, dest: Path) -> None:
         if not tarball.is_file():
             print(f"vendor-ontologies: expected asset {asset} not found in release {tag}", file=sys.stderr)
             raise SystemExit(1)
-        verify_attestations(tarball)
+        verify_attestations(tarball, tag)
         print(f"vendor-ontologies: {tag} -> {asset} verified (SLSA provenance, SBOM, sast/sca/iac-license, VEX)")
 
         extract_root = tmp / "extracted"

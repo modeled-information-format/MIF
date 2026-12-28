@@ -156,10 +156,10 @@ The following workflows must pass on your branch before tagging:
 
 | Workflow | File | Runs on |
 |---|---|---|
-| Validate MIF Bundles and Schemas | `validate.yml` | push + PR to main |
-| Schema Check | `schema-check.yml` | push + PR to main |
-| CI (supply-chain, secrets, IaC) | `ci.yml` | push + PR to main |
-| SAST (CodeQL + Semgrep) | `sast.yml` | push + PR to main |
+| Validate MIF Bundles and Schemas | `validate.yml` | push + PR to `main` and `release/**` |
+| Schema Check | `schema-check.yml` | push + PR to `main` and `release/**` |
+| CI (supply-chain, secrets, IaC) | `ci.yml` | push + PR to `main` and `release/**` |
+| SAST (CodeQL + Semgrep) | `sast.yml` | push + PR to `main` and `release/**` |
 
 Check branch status on GitHub or with:
 
@@ -353,7 +353,7 @@ command.
 
 | Workflow | Trigger | Purpose |
 |---|---|---|
-| `validate.yml` | push to `main`; PR to `main`, `release/**`, `develop/**` | OKF conformance, schema validation, Astro build, ontology checks |
+| `validate.yml` | push to `main`, `release/**`; PR to `main`, `release/**`, `develop/**` | OKF conformance, schema validation, Astro build, ontology checks |
 | `schema-check.yml` | push + PR to `main`, `develop/**`, `release/**` | JSON Schema 2020-12 compilation, JSON-LD parse, mirror alias consistency |
 | `ci.yml` | push + PR to `main`, `release/**`, `develop/v*` | actionlint, SHA pin-check, SCA (OSV), Trivy IaC, Checkov, secrets scan, ShellCheck |
 | `sast.yml` | push + PR to `main`, `release/**`, `develop/v*`; weekly schedule | CodeQL (Python + TypeScript), Semgrep |

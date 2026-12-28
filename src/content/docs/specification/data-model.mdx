@@ -39,6 +39,9 @@ appears as a named property only in the JSON-LD projection, where [Markdown to J
 the body to `content`. The other properties in this table are frontmatter
 keys in Markdown.
 
+A DateTime in a MIF field is an ISO 8601 date and time with a time zone, such as
+`2026-01-15T10:30:00Z` or `2026-01-15T10:30:00+01:00`.
+
 The frontmatter `type` field holds the base knowledge classification; in the
 JSON-LD projection produced by `scripts/mif_convert.py`, this value is
 surfaced as `conceptType`.
@@ -271,6 +274,6 @@ Four fields can name where a concept comes from:
 | Use | For |
 | --- | --- |
 | `documents` | A file that the concept was made from, and that travels with it |
-| `citations` (5.4) | A published source that supports or disputes the content |
-| `provenance.sourceRef` (12) | The event or record that produced the concept, such as a conversation |
-| `provenance.wasDerivedFrom` (12.3) | Another resource, as a W3C PROV statement |
+| `citations` ([Citations (Level 3)](/specification/markdown-format/#citations-level-3)) | A published source that supports or disputes the content |
+| `provenance.sourceRef` ([Provenance](/specification/provenance/)) | The event or record that produced the concept, such as a conversation |
+| `provenance.wasDerivedFrom` ([Provenance Schema](/specification/provenance/#provenance-schema)) | Another resource, as a W3C PROV statement |

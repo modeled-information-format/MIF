@@ -83,7 +83,7 @@ jobs:
               s="$d/$f"
               [ -f "$s" ] || continue
               if npx --no-install ajv compile -s "$s" \
-                   -r "$d/mif.schema.json" -r "$d"/definitions/*.schema.json \
+                   -r "$d/mif.schema.json" -r "$d/definitions/*.schema.json" \
                    -r "$d/citation.schema.json" \
                    --spec=draft2020 -c ajv-formats --strict=false; then
                 echo "ok: $s"
