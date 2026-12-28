@@ -32,7 +32,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import re
 import sys
 from datetime import date, datetime
@@ -390,8 +389,9 @@ def cmd_emit_jsonld(bundles: list[Path], out_dir: Path, strict: bool = False) ->
                 print(f"error: {md_path}: {exc}", file=sys.stderr)
                 stop = True
                 continue
-            # The absolute path, because "." and ".." do not give the name of the folder.
-            dest = out_dir / Path(os.path.abspath(bundle)).name / md_path.relative_to(bundle).with_suffix(".jsonld")
+            # "." and ".." are not the name of a folder.
+            name = (bundle.resolve() if bundle.name in ("", "..") else bundle).name
+            dest = out_dir / name / md_path.relative_to(bundle).with_suffix(".jsonld")
             if dest in pending:
                 print(f"error: {md_path} and {pending[dest][0]} have the same output file, {dest}", file=sys.stderr)
                 stop = True

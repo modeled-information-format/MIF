@@ -145,11 +145,12 @@ def test_to_markdown_names_a_value_that_is_not_text(text, tmp_path, capsys):
     assert not (tmp_path / "a.md").exists()
 
 
-@pytest.mark.parametrize(("place", "given", "name"), [("b", ".", "b"), ("b/sub", "..", "b"), (".", "link", "link")])
+@pytest.mark.parametrize(("place", "given", "name"), [("b", ".", "b"), ("b/sub", "..", "b"), (".", "link", "link"), (".", "inner/..", "b")])
 def test_emit_writes_to_a_folder_with_the_name_of_the_bundle(place, given, name, tmp_path, monkeypatch):
     (tmp_path / "b/sub").mkdir(parents=True)
     (tmp_path / "b/a.md").write_text(HEAD + "\nText\n")
     (tmp_path / "link").symlink_to(tmp_path / "b")
+    (tmp_path / "inner").symlink_to(tmp_path / "b/sub")
     monkeypatch.chdir(tmp_path / place)
     assert mif_convert.cmd_emit_jsonld([Path(given)], tmp_path / "out") == 0
     assert [str(p.relative_to(tmp_path / "out")) for p in (tmp_path / "out").rglob("*.jsonld")] == [f"{name}/a.jsonld"]
