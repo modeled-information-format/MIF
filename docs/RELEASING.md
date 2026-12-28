@@ -355,8 +355,8 @@ command.
 |---|---|---|
 | `validate.yml` | push to `main`; PR to `main`, `release/**`, `develop/**` | OKF conformance, schema validation, Astro build, ontology checks |
 | `schema-check.yml` | push + PR to `main`, `develop/**`, `release/**` | JSON Schema 2020-12 compilation, JSON-LD parse, mirror alias consistency |
-| `ci.yml` | push + PR to `main`, `develop/v*` | actionlint, SHA pin-check, SCA (OSV), Trivy IaC, Checkov, secrets scan, ShellCheck |
-| `sast.yml` | push + PR to `main`, `develop/v*`; weekly schedule | CodeQL (Python + TypeScript), Semgrep |
+| `ci.yml` | push + PR to `main`, `release/**`, `develop/v*` | actionlint, SHA pin-check, SCA (OSV), Trivy IaC, Checkov, secrets scan, ShellCheck |
+| `sast.yml` | push + PR to `main`, `release/**`, `develop/v*`; weekly schedule | CodeQL (Python + TypeScript), Semgrep |
 | `scorecard.yml` | push to `main`; branch-protection changes; weekly schedule | OpenSSF Scorecard posture assessment |
 | `dast.yml` | `workflow_dispatch`; weekly schedule (Tuesdays 06:23 UTC) | OWASP ZAP full scan against `https://mif-spec.dev` (opt-in, not a PR gate) |
 

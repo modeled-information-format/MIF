@@ -59,7 +59,9 @@ def run_diff(base: str, head: str) -> str:
     try:
         result = subprocess.run(
             [
-                "git", "diff", "-M", "--unified=0", f"{base}...{head}", "--",
+                # The settings of the person who runs this must not change the headers.
+                "git", "-c", "core.quotePath=false", "diff", "--no-ext-diff", "--no-color",
+                "--src-prefix=a/", "--dst-prefix=b/", "-M", "--unified=0", f"{base}...{head}", "--",
                 "docs/adr/*.md", "docs/adr/**/*.md", "adr/*.md", "adr/**/*.md",
             ],
             cwd=ROOT,

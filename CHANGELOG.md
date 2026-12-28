@@ -178,6 +178,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   With the new `--aliases`, CI checks every alias, `v2` included.
 - Once a release holds `relationship-types-config.schema.json`, its public copy may lag
   behind `schema/` between releases, like the others. Until then, CI compares the two.
+- The preferred citation in `CITATION.cff` describes MIF as the rest of the file does. The
+  menu of the site links to `mif-spec.dev`.
+- `vendor-ontologies.py` takes the highest published release, ignores pre-releases, and
+  fills `latest/` and `vN/` from the versions that `index.json` names.
+- Checks that could pass without checking now fail or work: the vocabulary check, the
+  citation check, and the build of the specification pages, which stops at a repeated
+  section number. Validation runs after every merge, and the security scans run for
+  `release/` branches.
 - Correction to the 1.6.0 entry: this repository no longer publishes the site. The
   statement that publishing from it "is unchanged" was left over from before the deploy
   workflow was removed.

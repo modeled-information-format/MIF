@@ -36,10 +36,11 @@ preferred-citation:
   type: software
   title: "MIF: Modeled Information Format"
   abstract: >-
-    The Modeled Information Format (MIF) is a proposed open standard for portable
-    AI memory representation. MIF defines a common data model with dual
-    representations: human-readable Markdown files and machine-processable JSON-LD
-    documents, enabling interoperability between AI memory providers.
+    MIF (Modeled Information Format) is an opinionated, OKF-compliant content model
+    for agent-readable knowledge. It supplies a concrete type system, typed
+    relationships, provenance/trust, and validity/freshness semantics on top of the
+    Open Knowledge Format transport surface. Markdown is canonical; JSON-LD is a
+    derived projection. AI memory is the first domain profile of MIF.
   version: "1.6.0"
   date-released: "2026-12-24"
   license: MIT

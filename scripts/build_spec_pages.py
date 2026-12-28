@@ -239,7 +239,11 @@ def section_key(section: Section) -> str:
 
 
 def assign_pages(sections: list[Section]) -> dict[str, list[Section]]:
-    by_key = {section_key(s): s for s in sections}
+    by_key: dict[str, Section] = {}
+    for s in sections:
+        if section_key(s) in by_key:
+            raise SpecError(f"two top-level spec sections are called {section_key(s)!r}")
+        by_key[section_key(s)] = s
     wanted = {key for _, _, keys in PAGES.values() for key in keys}
     unmapped = [k for k in by_key if k not in wanted and k not in UNPUBLISHED]
     if unmapped:
@@ -253,31 +257,37 @@ def assign_pages(sections: list[Section]) -> dict[str, list[Section]]:
     return pages
 
 
-def build_index(pages: dict[str, list[Section]]) -> tuple[dict[str, Heading], dict[str, Heading]]:
+def headings_of(section: Section) -> list[Heading]:
+    found = [None if in_code else parse_heading(line) for line, in_code in iter_lines_with_fence(section.lines)]
+    return [section.heading, *(h for h in found if h)]
+
+
+def build_index(pages: dict[str, list[Section]], spec: list[Section]) -> tuple[dict[str, Heading], dict[str, Heading]]:
     """Map section numbers and original spec anchors to their new location.
 
     Returns (by_number, by_spec_anchor). Anchors are computed exactly as the
     page will render them: single-section pages drop their ``##`` heading.
+    ``spec`` holds all sections in the order of the document, which decides the ids of
+    headings that share a text.
     """
     by_number: dict[str, Heading] = {}
     by_anchor: dict[str, Heading] = {}
-    spec_slugger = Slugger()  # ids the headings have in SPECIFICATION.md itself
+    spec_slugger = Slugger()
+    headings = {id(section): headings_of(section) for section in spec}
+    spec_id = {id(h): spec_slugger.slug(h.raw) for section in spec for h in headings[id(section)]}
     for slug, sections in pages.items():
         page_slugger = Slugger()
         multi = len(sections) > 1
         for section in sections:
-            headings = [section.heading]
-            for line, in_code in iter_lines_with_fence(section.lines):
-                h = None if in_code else parse_heading(line)
-                if h:
-                    headings.append(h)
-            for h in headings:
+            for h in headings[id(section)]:
                 h.page = slug
                 rendered = h.level > 2 or multi
                 h.anchor = page_slugger.slug(h.text) if rendered else ""
                 if h.number:
+                    if h.number in by_number:
+                        raise SpecError(f"two spec headings have the number {h.number}")
                     by_number[h.number] = h
-                by_anchor[spec_slugger.slug(h.raw)] = h
+                by_anchor[spec_id[id(h)]] = h
     return by_number, by_anchor
 
 
@@ -292,9 +302,11 @@ INLINE_CODE_RE = re.compile(r"(`+)(.+?)\1")
 ANCHOR_LINK_RE = re.compile(r"\]\(#([^)\s]+)\)")
 REL_LINK_RE = re.compile(r"\]\((?![a-z][a-z0-9+.-]*:|#|/|<)([^)\s]+)\)")
 NUM = r"\d+(?:\.\d+)*"
-SECTION_REF_RE = re.compile(rf"(§|\bSection |\b(?:see|in|and) )({NUM})(?![\d.]*\d)")
+# After "and", only a number with a dot is a section: "Levels 2 and 3" is not.
+SUBNUM = r"\d+(?:\.\d+)+"
+SECTION_REF_RE = re.compile(rf"((?:§|\bSection |\b(?:see|in) )(?={NUM})|\band (?={SUBNUM}))({NUM})(?![\d.]*\d)")
 WRAPPED_REF_RE = re.compile(rf"^(\s*)({NUM})(?![\d.]*\d)")
-WRAP_TRIGGER_RE = re.compile(r"\b(?:see|in|and)\s*$")
+WRAP_TRIGGER_RE = re.compile(r"\b(see|in|and)\s*$")
 
 
 class Rewriter:
@@ -309,7 +321,7 @@ class Rewriter:
             return None
         return f"[{target.text}]({link_to(target, page)})"
 
-    def prose(self, segment: str, page: str, at_line_start_ref: bool) -> str:
+    def prose(self, segment: str, page: str, at_line_start_ref: str) -> str:
         def anchor(m: re.Match) -> str:
             target = self.by_anchor.get(m.group(1))
             if target is None:
@@ -332,20 +344,22 @@ class Rewriter:
         segment = REL_LINK_RE.sub(lambda m: f"]({REPO_BLOB}{m.group(1)})", segment)
         if at_line_start_ref:
             m = WRAPPED_REF_RE.match(segment)
-            if m and (link := self._ref(page, m.group(2))):
+            whole_after_and = m and "." not in m.group(2) and at_line_start_ref == "and"
+            if m and not whole_after_and and (link := self._ref(page, m.group(2))):
                 segment = m.group(1) + link + segment[m.end():]
         segment = SECTION_REF_RE.sub(section_ref, segment)
         return segment.replace("{", "\\{").replace("}", "\\}")
 
     def line(self, line: str, page: str, prev_prose: str) -> str:
         """Rewrite one prose line, leaving inline code spans untouched."""
-        wrapped = bool(WRAP_TRIGGER_RE.search(prev_prose))
+        trigger = WRAP_TRIGGER_RE.search(prev_prose)
+        wrapped = trigger.group(1) if trigger else ""
         out, pos = [], 0
         for m in INLINE_CODE_RE.finditer(line):
-            out.append(self.prose(line[pos:m.start()], page, wrapped and pos == 0))
+            out.append(self.prose(line[pos:m.start()], page, "" if pos else wrapped))
             out.append(m.group(0))
             pos = m.end()
-        out.append(self.prose(line[pos:], page, wrapped and pos == 0))
+        out.append(self.prose(line[pos:], page, "" if pos else wrapped))
         return "".join(out)
 
 
@@ -381,8 +395,9 @@ def yaml_str(value: str) -> str:
 
 
 def render_pages(spec_text: str) -> tuple[dict[str, str], list[str]]:
-    pages = assign_pages(split_spec(spec_text))
-    rw = Rewriter(*build_index(pages))
+    sections = split_spec(spec_text)
+    pages = assign_pages(sections)
+    rw = Rewriter(*build_index(pages, sections))
     rendered: dict[str, str] = {}
     for slug, sections in pages.items():
         title, description, _ = PAGES[slug]

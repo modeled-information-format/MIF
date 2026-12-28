@@ -4,25 +4,8 @@ name: Validate MIF Bundles and Schemas
 "on":
   push:
     branches: [main]
-    paths:
-      - 'schema/**'
-      - 'examples/**'
-      - 'profiles/**'
-      - 'scripts/*.py'
-      - 'test/**'
-      - 'docs/**'
-      - 'src/content/docs/**'
-      - 'docs/adr/**'
-      - 'SPECIFICATION.md'
-      - 'VERSION.json'
-      - 'CITATION.cff'
-      - 'README.md'
-      - 'CHANGELOG.md'
-      - 'public/schema/index.json'
-      - 'package.json'
-      - 'astro.config.mjs'
-    # No path filter on PRs: this is a required branch-protection gate, so it
-    # must run on every PR (a path-filtered required check that doesn't run
+    # No path filter: this is a required branch-protection gate, so it must run
+    # on every PR and after every merge (a path-filtered required check that does not run
     # would block merges indefinitely).
   pull_request:
     branches: [main, "release/**", "develop/**"]
@@ -113,6 +96,9 @@ jobs:
 
       - name: Schema snapshot script regression suite
         run: python -m pytest scripts/test_snapshot_schema_version.py -q
+
+      - name: Vendoring, citation and vocabulary check regression suite
+        run: python -m pytest scripts/test_check_scripts.py -q
 
       - name: Concept @id is urn:mif:<uuid> regression suite
         run: python -m pytest scripts/test_concept_id_pattern.py -q
@@ -334,8 +320,10 @@ jobs:
             # brand-new branch's first push has BEFORE_SHA=$NULL_SHA): there is
             # no single prior commit to diff against. Compare against
             # origin/main instead of silently producing an empty (and falsely
-            # "clean") base...head range.
-            echo "No PR base or resolvable prior push state (event=$EVENT_NAME) -- comparing against origin/main instead."
+            # "clean") base...head range. On main itself, that range would be empty
+            # too: compare with the commit before.
+            echo "No PR base or resolvable prior push state (event=$EVENT_NAME) -- comparing against origin/main, or on main against the commit before."
             BASE="origin/main"
+            if [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ]; then BASE="HEAD~1"; fi
           fi
           python scripts/check_adr_audit_citations.py --base "$BASE" --head HEAD

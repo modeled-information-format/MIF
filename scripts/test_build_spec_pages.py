@@ -165,3 +165,25 @@ def test_duplicate_heading_ids_get_suffixes():
 def test_real_spec_renders_cleanly_and_matches_committed_pages():
     """The repo's own pages are in sync (the same gate CI runs via --check)."""
     assert b.main(["--check"]) == 0
+
+
+def test_a_number_after_and_is_a_reference_only_with_a_dot(pages):
+    line = "Levels 1 and 2 differ, and\n2 more. See §1 and 2.1, or see 2."
+    out = b.render_pages(SPEC.replace("Abstract text", line + " Abstract text"))[0]["intro.mdx"]
+    assert "Levels 1 and 2 differ, and\n2 more." in out
+    assert "and [" in out
+    assert "or see [" in out
+
+
+@pytest.mark.parametrize("twin", ["## 2. Twin", "### 2.1 Twin"])
+def test_a_repeated_number_is_an_error(pages, twin):
+    with pytest.raises(b.SpecError, match="two"):
+        b.render_pages(SPEC + f"\n{twin}\n\nLost text\n")
+
+
+def test_repeated_headings_get_their_ids_in_document_order(monkeypatch):
+    monkeypatch.setattr(b, "PAGES", {"late": ("L", "d", ["2"]), "early": ("E", "d", ["1"])})
+    spec = "## 1. One\n\n### Same\n\n[a](#same) [b](#same-1)\n\n## 2. Two\n\n### Same\n"
+    rendered, errors = b.render_pages(spec)
+    assert not errors
+    assert "[a](#same) [b](/specification/late/#same)" in rendered["early.mdx"]
