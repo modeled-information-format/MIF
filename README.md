@@ -63,6 +63,9 @@ specification with its own identity model and governance, pinned to OKF v0.1 in
 
 ## Quick Start
 
+To build and check a small bundle step by step, follow the
+[tutorial](./docs/TUTORIAL-first-bundle.md).
+
 A minimal concept (canonical markdown):
 
 ```markdown
@@ -206,6 +209,9 @@ alongside `llms-full.txt` (full corpus) and `llms-small.txt` (condensed):
 - <https://mif-spec.dev/llms-small.txt>
 
 ## OKF conformance & validation
+
+The scripts need Python 3.12+ and `pip install pyyaml jsonschema`. `okf_validate.py` checks
+the OKF rules. The required MIF fields, such as `id`, are checked by the JSON Schema.
 
 ```bash
 # OKF conformance + relationship sync + lossless round-trip

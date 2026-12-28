@@ -41,6 +41,29 @@ MIF uses three base memory types. When migrating, map provider-specific categori
 
 This preserves the original provider category in the namespace hierarchy while maintaining MIF compatibility.
 
+## Shared Functions
+
+Every script below uses these two functions. Put them at the top of your script:
+
+```python
+import uuid
+from datetime import datetime, timezone
+
+MIF_NAMESPACE = uuid.uuid5(uuid.NAMESPACE_URL, "https://mif-spec.dev")
+
+
+def mif_id(system: str, source_id: str) -> str:
+    """The same id from the same system always gives the same MIF identifier."""
+    return f"urn:mif:{uuid.uuid5(MIF_NAMESPACE, f'{system}:{source_id}')}"
+
+
+def now() -> str:
+    return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+```
+
+An `@id` must be `urn:mif:` and a UUID, and the ids of other systems usually are not
+UUIDs. The scripts keep the original id under `extensions`, where the source has one.
+
 ---
 
 ## Mem0
@@ -67,7 +90,7 @@ Mem0 stores memories as JSON objects:
 
 | Mem0 Field | MIF Field | Notes |
 |------------|-----------|-------|
-| `id` | `@id` | Prefix with `urn:mif:` |
+| `id` | `@id` | Make a UUID with `mif_id()` |
 | `memory` | `content` | Direct mapping |
 | `user_id` | `namespace` | Use base type prefix (e.g., `_semantic/preferences`) |
 | `metadata.category` | `conceptType` | Map to base types (`semantic`, `episodic`, `procedural`) |
@@ -80,8 +103,6 @@ Mem0 stores memories as JSON objects:
 
 ```python
 import json
-from datetime import datetime, timezone
-import uuid
 
 def mem0_to_mif(mem0_data: dict) -> dict:
     """Convert Mem0 memory to MIF format with base memory types."""
@@ -108,12 +129,12 @@ def mem0_to_mif(mem0_data: dict) -> dict:
     mif = {
         "@context": "https://mif-spec.dev/schema/context.jsonld",
         "@type": "Concept",
-        "@id": f"urn:mif:{mem0_data['id']}",
+        "@id": mif_id("mem0", mem0_data["id"]),
         "conceptType": memory_type,
         "content": mem0_data["memory"],
         "created": mem0_data.get("metadata", {}).get(
             "created_at",
-            datetime.now(timezone.utc).isoformat() + "Z"
+            now()
         ),
         "namespace": namespace,
     }
@@ -213,7 +234,7 @@ Zep uses a temporal knowledge graph structure:
 
 | Zep Field | MIF Field | Notes |
 |-----------|-----------|-------|
-| `uuid` | `@id` | Prefix with `urn:mif:` |
+| `uuid` | `@id` | Make a UUID with `mif_id()` |
 | `content` | `content` | Direct mapping |
 | `created_at` | `created`, `temporal.recordedAt` | Both fields |
 | `temporal.t_valid` | `temporal.validFrom` | Direct mapping |
@@ -230,11 +251,12 @@ def zep_to_mif(zep_data: dict) -> dict:
     mif = {
         "@context": "https://mif-spec.dev/schema/context.jsonld",
         "@type": "Concept",
-        "@id": f"urn:mif:{zep_data['uuid']}",
+        "@id": mif_id("zep", zep_data["uuid"]),
         "conceptType": "semantic",  # Default to semantic for factual memories
         "content": zep_data["content"],
         "created": zep_data["created_at"],
         "namespace": "_semantic/knowledge",  # Categorize via namespace
+        "extensions": {"zep": {"original_id": zep_data["uuid"]}},
     }
 
     # Map temporal data
@@ -252,7 +274,7 @@ def zep_to_mif(zep_data: dict) -> dict:
         for edge in zep_data["entity_edges"]:
             mif["relationships"].append({
                 "type": map_zep_relation(edge["relation"]),
-                "target": f"urn:mif:entity:{edge['target'].replace(':', '-')}",
+                "target": f"urn:mif:entity:{edge['target']}",  # "concept:dark-mode" is type:slug
                 "metadata": {
                     "source": edge["source"],
                     "original_relation": edge["relation"]
@@ -322,10 +344,13 @@ Letta stores concatenated facts in a single block. Migration requires:
 
 ```python
 import re
-from datetime import datetime, timezone
 
-def letta_to_mif(letta_data: dict) -> list:
-    """Convert Letta agent memory to MIF memories with base memory types."""
+def letta_to_mif(letta_data: dict, agent_id: str) -> list:
+    """Convert Letta agent memory to MIF memories with base memory types.
+
+    Letta blocks have no ids. Give each agent its own `agent_id`, so that the facts of
+    two agents do not get the same MIF identifier.
+    """
 
     memories = []
     memory_blocks = letta_data.get("agent_state", {}).get("memory", {})
@@ -343,10 +368,10 @@ def letta_to_mif(letta_data: dict) -> list:
             mif = {
                 "@context": "https://mif-spec.dev/schema/context.jsonld",
                 "@type": "Concept",
-                "@id": f"urn:mif:letta-{block_name}-{i}",
+                "@id": mif_id("letta", f"{agent_id}-{block_name}-{i}"),
                 "conceptType": memory_type,
                 "content": fact,
-                "created": datetime.now(timezone.utc).isoformat() + "Z",
+                "created": now(),
                 "namespace": namespace,
                 "provenance": {
                     "sourceType": "external_import",
@@ -432,7 +457,7 @@ Subcog format is closest to MIF (MIF was partially inspired by Subcog):
 
 | Subcog Field | MIF Field | Notes |
 |--------------|-----------|-------|
-| `id` | `@id` | Prefix with `urn:mif:` |
+| `id` | `@id` | Make a UUID with `mif_id()` |
 | `content` | `content` | Direct mapping |
 | `namespace` | `conceptType` + `namespace` | Map to base type and MIF namespace |
 | `domain` | `extensions.subcog.domain` | Preserved in extensions |
@@ -443,8 +468,6 @@ Subcog format is closest to MIF (MIF was partially inspired by Subcog):
 ### Conversion Script
 
 ```python
-from datetime import datetime, timezone
-
 def subcog_to_mif(subcog_data: dict) -> dict:
     """Convert Subcog memory to MIF format with base memory types."""
 
@@ -469,10 +492,10 @@ def subcog_to_mif(subcog_data: dict) -> dict:
     mif = {
         "@context": "https://mif-spec.dev/schema/context.jsonld",
         "@type": "Concept",
-        "@id": f"urn:mif:{subcog_data['id']}",
+        "@id": mif_id("subcog", subcog_data["id"]),
         "conceptType": memory_type,
         "content": subcog_data["content"],
-        "created": subcog_data.get("created_at", datetime.now(timezone.utc).isoformat() + "Z"),
+        "created": subcog_data.get("created_at", now()),
         "namespace": mif_namespace,
         "tags": subcog_data.get("tags", []),
     }
@@ -526,15 +549,20 @@ Or JSON:
 ### Conversion Script
 
 ```python
-def text_to_mif(text_file: str) -> list:
-    """Convert a plain text file to MIF memories."""
+def text_to_mif(text_file: str, source: str) -> list:
+    """Convert a plain text file to MIF memories.
+
+    `source` names where the file is from, such as "jane-preferences". Give each
+    source its own name, because the identifiers are made from it.
+    """
 
     memories = []
+    seen = set()
 
     with open(text_file) as f:
         lines = f.readlines()
 
-    for i, line in enumerate(lines):
+    for line in lines:
         line = line.strip()
         if not line or line.startswith("#"):
             continue
@@ -546,14 +574,19 @@ def text_to_mif(text_file: str) -> list:
         else:
             content = line
 
+        # The same content twice is one memory.
+        if content in seen:
+            continue
+        seen.add(content)
+
         mif = {
             "@context": "https://mif-spec.dev/schema/context.jsonld",
             "@type": "Concept",
-            "@id": f"urn:mif:import-{uuid.uuid4()}",
+            "@id": mif_id("text", f"{source}:{content}"),
             "conceptType": "semantic",  # Base concept type
             "namespace": "_semantic/preferences" if ":" in line else "_semantic/knowledge",
             "content": content,
-            "created": datetime.now(timezone.utc).isoformat() + "Z",
+            "created": now(),
             "provenance": {
                 "sourceType": "external_import",
                 "confidence": 0.7
@@ -598,8 +631,6 @@ LangMem uses a graph-based structure:
 ### Conversion Script
 
 ```python
-from datetime import datetime, timezone
-
 def langmem_to_mif(langmem_data: dict) -> list:
     """Convert LangMem export to MIF memories with base memory types."""
 
@@ -624,14 +655,15 @@ def langmem_to_mif(langmem_data: dict) -> list:
         mif = {
             "@context": "https://mif-spec.dev/schema/context.jsonld",
             "@type": "Concept",
-            "@id": f"urn:mif:{mem['id']}",
+            "@id": mif_id("langmem", mem["id"]),
             "conceptType": memory_type,
             "namespace": namespace,
             "content": mem["text"],
             "created": mem.get("metadata", {}).get(
                 "timestamp",
-                datetime.now(timezone.utc).isoformat() + "Z"
+                now()
             ),
+            "extensions": {"langmem": {"original_id": mem["id"]}},
         }
 
         # Add relationships
@@ -639,7 +671,7 @@ def langmem_to_mif(langmem_data: dict) -> list:
             mif["relationships"] = [
                 {
                     "type": map_langmem_relation(rel["type"]),
-                    "target": f"urn:mif:{rel['target']}"
+                    "target": mif_id("langmem", rel["target"])
                 }
                 for rel in relationships[mem["id"]]
             ]
@@ -695,6 +727,23 @@ for f in "$OUTPUT_DIR"/*.jsonld; do
 done
 ```
 
+## Write the Markdown Files
+
+Markdown is the canonical form of MIF, and the scripts above write only JSON-LD. Convert
+each file:
+
+```bash
+mkdir -p my-bundle/semantic
+for f in "$OUTPUT_DIR"/*.jsonld; do
+  python scripts/mif_convert.py to-markdown "$f" "my-bundle/semantic/$(basename "${f%.jsonld}").md"
+done
+python scripts/okf_validate.py my-bundle
+```
+
+Move episodic and procedural concepts to their own folders, and give the files readable
+names. A concept with `relationships` also needs a `## Relationships` section in its body
+(SPECIFICATION.md §5.3). `okf_validate.py` reports each file that lacks it.
+
 ## Common Issues
 
 ### Missing Required Fields
@@ -702,7 +751,7 @@ done
 If validation fails for missing fields, ensure:
 - `@context` is set to `"https://mif-spec.dev/schema/context.jsonld"`
 - `@type` is `"Concept"`
-- `@id` starts with `urn:mif:`
+- `@id` is `urn:mif:` and a UUID
 - `created` is a valid ISO 8601 datetime
 
 ### Invalid Knowledge Types
@@ -716,7 +765,7 @@ Map provider-specific types to MIF base types:
 ### Relationship Mapping
 
 When relationship types don't map directly:
-1. Use `RelatesTo` as fallback
+1. Use `relates-to` as fallback
 2. Store original type in `metadata`
 3. Document custom mappings
 
@@ -736,5 +785,6 @@ Store embeddings externally and reference via `vectorUri`:
 ## Need Help?
 
 - [GitHub Issues](https://github.com/modeled-information-format/MIF/issues)
+- [AI Memory profile](../profiles/ai-memory/SPECIFICATION.md): the same systems, field by field
 - [Specification](../SPECIFICATION.md)
 - [Schema Reference](./SCHEMA-REFERENCE.md)

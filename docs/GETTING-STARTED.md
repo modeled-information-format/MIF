@@ -10,7 +10,7 @@ This guide walks you through implementing the Modeled Information Format (MIF) i
 
 - Basic understanding of JSON-LD or YAML
 - A text editor or IDE
-- (Optional) Python 3.8+ for tooling
+- (Optional) Python 3.12+ for the scripts in `scripts/`, with `pip install pyyaml jsonschema`
 
 ## Quick Start
 
@@ -20,7 +20,7 @@ MIF memories can be written in Markdown or JSON-LD. Start with Markdown:
 
 ```markdown
 ---
-id: my-first-memory
+id: a1b2c3d4-5678-4abc-8def-1234567890ab
 type: semantic
 created: 2026-01-26T10:00:00Z
 ---
@@ -28,7 +28,8 @@ created: 2026-01-26T10:00:00Z
 User prefers dark mode for all applications.
 ```
 
-Save this as `my-first-memory.md`.
+Save this as `my-first-memory.md`. The `id` is a UUID. To make one, run `uuidgen`, or
+`python -c "import uuid; print(uuid.uuid4())"`.
 
 ### Step 2: Add Metadata
 
@@ -36,7 +37,7 @@ Expand with recommended fields:
 
 ```markdown
 ---
-id: a1b2c3d4-5678-90ab-cdef-1234567890ab
+id: a1b2c3d4-5678-4abc-8def-1234567890ab
 type: semantic
 created: 2026-01-26T10:00:00Z
 modified: 2026-01-26T10:00:00Z
@@ -63,7 +64,7 @@ If using a custom ontology, declare it:
 
 ```markdown
 ---
-id: a1b2c3d4-5678-90ab-cdef-1234567890ab
+id: a1b2c3d4-5678-4abc-8def-1234567890ab
 type: semantic
 created: 2026-01-26T10:00:00Z
 ontology:
@@ -97,7 +98,7 @@ Required fields only:
 
 ```yaml
 ---
-id: uuid-here
+id: a1b2c3d4-5678-4abc-8def-1234567890ab
 type: semantic
 created: 2026-01-26T10:00:00Z
 ---
@@ -111,7 +112,7 @@ Add namespaces, entities, and relationships:
 
 ```yaml
 ---
-id: uuid-here
+id: a1b2c3d4-5678-4abc-8def-1234567890ab
 type: semantic
 created: 2026-01-26T10:00:00Z
 modified: 2026-01-26T10:00:00Z
@@ -161,7 +162,7 @@ Add temporal metadata, provenance, and citations:
 
 ```yaml
 ---
-id: uuid-here
+id: a1b2c3d4-5678-4abc-8def-1234567890ab
 type: semantic
 created: 2026-01-26T10:00:00Z
 temporal:
@@ -171,7 +172,7 @@ temporal:
   decay:
     model: exponential
     halfLife: P30D
-    strength: 1.0
+    currentStrength: 1.0
 provenance:
   sourceType: user_explicit
   agent: claude-opus-4
@@ -185,6 +186,8 @@ citations:
     url: https://www.postgresql.org/docs/
     relevance: 0.9
 ---
+
+PostgreSQL is the database for the new service.
 ```
 
 > **Decay Values:** The `halfLife: P30D` means memory strength halves every 30 days. Common values: P7D (short-term), P14D (medium-term), P30D (long-term). These are pragmatic defaults inspired by Ebbinghaus's forgetting curve research. See [SPECIFICATION.md Section 9.3](../SPECIFICATION.md#93-freshness-rationale) for details.
@@ -199,7 +202,9 @@ Organize your MIF bundle using the three base types:
 my-project/
 ├── .mif/
 │   ├── config.yaml           # Bundle configuration
-│   └── entities/             # Entity definitions
+│   ├── entities/             # Entity definitions
+│   └── ontologies/           # Custom ontologies (optional)
+│       └── my-project.ontology.yaml
 ├── semantic/                 # Facts, concepts, knowledge
 │   ├── decisions/
 │   ├── knowledge/
@@ -207,10 +212,9 @@ my-project/
 ├── episodic/                 # Events, experiences
 │   ├── incidents/
 │   └── sessions/
-├── procedural/               # Processes, how-to
-│   ├── runbooks/
-│   └── patterns/
-└── ontology.yaml             # Custom ontology (optional)
+└── procedural/               # Processes, how-to
+    ├── runbooks/
+    └── patterns/
 ```
 
 ## Using Custom Ontologies
@@ -218,24 +222,27 @@ my-project/
 ### Create an Ontology
 
 ```yaml
-# ontology.yaml
+# .mif/ontologies/my-project.ontology.yaml
 ontology:
   id: my-project
   version: "0.1.0"
   description: "Custom ontology for my project"
 
 namespaces:
-  features:
-    description: "Product features"
+  _semantic:
     type_hint: semantic
-  sprints:
-    description: "Sprint records"
+    children:
+      features:
+        description: "Product features"
+  _episodic:
     type_hint: episodic
+    children:
+      sprints:
+        description: "Sprint records"
 
 entity_types:
   - name: feature
     base: semantic
-    traits: [lifecycle]
     schema:
       required: [name, status]
       properties:
@@ -247,19 +254,22 @@ entity_types:
 
 ```yaml
 ---
-id: feature-dark-mode
+id: 7d9f3c52-6b1e-4f0a-9c3d-2e8b5a4f6071
 type: semantic
 created: 2026-01-26T10:00:00Z
 ontology:
   id: my-project
   version: "0.1.0"
 namespace: _semantic/features
+entity:
+  name: Dark mode
+  entity_type: feature
+  status: active
 ---
 
 # Dark Mode Feature
 
-Status: active
-Priority: high
+Dark mode is available in all applications.
 ```
 
 ## JSON-LD Format
@@ -269,11 +279,12 @@ For machine processing, use JSON-LD:
 ```json
 {
   "@context": "https://mif-spec.dev/schema/context.jsonld",
-  "@type": "Memory",
-  "@id": "urn:mif:a1b2c3d4-5678-90ab-cdef-1234567890ab",
-  "memoryType": "semantic",
+  "@type": "Concept",
+  "@id": "urn:mif:a1b2c3d4-5678-4abc-8def-1234567890ab",
+  "conceptType": "semantic",
   "content": "User prefers dark mode for all applications.",
   "created": "2026-01-26T10:00:00Z",
+  "timestamp": "2026-01-26T10:00:00Z",
   "ontology": {
     "@type": "OntologyReference",
     "id": "mif-base",
@@ -292,8 +303,8 @@ Validate MIF documents using JSON Schema:
 # Install ajv-cli + ajv-formats
 npm install -g ajv-cli ajv-formats
 
-# Validate the JSON-LD projection of a memory.
-# The converter emits .jsonld; ajv-cli reads .json, so validate a .json copy.
+# Convert a concept to JSON-LD, and validate it. ajv-cli reads files that end in .json.
+python scripts/mif_convert.py to-jsonld my-first-memory.md my-memory.json
 npx ajv validate -s schema/mif.schema.json -r "schema/definitions/*.schema.json" \
   -d my-memory.json --spec=draft2020 -c ajv-formats
 
@@ -301,8 +312,10 @@ npx ajv validate -s schema/mif.schema.json -r "schema/definitions/*.schema.json"
 npx ajv validate -s schema/citation.schema.json -r "schema/definitions/*.schema.json" \
   -d citation.json --spec=draft2020 -c ajv-formats
 
-# Validate all ontology files (ajv-cli does not read YAML; use the project validator)
-python scripts/validate-ontologies.py
+# Validate your ontologies (ajv-cli does not read YAML; use the project validator)
+# It looks for ajv on the PATH. In the folder of the MIF repository, run once:
+npm ci && export PATH="$PWD/node_modules/.bin:$PATH"
+python scripts/validate-ontologies.py --path .mif/ontologies
 ```
 
 ## Converting Ontologies
@@ -311,14 +324,15 @@ Convert YAML ontologies to JSON-LD:
 
 ```bash
 # Single file
-python scripts/yaml2jsonld.py ontologies/my-ontology.ontology.yaml
+python scripts/yaml2jsonld.py .mif/ontologies/my-project.ontology.yaml
 
-# All ontologies
-python scripts/yaml2jsonld.py --all
+# All ontologies in a folder
+python scripts/yaml2jsonld.py --all --path .mif/ontologies
 ```
 
 ## Next Steps
 
+- Build a whole bundle and check it: [the tutorial](./TUTORIAL-first-bundle.md)
 - Read the [full specification](../SPECIFICATION.md)
 - Explore [example memories](../examples/)
 - Review [schema reference](./SCHEMA-REFERENCE.md)

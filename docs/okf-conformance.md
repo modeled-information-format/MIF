@@ -54,7 +54,7 @@ A bundle conforms to OKF v0.1 when:
 OKF **deliberately refuses to define a content model**: typed relationships,
 contradiction/merge semantics, trust tiers, provenance, and stale-vs-live
 handling are left as open design space. MIF fills that envelope (see
-SPECIFICATION.md §6).
+SPECIFICATION.md §4 to §12).
 
 ---
 
@@ -83,11 +83,11 @@ The validator `scripts/okf_validate.py` enforces, for every concept in every
 bundle:
 
 1. **Type present.** The concept has YAML frontmatter containing `type`.
-2. **No reserved-filename concepts.** No concept document is named `index.md` or
-   `log.md`.
+2. **Reserved filenames are skipped.** A file named `index.md` or `log.md` is never read
+   as a concept, and the validator reports nothing about it.
 3. **Relationship synchronization.** Every frontmatter `relationships` entry has
    a corresponding body markdown link in a `## Relationships` section, and every
-   such body link maps back to a frontmatter entry (SPECIFICATION.md §4.4).
+   such body link maps back to a frontmatter entry (SPECIFICATION.md §5.3).
 4. **Broken links tolerated.** Unresolvable bundle-relative `.md` links are
    reported as warnings, not failures.
 5. **Lossless projection.** The `markdown → json-ld → markdown` round trip is

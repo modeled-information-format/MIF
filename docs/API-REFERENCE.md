@@ -1,5 +1,5 @@
 ---
-id: docs-api-reference
+id: e26c2666-0679-4341-88c2-706581aa0b1f
 type: semantic
 created: '2026-07-01T00:00:00Z'
 diataxis_type: reference
@@ -7,7 +7,11 @@ diataxis_type: reference
 
 # MIF API Reference
 
-This document describes the programmatic interfaces available in MIF.
+This document describes `yaml2jsonld.py`, and how to create and validate MIF documents in
+Python and JavaScript. For the other scripts, run them with `--help`, or see:
+
+- `okf_validate.py` and `mif_convert.py`: [OKF Conformance](./okf-conformance.md)
+- `validate_container.py`: [Container Profile](./CONTAINER-PROFILE.md)
 
 ## Scripts
 
@@ -70,7 +74,7 @@ python scripts/yaml2jsonld.py --all
 
 #### Dependencies
 
-- Python 3.8+
+- Python 3.12+
 - PyYAML (`pip install pyyaml`)
 
 ---
@@ -112,18 +116,20 @@ output = convert_file(
 )
 ```
 
-#### `convert_all_ontologies() -> list`
+#### `convert_all_ontologies(ontologies_dir=None) -> list`
 
-Convert all ontology YAML files in the `ontologies/` directory.
+Convert every `*.ontology.yaml` file under `ontologies_dir`. Without it, the function looks
+in this repository's `ontologies/` folder, which is gone, and returns an empty list.
 
 **Returns:** List of paths to created JSON-LD files
 
 **Example:**
 
 ```python
+from pathlib import Path
 from scripts.yaml2jsonld import convert_all_ontologies
 
-converted = convert_all_ontologies()
+converted = convert_all_ontologies(Path(".mif/ontologies"))
 print(f"Converted {len(converted)} files")
 for path in converted:
     print(f"  - {path}")
@@ -224,13 +230,14 @@ pattern_jsonld = transform_discovery_pattern({
 
 The MIF JSON-LD context provides vocabulary mappings for semantic web compatibility.
 
-**Location:** `schema/ontology/ontology.context.jsonld`
+**Location:** `schema/context.jsonld` for concepts, which the tables below describe.
+Ontologies have their own: `schema/ontology/ontology.context.jsonld`.
 
 ### Core Types
 
 | Type | URI | Description |
 |------|-----|-------------|
-| `Memory` | `mif:Memory` | Memory document |
+| `Concept` | `mif:Concept` | A concept. `Memory` is the deprecated name |
 | `Entity` | `mif:Entity` | Named entity |
 | `Relationship` | `mif:Relationship` | Entity relationship |
 | `EntityReference` | `mif:EntityReference` | Reference to entity |
@@ -254,7 +261,7 @@ The MIF JSON-LD context provides vocabulary mappings for semantic web compatibil
 | Property | URI | Type |
 |----------|-----|------|
 | `content` | `mif:content` | string |
-| `memoryType` | `mif:memoryType` | string |
+| `conceptType` | `mif:conceptType` | `semantic`, `episodic`, or `procedural`. `memoryType` is the deprecated name |
 | `namespace` | `mif:namespace` | string |
 | `created` | `dc:created` | dateTime |
 | `modified` | `dc:modified` | dateTime |
@@ -267,8 +274,8 @@ Reference the context in your JSON-LD documents:
 ```json
 {
   "@context": "https://mif-spec.dev/schema/context.jsonld",
-  "@type": "Memory",
-  "@id": "urn:mif:my-memory",
+  "@type": "Concept",
+  "@id": "urn:mif:550e8400-e29b-41d4-a716-446655440000",
   ...
 }
 ```
@@ -284,7 +291,7 @@ Or extend with custom vocabulary:
       "customField": "myns:customField"
     }
   ],
-  "@type": "Memory",
+  "@type": "Concept",
   "customField": "value"
 }
 ```
@@ -295,57 +302,32 @@ Or extend with custom vocabulary:
 
 ### JSON Schema Validation
 
-Use the JSON schemas programmatically:
+Install `jsonschema` and `rfc3339-validator`. Without the second one, dates are not
+checked, and no message says so.
 
 ```python
 import json
-import jsonschema
 from pathlib import Path
 
-def validate_mif_document(document: dict) -> bool:
-    """Validate a MIF document against the schema."""
+import jsonschema
+from referencing import Registry, Resource
 
-    schema_path = Path("schema/mif.schema.json")
-    with open(schema_path) as f:
-        schema = json.load(f)
-
-    try:
-        jsonschema.validate(document, schema)
-        return True
-    except jsonschema.ValidationError as e:
-        print(f"Validation error: {e.message}")
-        return False
+SCHEMAS = [json.loads(f.read_text()) for f in Path("schema").rglob("*.schema.json")]
+REGISTRY = Registry().with_resources((s["$id"], Resource.from_contents(s)) for s in SCHEMAS)
 
 
-def validate_citation(citation: dict) -> bool:
-    """Validate a citation object."""
-
-    schema_path = Path("schema/citation.schema.json")
-    with open(schema_path) as f:
-        schema = json.load(f)
-
-    try:
-        jsonschema.validate(citation, schema)
-        return True
-    except jsonschema.ValidationError as e:
-        print(f"Validation error: {e.message}")
-        return False
-
-
-def validate_ontology(ontology: dict) -> bool:
-    """Validate an ontology definition."""
-
-    schema_path = Path("schema/ontology/ontology.schema.json")
-    with open(schema_path) as f:
-        schema = json.load(f)
-
-    try:
-        jsonschema.validate(ontology, schema)
-        return True
-    except jsonschema.ValidationError as e:
-        print(f"Validation error: {e.message}")
-        return False
+def errors(document: dict, schema_file: str = "schema/mif.schema.json") -> list[str]:
+    """Every error in the document. An empty list means that it is valid."""
+    validator = jsonschema.Draft202012Validator(
+        json.loads(Path(schema_file).read_text()),
+        registry=REGISTRY,  # finds the schemas that this one refers to, without a network
+        format_checker=jsonschema.FormatChecker(),
+    )
+    return [f"{e.json_path}: {e.message}" for e in validator.iter_errors(document)]
 ```
+
+Pass `schema/citation.schema.json` or `schema/ontology/ontology.schema.json` as
+`schema_file` to check a citation or an ontology.
 
 ### Using ajv (JavaScript/Node.js)
 
@@ -424,11 +406,11 @@ def create_mif_memory(
 
     mif = {
         "@context": "https://mif-spec.dev/schema/context.jsonld",
-        "@type": "Memory",
+        "@type": "Concept",
         "@id": f"urn:mif:{memory_id}",
-        "memoryType": memory_type,
+        "conceptType": memory_type,
         "content": content,
-        "created": datetime.now(timezone.utc).isoformat() + "Z",
+        "created": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
         "namespace": namespace
     }
 
@@ -477,9 +459,9 @@ function createMifMemory(content, options = {}) {
 
   const mif = {
     '@context': 'https://mif-spec.dev/schema/context.jsonld',
-    '@type': 'Memory',
+    '@type': 'Concept',
     '@id': `urn:mif:${memoryId}`,
-    memoryType,
+    conceptType: memoryType,
     content,
     created: new Date().toISOString(),
     namespace
@@ -520,20 +502,7 @@ console.log(JSON.stringify(memory, null, 2));
 |-------|-------|----------|
 | `FileNotFoundError: Context file not found` | Missing `ontology.context.jsonld` | Ensure schema files are present |
 | `ValueError: Empty or invalid YAML file` | Malformed YAML | Check YAML syntax |
-| `ValidationError: '@id' must match pattern` | Invalid URN | Use `urn:mif:` prefix |
-
-### Debugging
-
-Enable verbose output:
-
-```python
-import logging
-logging.basicConfig(level=logging.DEBUG)
-
-# Now conversion will show detailed logs
-from scripts.yaml2jsonld import convert_file
-convert_file(Path("ontology.yaml"))
-```
+| `ValidationError: '@id' must match pattern` | Not a concept identifier | Use `urn:mif:` and a UUID |
 
 ---
 
@@ -541,7 +510,7 @@ convert_file(Path("ontology.yaml"))
 
 | MIF Version | Python | Node.js | JSON Schema Draft |
 |-------------|--------|---------|-------------------|
-| 1.0.x | 3.10+ | 22+ | 2020-12 |
+| 1.x | 3.12+ | 22+ | 2020-12 |
 
 ---
 
