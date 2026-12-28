@@ -83,6 +83,8 @@ def test_broken_links(tmp_path):
         ("```\n- uses [K](/k.md)\n```", 1),
         ("- uses [K](/k.md)\n\n# Notes\n\n- uses [Other](/other.md)", 0),
         ("- see:\n\n      # a comment\n\n- uses [K](/k.md)", 0),
+        ("- see:\n\n      ## a comment\n\n- uses [K](/k.md)", 0),
+        ("- uses [K](/k.md)\n\n   ## Notes\n\n- uses [Other](/other.md)", 0),
         ("- uses [K](/k.md)\n\n### Notes\n\n- uses [Other](/other.md)", 1),
     ],
 )
