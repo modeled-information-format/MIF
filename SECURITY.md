@@ -23,7 +23,7 @@ and [ADR-016](docs/adr/ADR-016-versioned-schema-mirror-publication.md)).
 Every published release is attested (ADR-015): both artifacts carry SLSA build
 provenance, signed keyless via Sigstore. The source tarball additionally carries
 a CycloneDX SBOM attestation. The signer identity is this repository's release workflow, so verify
-with `--signer-workflow` pinned to it.
+with `--signer-workflow` pinned to it, and `--source-ref` pinned to the release tag.
 
 Download and verify a release:
 
@@ -36,18 +36,21 @@ gh release download v1.0.0 --repo modeled-information-format/MIF \
 gh attestation verify mif-1.0.0.tar.gz \
   --repo modeled-information-format/MIF \
   --signer-workflow modeled-information-format/MIF/.github/workflows/release.yml \
+  --source-ref refs/tags/v1.0.0 \
   --predicate-type https://slsa.dev/provenance/v1
 
 # Verify the schema bundle the same way
 gh attestation verify mif-schemas-1.0.0.tar.gz \
   --repo modeled-information-format/MIF \
   --signer-workflow modeled-information-format/MIF/.github/workflows/release.yml \
+  --source-ref refs/tags/v1.0.0 \
   --predicate-type https://slsa.dev/provenance/v1
 
 # Verify the CycloneDX SBOM bound to the source tarball
 gh attestation verify mif-1.0.0.tar.gz \
   --repo modeled-information-format/MIF \
   --signer-workflow modeled-information-format/MIF/.github/workflows/release.yml \
+  --source-ref refs/tags/v1.0.0 \
   --predicate-type https://cyclonedx.org/bom
 ```
 
@@ -58,8 +61,9 @@ trusted attestation; do not use it.
 
 - Every GitHub Actions `uses:` is pinned to a 40-character commit SHA, enforced
   by the `pin-check` gate.
-- Security gates run on every push and pull request: CodeQL and Semgrep (SAST),
+- Security gates run on pushes and pull requests to `main`: CodeQL and Semgrep (SAST),
   OSV (SCA), Trivy (IaC/license), Checkov (IaC policy), Gitleaks and TruffleHog
-  (secrets), ShellCheck, and OpenSSF Scorecard (posture). DAST (OWASP ZAP)
+  (secrets), and ShellCheck. OpenSSF Scorecard (posture) runs on pushes to `main`
+  and on a weekly schedule. DAST (OWASP ZAP)
   against the published site runs on demand and on a weekly schedule. See
   [ADR-015](docs/adr/ADR-015-attested-release-orchestration.md).

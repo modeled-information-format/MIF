@@ -18,7 +18,8 @@ name: release
 #
 #   gh attestation verify mif-1.0.0.tar.gz \
 #     --repo modeled-information-format/MIF \
-#     --signer-workflow modeled-information-format/MIF/.github/workflows/release.yml
+#     --signer-workflow modeled-information-format/MIF/.github/workflows/release.yml \
+#     --source-ref refs/tags/v1.0.0
 #
 # Publication is fail-closed AND draft-first: pushing a v* tag triggers the
 # workflow, which builds, attests, and re-verifies everything BEFORE any
@@ -125,7 +126,12 @@ jobs:
           # snapshotted and committed before tagging. --check fails closed if the
           # mirror (or index.json) is absent or drifts from the canonical bytes,
           # so a tag can never publish a stale or partial schema bundle.
-          python3 scripts/snapshot-schema-version.py "${VERSION}" --check
+          # On a tag, also compare schema/ with public/schema/, so that a release
+          # cannot ship schemas older than their source. Between releases
+          # public/schema/ lags on purpose, so a dry-run does not compare them.
+          SOURCE=()
+          if [ "${GITHUB_EVENT_NAME}" = "push" ]; then SOURCE=(--source); fi
+          python3 scripts/snapshot-schema-version.py "${VERSION}" --check "${SOURCE[@]}"
 
       - name: Build reproducible source tarball
         id: src

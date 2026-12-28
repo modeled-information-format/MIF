@@ -17,10 +17,15 @@ Before making changes to the specification, please open an issue to discuss:
 For specification changes:
 1. Fork the repository
 2. Create a feature branch (`git checkout -b feature/add-xyz-field`)
-3. Make your changes to `SPECIFICATION.md`
-4. Update examples if needed
-5. Update `CHANGELOG.md` under `[Unreleased]`
-6. Submit a pull request
+3. Make your changes to `SPECIFICATION.md`, and run `python scripts/build_spec_pages.py` to
+   regenerate the site pages from it. CI fails when they differ
+4. Edit schemas in `schema/` only. A released folder `public/schema/<version>/` never changes
+5. Update examples if needed
+6. Update `CHANGELOG.md` under `[Unreleased]`
+7. Run the checks that [`validate.yml`](.github/workflows/validate.yml) lists, at least
+   `python scripts/okf_validate.py examples profiles/ai-memory/examples docs/examples/memories`
+8. Submit a pull request. A change of a rule or of a schema also needs a
+   [decision record](docs/adr/README.md)
 
 ### 3. Implement and Share Converters
 
@@ -51,6 +56,8 @@ npx ajv validate -s schema/citation.schema.json -r "schema/definitions/*.schema.
 
 - Additive changes (new optional fields) are preferred
 - Breaking changes require major version bump
+- A minor version MAY refuse a value that the specification never allowed, if the changelog
+  names it. This is no breaking change
 - Use conformance levels to add features progressively
 
 ### Documentation Requirements

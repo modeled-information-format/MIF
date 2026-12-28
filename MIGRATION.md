@@ -25,6 +25,10 @@ python scripts/okf_validate.py <new-bundle>     # should print PASS
 | `*.memory.json` committed beside source | JSON-LD is a **derived** projection (regenerate with `mif_convert.py`) | Markdown is canonical ([Invariant 2](SPECIFICATION.md#invariants)). |
 | Temporal model framed as a "forgetting curve" | Same math, reframed as **validity windows & freshness** | Answers OKF's open "live vs stale" question; the forgetting-curve rationale lives in the AI Memory profile. |
 
+Linked data that was expanded with the 0.1.0 context before June 2026 can hold the old
+vocabulary address, `https://raw.githubusercontent.com/zircote/MIF/main/ns/`. Expand the
+document again, or replace that address with `https://mif-spec.dev/ns/`.
+
 ## Steps the migration script performs
 
 For every `*.memory.md` in the source bundle it:

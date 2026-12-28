@@ -1,5 +1,4 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "MIF Version Constants",
   "description": "Canonical version numbers for MIF specification and components",
   "specification": "1.6.0",
@@ -7,7 +6,10 @@
     "mif": "1.2.0",
     "citation": "1.0.0",
     "ontology": "1.1.1",
-    "entity-reference": "1.0.0"
+    "entity-reference": "1.0.0",
+    "container": "1.0.0",
+    "document-reference": "1.0.0",
+    "relationship-types-config": "1.0.0"
   },
   "ontologies": {
     "mif-base": "1.0.0",

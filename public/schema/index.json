@@ -191,6 +191,11 @@
         "1.5.0": "https://mif-spec.dev/schema/1.5.0/document-reference.schema.json",
         "1.6.0": "https://mif-spec.dev/schema/1.6.0/document-reference.schema.json"
       }
+    },
+    {
+      "id": "relationship-types-config",
+      "canonical": "https://mif-spec.dev/schema/relationship-types-config.schema.json",
+      "versioned": {}
     }
   ]
 }
