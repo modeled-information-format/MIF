@@ -469,6 +469,8 @@ the ends of a relationship by an entity type that it does not know, or that is a
 of one that it does not know. It judges everything else by the ontologies that are there.
 An end whose concept has no entity type is not judged either.
 
+An attribute that the entity type names only in `required` counts as defined.
+
 The inverse of a core type, such as `used-by`, is not a core type itself. A bundle can
 declare it in `.mif/config.yaml`.
 
@@ -2123,8 +2125,8 @@ field in conflict is judged.
 §10.8.7 says which definition of a trait holds when two ontologies of a chain define it.
 
 A trait's `requires` lists MIF fields, such as `citations`. A concept whose entity type
-has the trait MUST have them, and an empty list is a value. This version does not say whether a trait that extends
-another one also takes over its `requires`.
+has the trait MUST have them. An empty list is a value, and `null` is not. This version does
+not say whether a trait that extends another one also takes over its `requires`.
 
 `scripts/validate-ontologies.py` does not check these rules.
 
@@ -2338,6 +2340,11 @@ A symmetric relationship may run against `from` and `to`: it may also start from
 a type that `to` names and lead to one that `from` names. Where it fits in neither
 direction, a tool judges its ends as if it were not symmetric. A core type that §8.2 lists as
 symmetric is symmetric, also where an ontology defines it without `symmetric`.
+
+The two ends of a relationship can name different ontologies. The ontology of the concept
+that holds the relationship says what `from` and `to` are. An end fits when its entity type,
+or a type that it is a subtype of (§7.3.1), is in the list. A subtype counts if the chain of
+that ontology or the chain of the ontology that the end itself names defines it.
 
 An absent `from` or `to` sets no limit. This version does not say what an empty list means.
 

@@ -331,8 +331,8 @@ field in conflict is judged.
 [Extending an Ontology](#extending-an-ontology) says which definition of a trait holds when two ontologies of a chain define it.
 
 A trait's `requires` lists MIF fields, such as `citations`. A concept whose entity type
-has the trait MUST have them, and an empty list is a value. This version does not say whether a trait that extends
-another one also takes over its `requires`.
+has the trait MUST have them. An empty list is a value, and `null` is not. This version does
+not say whether a trait that extends another one also takes over its `requires`.
 
 `scripts/validate-ontologies.py` does not check these rules.
 
@@ -546,6 +546,11 @@ A symmetric relationship may run against `from` and `to`: it may also start from
 a type that `to` names and lead to one that `from` names. Where it fits in neither
 direction, a tool judges its ends as if it were not symmetric. A core type that [Core Relationship Types (Recommended)](/specification/relationship-types/#core-relationship-types-recommended) lists as
 symmetric is symmetric, also where an ontology defines it without `symmetric`.
+
+The two ends of a relationship can name different ontologies. The ontology of the concept
+that holds the relationship says what `from` and `to` are. An end fits when its entity type,
+or a type that it is a subtype of ([Entity Subtyping (`subtype_of`)](/specification/entity-types/#entity-subtyping-subtype_of)), is in the list. A subtype counts if the chain of
+that ontology or the chain of the ontology that the end itself names defines it.
 
 An absent `from` or `to` sets no limit. This version does not say what an empty list means.
 

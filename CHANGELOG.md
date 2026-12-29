@@ -175,7 +175,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and checks dates. SCHEMA-REFERENCE has the missing schemas and fields.
 - The site's introduction no longer calls MIF a format for AI memory (Invariant 6).
 - **Decision records:** dated amendments to ADR-004, 005, 007, 009, 010, 012, 013, 015 to
-  019, and 021. ADR-005: the underscore belongs to the `namespace` value, not to folders.
+  019, 021, 023, and 029. ADR-005: the underscore belongs to the `namespace` value, not to folders.
   ADR-019: the `ontologies` repository serves its files, with the same check of the
   attestation. ADR-026: the formula is accepted, the rest stays proposed.
 - **`docs/okf-conformance.md` was compared with OKF 0.1.** It leaves out one criterion, the
@@ -190,7 +190,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - §12.3 says that PROV statements belong to the provenance node in RDF, and §14.2 which
   values depend on the address of a document.
 - §10.8 describes three fields of an entity type and `confidence_threshold`. §10.8.6 says
-  which trait conflicts are undecided, and that the validator does not check traits.
+  that `validate-ontologies.py` does not check traits.
 - **Compression no longer invites a tool to destroy the original text** (§5.6.3). The
   original SHOULD be kept, and the `## Relationships` section MUST be kept.
 - **Unknown top-level keys:** §15 says what the converter does. It does not carry them,
