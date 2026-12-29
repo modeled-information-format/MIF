@@ -132,9 +132,10 @@ bundle:
     relationship whose concept has no entity type, or where only an ontology that is not in
     the folder can say what the entity type is a subtype of. A `$ref` in the definition of an attribute can only
     lead to its own schema, because nothing is fetched. In the `schema` of an entity type,
-    only `properties` and `required` are checked. The validator gives a warning for each part
-    of an ontology that it cannot check, and for an entity that has attributes and no
-    `entity_type`.
+    only `properties` and `required` are checked. If a definition has a pattern that Python
+    cannot read, no value of it is checked. The validator gives a warning for each part of an
+    ontology that it cannot check, for an entity that is not a mapping, and for one that has
+    attributes and no `entity_type`.
 
 Run it with:
 

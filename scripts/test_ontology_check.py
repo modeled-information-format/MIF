@@ -303,32 +303,51 @@ def test_a_fault_outside_of_an_attribute_does_not_make_its_value_wrong(bench):
     assert "entity_types.berth: the keyword 'allOf' beside 'properties' is not checked" in warnings[1]
 
 
-@pytest.mark.parametrize("definition, codes", [
-    ("{pattern: '^\\p{L}+$'}", []),
-    ("{pattern: 'a{99999999999}'}", []),
-    (f"{{pattern: '{'(' * 3000}{')' * 3000}'}}", []),
-    ("{pattern: '[', maxLength: 2}", ["wrong-value"]),
-    ("{maxLength: 2, pattern: '['}", ["wrong-value"]),
-    ("{patternProperties: {'[': {}}, additionalProperties: false}", []),
-    ("{type: string, patternProperties: {'[': {}, d: {type: number}}, maxLength: 2}", ["wrong-value"]),
+@pytest.mark.parametrize("definition", [
+    "{pattern: '^\\p{L}+$'}",
+    "{pattern: 'a{99999999999}'}",
+    f"{{pattern: '{'(' * 3000}{')' * 3000}'}}",
+    "{maxLength: 2, pattern: '['}",
+    "{not: {pattern: '['}}",
+    "{oneOf: [{pattern: '['}, {const: deep}]}",
+    "{$schema: 'https://json-schema.org/draft/2020-12/schema', pattern: '['}",
+    "{$defs: {n: {pattern: '['}}, $ref: '#/$defs/n'}",
 ])
-def test_only_the_pattern_that_python_cannot_read_is_left_out(bench, definition, codes):
+def test_no_value_is_checked_with_a_pattern_that_python_cannot_read(bench, definition):
     bench.ontology("harbor", NAMESPACES + TRAIT % definition)
     bench.record(entity="{name: Quay, entity_type: berth, depth: deep}")
     _, errors, warnings = _ontology_check.load(bench.ontologies)
-    assert errors == [] and len(warnings) == 1 and "is not checked, because Python cannot read it" in warnings[0]
-    assert [c for c, _ in bench.codes()] == codes
+    assert errors == [] and len(warnings) == 1 and "Python cannot read the pattern" in warnings[0]
+    assert bench.codes() == []
 
 
-@pytest.mark.parametrize("value, codes", [("{deep: 4, d: 4}", []), ("{deep: x}", ["wrong-value"])])
-def test_the_other_patterns_of_a_mapping_are_used(bench, value, codes):
-    bench.ontology("harbor", NAMESPACES + TRAIT % "{patternProperties: {'[': {}, d: {type: number}}, additionalProperties: false}")
-    bench.record(entity=f"{{name: Quay, entity_type: berth, depth: {value}}}")
-    assert [c for c, _ in bench.codes()] == codes
+@pytest.mark.parametrize("patterns", ["{'[': {}}", "{'^x-': {}, '(?i)^y-': {}}"])  # the second pair cannot be joined
+@pytest.mark.parametrize("keyword", ["additionalProperties", "unevaluatedProperties"])
+def test_patterns_for_the_names_of_a_mapping(bench, patterns, keyword):
+    bench.ontology("harbor", NAMESPACES + TRAIT % f"{{patternProperties: {patterns}, {keyword}: false}}")
+    bench.record(entity="{name: Quay, entity_type: berth, depth: {x-a: 1}}")
+    assert bench.codes() == [] and len(_ontology_check.load(bench.ontologies)[2]) == 1
+
+
+def test_a_pattern_in_one_attribute_leaves_the_others_checked(bench):
+    text = "entity_types:\n- {name: berth, base: semantic, schema: {properties: {side: {pattern: '['}, depth: {type: number}}}}\n"
+    bench.ontology("harbor", NAMESPACES + text)
+    bench.record(entity="{name: Quay, entity_type: berth, side: x, depth: deep}")
+    assert bench.codes() == [("wrong-value", "entity.depth")]
+
+
+def test_a_namespace_that_is_not_text_is_a_problem(bench):
+    bench.record()
+    path = bench.records / "quay.md"
+    path.write_text(path.read_text(encoding="utf-8").replace("namespace: _semantic", "namespace: 2024"), encoding="utf-8")
+    problems = okf_validate.ontology_problems(bench.records, bench.ontologies, True)
+    assert [(p["code"], p["severity"]) for p in problems] == [("undeclared-namespace", "error")]
+    assert "not text" in problems[0]["message"]
 
 
 @pytest.mark.parametrize("keywords, count", [
-    ("$ref: '#/$defs/b', $defs: {b: {}}", 1), ("anyOf: [{}]", 1), ("definitions: {}, additionalProperties: true, $comment: x", 0),
+    ("$ref: '#/$defs/b', $defs: {b: {}}", 1), ("anyOf: [{}]", 1), ("not: true", 1),
+    ("definitions: {}, additionalProperties: true, $comment: x", 0), ("additionalProperties: {}", 0),
 ])
 def test_a_rule_beside_the_properties_gives_a_warning(bench, keywords, count):
     bench.ontology("harbor", NAMESPACES + f"entity_types:\n- {{name: berth, base: semantic, schema: {{{keywords}, properties: {{}}}}}}\n")
@@ -336,7 +355,6 @@ def test_a_rule_beside_the_properties_gives_a_warning(bench, keywords, count):
 
 
 @pytest.mark.parametrize("old, new, needle", [
-    ("namespace: _semantic", "namespace: 010", "'namespace' is not text"),
     ("entity: {", "entity: [], extensions: {", "'entity' is not a mapping"),
 ])
 def test_a_field_in_the_wrong_form_gives_a_warning(bench, old, new, needle):
@@ -344,7 +362,7 @@ def test_a_field_in_the_wrong_form_gives_a_warning(bench, old, new, needle):
     path = bench.records / "quay.md"
     path.write_text(path.read_text(encoding="utf-8").replace(old, new.replace(", ", "\n")), encoding="utf-8")
     seen = bench.run(str(bench.records), "--ontologies", str(bench.ontologies))[1]
-    assert needle in seen and "undeclared-namespace" not in seen
+    assert needle in seen
 
 
 @pytest.mark.parametrize("citations, codes", [
@@ -522,11 +540,12 @@ def test_a_name_with_an_underscore_is_named_in_the_message(bench):
     assert [p["code"] for p in problems] == ["undeclared-relationship"] and "'moors_at' is not in lowercase with hyphens" in problems[0]["message"]
 
 
-def test_a_name_that_only_looks_alike_gives_no_hint_about_its_form(bench):
-    bench.ontology("harbor", MOORS)
-    bench.record("heron", 2, entity=FERRY, links=[("moorsat", "/heron.md")])
+@pytest.mark.parametrize("prefix", ["", "tide:"])
+def test_a_name_that_only_looks_alike_gives_no_hint_about_its_form(bench, prefix):
+    bench.ontology("harbor", MOORS.replace("moors-at", f"{prefix}moors-at"))
+    bench.record("heron", 2, entity=FERRY, links=[(f"{prefix}moorsat", "/heron.md")])
     problems = okf_validate.ontology_problems(bench.records, bench.ontologies)
-    assert [p["message"] for p in problems] == ["nothing declares the relationship type 'moorsat'"]
+    assert [p["message"] for p in problems] == [f"nothing declares the relationship type '{prefix}moorsat'"]
 
 
 def test_an_end_without_an_entity_type_is_not_judged(bench):

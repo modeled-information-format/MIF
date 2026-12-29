@@ -695,8 +695,6 @@ def _declared_types(config: dict) -> set[str]:
 def _unchecked_fields(concept: dict) -> list[str]:
     """What a check against the ontology passes over, because its form is wrong."""
     found = []
-    if concept.get("namespace") is not None and not isinstance(concept["namespace"], str):
-        found.append("'namespace' is not text, so it was not checked. Put it in quotes")
     entity = concept.get("entity")
     if entity is not None and not isinstance(entity, dict):
         found.append("'entity' is not a mapping, so it was not checked")

@@ -22,38 +22,7 @@ from _ontology_files import ontology_files, read
 
 ROOT = Path(__file__).resolve().parent.parent
 SCHEMA = json.loads((ROOT / "schema/ontology/ontology.schema.json").read_text(encoding="utf-8"))
-
-
-@cache
-def _pattern_fault(pattern: str) -> str | None:
-    """Why Python cannot read a pattern. JSON Schema has the patterns of JavaScript."""
-    try:
-        re.compile(pattern)
-    except (re.error, OverflowError, RecursionError) as exc:
-        return str(exc)
-    return None
-
-
-def _pattern(validator, pattern, instance, schema):
-    if _pattern_fault(pattern) is None:
-        yield from JSON_SCHEMA["pattern"](validator, pattern, instance, schema) or ()
-
-
-def _pattern_properties(validator, patterns, instance, schema):
-    readable = {pattern: one for pattern, one in patterns.items() if _pattern_fault(pattern) is None}
-    yield from JSON_SCHEMA["patternProperties"](validator, readable, instance, schema) or ()
-
-
-def _additional_properties(validator, value, instance, schema):
-    if not any(_pattern_fault(pattern) for pattern in schema.get("patternProperties", {})):
-        yield from JSON_SCHEMA["additionalProperties"](validator, value, instance, schema) or ()
-
-
-# JSON Schema, without the patterns that Python cannot read. load() gives a warning for each.
-JSON_SCHEMA = jsonschema.Draft202012Validator.VALIDATORS
-Validator = jsonschema.validators.extend(jsonschema.Draft202012Validator, {
-    "pattern": _pattern, "patternProperties": _pattern_properties, "additionalProperties": _additional_properties,
-})
+Validator = jsonschema.Draft202012Validator
 FORMATS = jsonschema.FormatChecker()
 NO_FORMATS = jsonschema.FormatChecker(formats=())  # a pattern can be right, and not for Python
 # What this check uses of the schema of an entity type, and what limits no value.
@@ -87,7 +56,7 @@ CORE_RELATIONSHIPS = frozenset({  # SPECIFICATION.md 8.2
     "relates-to", "derived-from", "supersedes", "conflicts-with", "part-of", "implements",
     "uses", "created", "mentioned-in",
 })
-RELATIONSHIP_NAME = re.compile("[a-z0-9][a-z0-9-]*")
+RELATIONSHIP_NAME = re.compile("([a-z0-9][a-z0-9-]*:)?[a-z0-9][a-z0-9-]*")
 SYMMETRIC_CORE = frozenset({"relates-to", "conflicts-with"})
 BASE_ROOTS = ("semantic", "episodic", "procedural")
 ENTITY_KEYS = frozenset({"name", "entity_type", "entity_id"})  # SPECIFICATION.md 7.6
@@ -100,27 +69,16 @@ def severity(code: str, strict: bool) -> str:
     return "warning" if code == "missing-target" or (code in WARNINGS and not strict) else "error"
 
 
-def _patterns(schema: dict) -> Iterator[str]:
-    named = schema.get("patternProperties")
-    for pattern in (schema.get("pattern"), *(named if isinstance(named, dict) else ())):
-        if isinstance(pattern, str):
-            yield pattern
-
-
-def _schema_warnings(schema: dict) -> Iterator[str]:
-    """What the check of a value cannot do with a JSON Schema, or with one that it uses."""
-    todo, done = [(schema, REGISTRY.resolver_with_root(DRAFT202012.create_resource(schema)))], set()
+def _parts(schema: dict, attribute: dict) -> Iterator[dict | str]:
+    """The definition of an attribute, each JSON Schema in it, and each one that a $ref in it
+    leads to. Text says why a part cannot be used."""
+    todo, done = [(attribute, REGISTRY.resolver_with_root(DRAFT202012.create_resource(schema)))], set()
     while todo:
         one, resolver = todo.pop()
         if not isinstance(one, dict) or id(one) in done:
             continue
         done.add(id(one))
-        name = one.get("format")
-        if isinstance(name, str) and name not in FORMATS.checkers:
-            yield f"the format '{name}' is not checked, because this Python has no check for it"
-        for pattern in _patterns(one):
-            if _pattern_fault(pattern):
-                yield f"the pattern '{pattern}' is not checked, because Python cannot read it: {_pattern_fault(pattern)}"
+        yield one
         for reference in (one.get("$ref"), one.get("$dynamicRef")):
             if isinstance(reference, str):
                 try:
@@ -134,11 +92,39 @@ def _schema_warnings(schema: dict) -> Iterator[str]:
             yield f"a part of the definition cannot be used: {exc}"
 
 
+def _unreadable_pattern(part: dict) -> str | None:
+    """A pattern of a JSON Schema that Python cannot read. JSON Schema has the patterns of
+    JavaScript. jsonschema joins those of `patternProperties` into one."""
+    names = [name for name in part.get("patternProperties") or {} if isinstance(name, str)]
+    for pattern in (part.get("pattern"), *names, "|".join(names)):
+        try:
+            re.compile(pattern if isinstance(pattern, str) else "")
+        except (re.error, OverflowError, RecursionError):
+            return pattern
+    return None
+
+
+def _schema_warnings(schema: dict) -> Iterator[str]:
+    """What the check of a value cannot do with a JSON Schema."""
+    for part in _parts(schema, schema):
+        if isinstance(part, str):
+            yield part
+            continue
+        name, pattern = part.get("format"), _unreadable_pattern(part)
+        if isinstance(name, str) and name not in FORMATS.checkers:
+            yield f"the format '{name}' is not checked, because this Python has no check for it"
+        if pattern:
+            yield f"Python cannot read the pattern '{pattern}', so no value of a definition that uses it is checked"
+
+
 def _value_error(definition: tuple[dict, dict], value: object) -> str | None:
     """Why the definition of an attribute does not allow a value. A definition comes with the
     schema that it is in, which a $ref can lead to. Nothing is fetched: the registry has only
-    the schemas of JSON Schema itself."""
+    the schemas of JSON Schema itself. With a pattern that Python cannot read, nobody can
+    tell, and load() gives a warning."""
     schema, attribute = definition
+    if any(isinstance(part, dict) and _unreadable_pattern(part) for part in _parts(schema, attribute)):
+        return None
     try:
         validator = Validator(schema, registry=REGISTRY, format_checker=FORMATS)
         error = next(validator.descend(value, attribute), None)
@@ -198,7 +184,8 @@ def load(folder: Path) -> tuple[Ontologies, list[str], list[str]]:
     warnings += [
         f"{files[oid]}: entity_types.{t['name']}: the keyword '{k}' beside 'properties' is not checked"
         for oid, data in found.items() for t in data.get("entity_types") or []
-        for k, value in (t.get("schema") or {}).items() if k not in USED_KEYWORDS and not k.startswith("x-") and value is not True
+        for k, value in (t.get("schema") or {}).items() if k not in USED_KEYWORDS and not k.startswith("x-")
+        if not (k in ("additionalProperties", "unevaluatedProperties") and value in (True, {}))
     ]
     warnings += [f"{files[oid]}: no ontology of the chain of '{oid}' defines the trait '{t}'" for oid in found for t in ontologies.unknown_traits(oid)]
     return ontologies, errors, warnings
@@ -413,7 +400,9 @@ class Ontologies:
         if version is not None and version not in ("latest", loaded):
             yield "version-mismatch", "ontology.version", f"it names version {version} of '{oid}', and {loaded} is there"
         namespace = concept.get("namespace")
-        if isinstance(namespace, str) and with_underscore(namespace) not in self.namespaces(oid):
+        if namespace is not None and not isinstance(namespace, str):
+            yield "undeclared-namespace", "namespace", "the namespace is not text. Put it in quotes"
+        elif namespace is not None and with_underscore(namespace) not in self.namespaces(oid):
             yield "undeclared-namespace", "namespace", f"'{oid}' does not declare the namespace {namespace}"
         entity = concept.get("entity")
         if isinstance(entity, dict) and isinstance(entity.get("entity_type"), str):
