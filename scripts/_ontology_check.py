@@ -80,7 +80,7 @@ def _value_problem(definition: tuple[dict, dict], value: object) -> tuple[str | 
         error = next(validator.descend(value, attribute), None)
     except Exception as exc:  # jsonschema raises many kinds for a definition or a value that it cannot use
         reason = f"{type(exc).__name__}: {exc}".split("\n")[0][:200]  # the text can hold a whole schema
-        return None, f"this value was not checked, because Python cannot use its definition ({reason})"
+        return None, f"this value was not checked, because the check against its definition failed ({reason})"
     return ("wrong-value", error.message) if error else None
 
 
@@ -336,13 +336,11 @@ class Ontologies:
 
         With a parent that is not there, nobody can tell what is unknown or undeclared."""
         oid = ontology_id(concept)
-        if not isinstance(concept.get("namespace"), (str, type(None))):
-            yield "undeclared-namespace", "namespace", "the namespace is not text. Put it in quotes"
         for problem in self._concept_problems(oid, concept, relationships, declared, find):
             if oid not in self.by_id or self.is_whole(oid) or problem[0] not in UNKNOWN:
                 yield problem
 
-    def _concept_problems(self, oid, concept, relationships, declared, find) -> Iterator[tuple[str, str, str]]:
+    def _concept_problems(self, oid, concept, relationships, declared, find) -> Iterator[tuple[str | None, str, str]]:
         if oid not in self.by_id:
             yield "ontology-not-found", "ontology.id", f"the ontology '{oid}' is not there"
             for i, _, target in relationships:
@@ -353,7 +351,9 @@ class Ontologies:
         if version is not None and version not in ("latest", loaded):
             yield "version-mismatch", "ontology.version", f"it names version {version} of '{oid}', and {loaded} is there"
         namespace = concept.get("namespace")
-        if isinstance(namespace, str) and with_underscore(namespace) not in self.namespaces(oid):
+        if namespace is not None and not isinstance(namespace, str):
+            yield "undeclared-namespace", "namespace", "the namespace is not text. Put it in quotes"
+        elif namespace is not None and with_underscore(namespace) not in self.namespaces(oid):
             yield "undeclared-namespace", "namespace", f"'{oid}' does not declare the namespace {namespace}"
         entity = concept.get("entity")
         if isinstance(entity, dict) and isinstance(entity.get("entity_type"), str):
@@ -361,7 +361,7 @@ class Ontologies:
         for i, kind, target in relationships:
             yield from ((code, f"relationships[{i}]", text) for code, text in self._relationship_problems(oid, concept, kind, target, declared, find))
 
-    def _entity_problems(self, oid: str, concept: dict, entity: dict) -> Iterator[tuple[str, str, str]]:
+    def _entity_problems(self, oid: str, concept: dict, entity: dict) -> Iterator[tuple[str | None, str, str]]:
         name = entity["entity_type"]
         entry = self.defined(oid, "entity_types").get(name)
         if entry is None:

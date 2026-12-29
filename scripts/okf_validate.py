@@ -678,7 +678,8 @@ def _read_concept(path: Path) -> dict:
 def ontology_problems(records: Path, ontologies: Path, strict: bool = False) -> list[dict]:
     """Check each concept of a bundle against the ontology that it names (SPECIFICATION.md
     4.3). `ontologies` is the folder of the ontology files. Each problem has the keys of
-    test/ontology-check/README.md, with a message and the file of a concept."""
+    test/ontology-check/README.md, with a message and the file of a concept. A value that could
+    not be checked is left out; validate_bundle gives a warning for it."""
     return [p for p in _ontology_problems(records, _ontology_check.load(ontologies)[0], strict) if p["code"]]
 
 

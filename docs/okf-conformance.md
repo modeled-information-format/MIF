@@ -141,11 +141,12 @@ Exit code `0` means every concept conforms.
 
 ## 4. The check against an ontology
 
-With `--ontologies <folder>`, each problem line ends with a code in brackets, such as
-`[wrong-value]`. [`codes.yaml`](../test/ontology-check/codes.yaml) explains each code, and
+With `--ontologies <folder>`, each problem of a concept, or of the definitions that it
+uses, ends with a code in brackets, such as `[wrong-value]`. An error about an ontology
+file has no code, and neither has a warning about something that was not checked. [`codes.yaml`](../test/ontology-check/codes.yaml) explains each code, and
 SPECIFICATION.md §4.3 has the rules. A problem that another check in section 3 already
 reports appears once, without a code: a broken path (4), an undeclared type with a
-prefix (7), and a bundle without concepts.
+prefix (7), a `urn:mif:` target with `--resolve-links` (9), and a bundle without concepts.
 
 **How serious a problem is:**
 
@@ -160,8 +161,10 @@ prefix (7), and a bundle without concepts.
 
 **What gives a warning, because it is not checked:**
 
-- a value whose definition Python cannot use, for example because it has a pattern that
-  only JavaScript has, or a `$ref` to another file. Nothing is fetched;
+- a value that cannot be compared with its definition, for example because the definition
+  has a pattern that only JavaScript has, or a `$ref` that leads nowhere. Nothing is
+  fetched. A fault found before that point is still an error, so the result can depend on
+  the order of the rules in the definition;
 - a keyword in the `schema` of an entity type that limits it, other than `properties` and
   `required`;
 - a trait that no ontology of the chain defines;
@@ -173,8 +176,11 @@ The warnings about traits and keywords are for every ontology in the folder.
 **What is not checked, without a warning:**
 
 - a concept that names no ontology;
+- whether something is defined or declared, while an ontology of the chain is missing. The
+  missing ontology is an error;
 - `from` and `to`, for an end of a relationship whose concept has no entity type, or where
   only a missing ontology can say what the entity type is a subtype of;
-- a `format` that the installed Python packages do not know;
+- a `format` that the installed Python packages do not know, so the result can differ
+  between computers;
 - the rules for `subtype_of` (SPECIFICATION.md §7.3.1), which
   `scripts/validate-ontologies.py` checks.

@@ -320,14 +320,12 @@ def test_a_pattern_in_one_attribute_leaves_the_others_checked(bench):
 
 
 @pytest.mark.parametrize("value", ["2024", "no"])
-@pytest.mark.parametrize("ontology", ["harbor", "gone"])
-def test_a_namespace_that_is_not_text_is_a_problem(bench, ontology, value):
-    bench.record(ontology=ontology)
+def test_a_namespace_that_is_not_text_is_a_problem(bench, value):
+    bench.record()
     path = bench.records / "quay.md"
     path.write_text(path.read_text(encoding="utf-8").replace("namespace: _semantic", f"namespace: {value}"), encoding="utf-8")
     problems = okf_validate.ontology_problems(bench.records, bench.ontologies, True)
-    assert [p["code"] for p in problems] == ["undeclared-namespace", *["ontology-not-found"] * (ontology == "gone")]
-    assert problems[0]["severity"] == "error"
+    assert [(p["code"], p["severity"]) for p in problems] == [("undeclared-namespace", "error")]
     assert "not text" in problems[0]["message"]
 
 
@@ -374,7 +372,7 @@ def test_attributes_without_an_entity_type_give_a_warning(bench):
 def test_a_wrong_address_in_a_definition_is_no_crash(bench):
     bench.ontology("harbor", NAMESPACES + TRAIT % "{$id: 'https://example.org/a', items: {$id: 'http://[x'}}")
     bench.record(entity="{name: Quay, entity_type: berth, depth: [4]}")
-    assert "depth: " in bench.run(str(bench.records), "--ontologies", str(bench.ontologies))[1]  # its form depends on the package rfc3987
+    assert "entity.depth: this value was not checked" in bench.run(str(bench.records), "--ontologies", str(bench.ontologies))[1]
 
 
 def test_an_end_is_not_judged_when_one_ontology_names_an_unknown_supertype(bench):

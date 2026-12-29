@@ -136,7 +136,7 @@ discovery:
 ## Full Validation
 
 ```bash
-# Every check, with the parent ontologies in the same folder. Run both in a MIF checkout
+# More checks, with the parent ontologies in the same folder. Run both in a MIF checkout
 npm ci && export PATH="$PWD/node_modules/.bin:$PATH"   # once: the script looks for ajv on the PATH
 python scripts/validate-ontologies.py --path <folder>
 ```
