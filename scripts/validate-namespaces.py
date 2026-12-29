@@ -44,7 +44,7 @@ def get_ontology_namespaces(ontology: dict) -> set[str]:
 
     def traverse_namespaces(ns_dict: dict, prefix: str = ""):
         for name, config in ns_dict.items():
-            path = f"{prefix}{name}" if prefix else name
+            path = f"{prefix}{name}"
             namespaces.add(path)
             if isinstance(config, dict):
                 traverse_namespaces(config.get("children") or {}, f"{path}/")

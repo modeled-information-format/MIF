@@ -469,11 +469,12 @@ def _concept_ids(bundle: Path, unread: list[Path] | None = None) -> dict[str, Pa
 
 
 def _linked_bundle_ids(
-    bundle: Path, config: dict | None
+    bundle: Path, config: dict | None, roots: list[Path] | None = None
 ) -> tuple[list[tuple[str, dict[str, Path]]], list[str]]:
     """Read each declared linked bundle. Returns ([(name, ids)], warnings), in
     the order declared. A bundle that cannot be read is in the list with no
-    ids, so the order of the others does not change."""
+    ids, so the order of the others does not change. Adds the folder of each one
+    that was read to ``roots``."""
     linked: list[tuple[str, dict[str, Path]]] = []
     warnings: list[str] = []
     seen: set[str] = set()
@@ -532,6 +533,8 @@ def _linked_bundle_ids(
             linked.append((name, {}))
             continue
         linked.append((name, ids))
+        if roots is not None:
+            roots.append(resolved_root)
     return linked, warnings
 
 
@@ -709,13 +712,10 @@ def _ontology_problems(bundle: Path, ontologies: _ontology_check.Ontologies, str
 
     config, config_errors = _load_relationship_types_config(bundle)
     declared = None if config_errors else _declared_types(config or {})
-    linked = _linked_bundle_ids(bundle, config)[0]
-    holders = [_concept_ids(bundle), *(ids for _, ids in linked)]
-    # A bundle that cannot be read is in the list without ids.
     roots = [bundle.resolve()]
-    for name, ids in linked:
-        location = next(entry["location"] for entry in config["linked_bundles"] if entry["name"] == name)
-        roots += [(bundle / location).resolve()] if ids else []
+    linked = _linked_bundle_ids(bundle, config, roots)[0]
+    holders = [_concept_ids(bundle), *(ids for _, ids in linked)]
+    for _, ids in linked:
         concepts.update((path.resolve(), _read_concept(path)) for path in ids.values() if path.resolve() not in concepts)
 
     def find(target: str, source: Path) -> dict | None:
@@ -918,6 +918,8 @@ def validate_bundle(
         if count and not names_ontology:
             warnings.append(f"{_shown(bundle)}: no concept names an ontology, so none was checked against one")
         for problem in _ontology_problems(bundle, ontologies, strict_ontologies):
+            if problem["code"] == "no-records":
+                continue  # main() reports it, with the name of the bundle
             if "file" in problem:
                 where = f"{_shown(problem['file'])}: "
             else:

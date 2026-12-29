@@ -185,7 +185,7 @@ def test_namespaces_are_listed(tmp_path):
     code, seen = run("validate-namespaces.py", "--path", tmp_path)
     assert code == 0 and "successfully" not in seen
     assert "_procedural/lab-protocols (" in seen
-    ontology(tmp_path / "b.ontology.yaml", "b", "namespaces:\n  procedural: { children: { lab-protocols: {} } }\n")
+    ontology(tmp_path / "b.ontology.yaml", "b", "namespaces:\n  2024: {}\n  procedural: { children: { lab-protocols: {} } }\n")
     assert "_procedural/lab-protocols (" not in run("validate-namespaces.py", "--path", tmp_path)[1]
 
 

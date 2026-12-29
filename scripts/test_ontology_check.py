@@ -128,6 +128,34 @@ def test_an_ontology_without_a_usable_id_gives_a_warning(bench):
     assert "'ontology' has no usable id" in bench.run(str(bench.records), "--ontologies", str(bench.ontologies))[1]
 
 
+def test_an_empty_bundle_is_reported_once(bench):
+    code, seen = bench.run(str(bench.records), "--ontologies", str(bench.ontologies))
+    assert code == 1 and "FAILED with 1 error(s)" in seen
+
+
+def test_a_concept_with_an_endless_alias_is_named(bench):
+    bench.record()
+    (bench.records / "loop.md").write_text("---\nextra: &x [*x]\n---\n\nText.\n", encoding="utf-8")
+    code, seen = bench.run(str(bench.records), "--ontologies", str(bench.ontologies))
+    assert code == 1 and "loop.md" in seen and "Traceback" not in seen
+
+
+def test_a_linked_bundle_without_any_id_is_still_read(bench, tmp_path):
+    (tmp_path / "pier").mkdir()
+    (tmp_path / "pier/quay.md").write_text("---\ntype: semantic\n---\n\nText.\n", encoding="utf-8")
+    (bench.records / ".mif").mkdir()
+    (bench.records / ".mif/config.yaml").write_text("linked_bundles:\n- {name: pier, location: ../pier}\n", encoding="utf-8")
+    bench.record(links=[("relates-to", "../pier/quay.md")])
+    assert bench.codes() == []
+
+
+def test_traits_that_extend_each_other_give_no_other_problem(bench):
+    trait = "{extends: [%s], fields: {depth: {type: number}}}"
+    bench.ontology("harbor", NAMESPACES + f"traits:\n  a: {trait % 'b'}\n  b: {trait % 'a'}\nentity_types:\n- {{name: berth, base: semantic, traits: [a, b]}}\n")
+    bench.record()
+    assert bench.codes() == []
+
+
 def test_a_missing_target_is_reported_once(bench):
     bench.record(links=[("relates-to", "/gone.md"), ("relates-to", f"urn:mif:{ID % 9}")])
     code, seen = bench.run(str(bench.records), "--ontologies", str(bench.ontologies), "--resolve-links", "--strict-ontologies")
@@ -196,7 +224,13 @@ def test_an_unknown_trait_is_a_warning(bench):
     ("date-time", "2016-12-31T23:59:60Z", True),
     ("time", "10:00:00Z", True),
     ("time", "10:00:00", False),
-    ("time", "25:00:00Z", False),
+    ("time", "24:00:00Z", False),
+    ("time", "10:60:00Z", False),
+    ("time", "10:00:60Z", False),
+    ("time", "23:59:60Z", True),
+    ("date-time", "2017-01-01T05:29:60+05:30", True),
+    ("date-time", "0001-01-01T00:00:60+05:30", False),
+    ("date-time", "2026-01-01T10:00:00+05:60", False),
     ("uri", "not an address", False),
 ])
 def test_a_format_is_checked(bench, form, value, right):
@@ -205,17 +239,42 @@ def test_a_format_is_checked(bench, form, value, right):
     assert bench.codes() == ([] if right else [("wrong-value", "entity.opened")])
 
 
-@pytest.mark.parametrize("definition, code", [
-    ("{$ref: '#/nope'}", ["wrong-value"]),
-    ("{enum: [4], $ref: '#/enum/x'}", ["wrong-value"]),
-    ("{$ref: '#'}", ["wrong-value"]),
-    ("{default: {$ref: '#/nope'}}", []),
-    ("{$defs: {n: {type: number}}, $ref: '#/$defs/n'}", []),
+TRAIT = "traits:\n  deep: {fields: {depth: %s}}\nentity_types:\n- {name: berth, base: semantic, traits: [deep]}\n"
+OWN = "entity_types:\n- {name: berth, base: semantic, schema: {$defs: {n: {type: number}, t: {type: string}}, properties: {depth: %s}}}\n"
+
+
+@pytest.mark.parametrize("text, definition, code", [
+    (OWN, "{$ref: '#/$defs/n'}", []),
+    (OWN, "{$ref: '#/$defs/t'}", ["wrong-value"]),
+    (TRAIT, "{$defs: {n: {type: string}}, $ref: '#/$defs/n'}", ["wrong-value"]),
+    (TRAIT, "{default: {$ref: '#/nope', format: pdf}}", []),
+    (TRAIT, "{allOf: [{$ref: '#'}]}", ["wrong-value"]),
 ])
-def test_a_reference_in_a_definition(bench, definition, code):
-    bench.ontology("harbor", NAMESPACES + f"entity_types:\n- {{name: berth, base: semantic, schema: {{properties: {{depth: {definition}}}}}}}\n")
+def test_a_reference_in_a_definition(bench, text, definition, code):
+    bench.ontology("harbor", NAMESPACES + text % definition)
     bench.record()
     assert [c for c, _ in bench.codes()] == code
+    assert _ontology_check.load(bench.ontologies)[1:] == ([], [])
+
+
+@pytest.mark.parametrize("definition, needle", [
+    ("{$ref: '#/nope'}", "leads to no schema"),
+    ("{enum: [4], $ref: '#/enum'}", "leads to no schema"),
+    ("{enum: [4], $ref: '#/enum/x'}", "leads to no schema"),
+    ("{minimum: 4, $ref: '#/minimum/x'}", "leads to no schema"),
+    ("{type: array, items: {$ref: '#/nope'}}", "leads to no schema"),
+    ("{$ref: '#'}", "leads back to itself"),
+])
+def test_a_reference_that_leads_nowhere_is_an_error_of_the_file(bench, definition, needle):
+    bench.ontology("harbor", NAMESPACES + TRAIT % definition)
+    errors = _ontology_check.load(bench.ontologies)[1]
+    assert len(errors) == 1 and "traits.deep.depth" in errors[0] and needle in errors[0]
+
+
+def test_a_reference_to_another_address_is_not_fetched(bench, tmp_path):
+    (tmp_path / "remote.json").write_text('{"type": "number"}', encoding="utf-8")
+    bench.ontology("harbor", NAMESPACES + TRAIT % f"{{$ref: '{(tmp_path / 'remote.json').as_uri()}'}}")
+    assert "leads to no schema" in _ontology_check.load(bench.ontologies)[1][0]
 
 
 def test_a_namespace_can_have_a_number_as_its_name(bench):
