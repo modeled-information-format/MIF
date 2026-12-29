@@ -1,6 +1,10 @@
-"""Which ontology files a folder holds. Shared by the validators."""
+"""Which ontology files a folder holds, and what a file says. Shared by the validators."""
 import re
 from pathlib import Path
+
+import yaml
+
+import mif_convert
 
 # vendor-ontologies.py puts copies of the same ontologies in these folders.
 COPIES = re.compile(r"latest|v(\d+)|(\d+)\.(\d+)\.(\d+)(.*)")
@@ -39,3 +43,28 @@ def ontology_files(folders: list[Path]) -> list[Path]:
                 place, version = folder.joinpath(*parts[:i], *parts[i + 1 :]), _version(parts[i])
             newest[place] = max((version, f), newest.get(place, (version, f)))
     return sorted({f for _, f in newest.values()})
+
+
+def read(path: Path) -> object:
+    """The YAML of a file, with every key as text, as in JSON: a namespace can have the name
+    2024. A key that is there twice raises ValueError."""
+    loader = yaml.SafeLoader(path.read_text(encoding="utf-8"))
+    try:
+        root = loader.get_single_node()
+        todo, done = [root], set()
+        while todo:
+            node = todo.pop()
+            if id(node) in done:
+                continue
+            done.add(id(node))
+            if isinstance(node, yaml.MappingNode):
+                for key, value in node.value:
+                    if isinstance(key, yaml.ScalarNode) and key.tag != "tag:yaml.org,2002:merge":
+                        key.tag = "tag:yaml.org,2002:str"
+                    todo.append(value)
+            elif isinstance(node, yaml.SequenceNode):
+                todo += node.value
+        mif_convert.refuse_repeated_keys(loader, root, lines_before=0)  # it reads the tags
+        return mif_convert.stringify_datetimes(loader.construct_document(root)) if root else None
+    finally:
+        loader.dispose()

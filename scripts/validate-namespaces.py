@@ -13,8 +13,8 @@ from pathlib import Path
 
 import yaml
 
-from _ontology_check import read, with_underscore
-from _ontology_files import ontology_files
+from _ontology_check import with_underscore
+from _ontology_files import ontology_files, read
 
 
 FRONTMATTER_PATTERN = re.compile(r"^---\n(.*?)\n---", re.DOTALL)

@@ -197,6 +197,12 @@ def test_an_ontology_that_cannot_be_read_is_named(tmp_path):
     assert "_procedural/lab-protocols (" not in seen
 
 
+def test_an_ontology_with_a_repeated_key_is_an_error(tmp_path):
+    ontology(tmp_path / "a.ontology.yaml", "a", "relationships: {}\nrelationships: {}\n")
+    code, seen = run("validate-ontologies.py", "--path", tmp_path)
+    assert code == 1 and "'relationships' is there twice" in seen
+
+
 def test_a_large_batch_is_checked_in_groups(monkeypatch):
     calls = []
 

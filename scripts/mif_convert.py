@@ -391,11 +391,13 @@ def roundtrip_file(md_path: Path) -> str | None:
         frontmatter, body = parse_markdown(md_path.read_text(encoding="utf-8"))
         # Serialize and re-parse the JSON-LD to mimic a real on-disk projection.
         jsonld = json.loads(to_json(md_to_jsonld(frontmatter, body)))
+        fm2, body2 = jsonld_to_md(jsonld)
+        recovered = serialize_markdown(fm2, body2)
+        expected = serialize_markdown(frontmatter, body)
     except (OSError, ValueError) as exc:
         return f"{md_path}: {exc}"
-    fm2, body2 = jsonld_to_md(jsonld)
-    recovered = serialize_markdown(fm2, body2)
-    expected = serialize_markdown(frontmatter, body)
+    except RecursionError:
+        return f"{md_path}: the frontmatter is nested too deeply"
     if recovered != expected:
         unknown = unknown_frontmatter_keys(frontmatter)
         if unknown:

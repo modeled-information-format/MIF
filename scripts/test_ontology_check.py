@@ -136,9 +136,11 @@ def test_an_empty_bundle_is_reported_once(bench):
 def test_a_concept_with_an_endless_alias_is_named(bench):
     bench.record()
     (bench.records / "loop.md").write_text("---\nextra: &x [*x]\n---\n\nText.\n", encoding="utf-8")
-    (bench.records / "deep.md").write_text(f"---\nextra: {'[' * 2000}{']' * 2000}\n---\n\nText.\n", encoding="utf-8")
+    for levels in (100, 200, 300, 400, 2000):  # reading, converting and writing each have their own limit
+        text = f"---\nextra: {'[' * levels}{']' * levels}\n---\n\nText.\n"
+        (bench.records / f"deep{levels}.md").write_text(text, encoding="utf-8")
     code, seen = bench.run(str(bench.records), "--ontologies", str(bench.ontologies))
-    assert code == 1 and "loop.md" in seen and "deep.md" in seen and "Traceback" not in seen
+    assert code == 1 and "loop.md" in seen and "deep2000.md" in seen and "Traceback" not in seen
 
 
 def test_a_linked_bundle_without_any_id_is_still_read(bench, tmp_path):
@@ -258,6 +260,7 @@ OWN = "entity_types:\n- {name: berth, base: semantic, schema: {$defs: {n: {type:
     (TRAIT, "{$ref: '#'}", ["wrong-value"]),
     (TRAIT, "{x-types: {n: {type: depth}}, $ref: '#/x-types/n'}", ["wrong-value"]),
     (TRAIT, "{type: string, multipleOf: 0.5}", ["wrong-value"]),
+    (OWN.replace("properties:", "allOf: [{properties: {depth: {maximum: 1}}}], properties:"), "{type: number}", []),
 ])
 def test_a_definition_is_used_as_json_schema_says(bench, text, definition, code):
     bench.ontology("harbor", NAMESPACES + text % definition)
@@ -268,7 +271,8 @@ def test_a_definition_is_used_as_json_schema_says(bench, text, definition, code)
 
 @pytest.mark.parametrize("definition", [
     "{$ref: '#/nope'}", "{enum: [4], $ref: '#/enum/x'}", "{minimum: 4, $ref: '#/minimum/x'}",
-    "{type: array, items: {$ref: '#/nope'}}", "{$ref: 'REMOTE'}",
+    "{type: array, items: {$ref: '#/nope'}}", "{$ref: 'REMOTE'}", "{$dynamicRef: '#/nope'}",
+    "{$ref: '#/x-types/n', x-types: {n: {$ref: '#/nope'}}}",
 ])
 def test_a_reference_that_cannot_be_followed(bench, tmp_path, definition):
     (tmp_path / "remote.json").write_text('{"type": "number"}', encoding="utf-8")
@@ -290,6 +294,35 @@ def test_a_definition_that_is_nested_too_deeply_is_named(bench):
     bench.ontology("harbor", NAMESPACES + TRAIT % ("{items: " * 400 + "{}" + "}" * 400))
     errors = _ontology_check.load(bench.ontologies)[1]
     assert len(errors) == 1 and "harbor.ontology.yaml: cannot be read" in errors[0]
+
+
+def test_a_fault_outside_of_an_attribute_does_not_make_its_value_wrong(bench):
+    bench.ontology("harbor", NAMESPACES + OWN.replace("properties:", "allOf: [{$ref: '#/nope'}], properties:") % "{type: number}")
+    bench.record()
+    assert bench.codes() == [] and len(_ontology_check.load(bench.ontologies)[2]) == 1
+
+
+def test_a_wrong_address_in_a_definition_is_no_crash(bench):
+    bench.ontology("harbor", NAMESPACES + TRAIT % "{$id: 'https://example.org/a', items: {$id: 'http://[x'}}")
+    _, errors, warnings = _ontology_check.load(bench.ontologies)  # which one it is depends on the package rfc3987
+    assert len(errors + warnings) == 1 and "traits.deep.depth" in (errors + warnings)[0]
+
+
+def test_an_end_is_not_judged_when_one_ontology_names_an_unknown_supertype(bench):
+    two = "entity_types:\n- {name: berth, base: semantic}\n- {name: ferry, base: semantic}\nrelationships:\n  moors-at: {from: [ferry], to: [berth]}\n"
+    bench.ontology("harbor", NAMESPACES + two)
+    bench.ontology("pier", NAMESPACES + "entity_types:\n- {name: ferry, base: semantic, subtype_of: [pontoon]}\n", extends="gone")
+    bench.record("heron", 2, entity=FERRY, links=[("moors-at", "/otter.md")])
+    bench.record("otter", 3, ontology="pier", entity=FERRY)
+    assert bench.codes() == [("ontology-not-found", "ontology.extends[0]")]
+
+
+def test_a_config_that_cannot_be_used_makes_no_path_a_missing_one(bench, tmp_path):
+    (tmp_path / "pier.md").write_text("Text.\n", encoding="utf-8")
+    (bench.records / ".mif").mkdir()
+    (bench.records / ".mif/config.yaml").write_text(f"deep: {'[' * 2000}{']' * 2000}\n", encoding="utf-8")
+    bench.record(links=[("relates-to", "../pier.md")])
+    assert bench.codes() == []
 
 
 def test_an_end_is_judged_when_one_ontology_knows_the_type(bench):

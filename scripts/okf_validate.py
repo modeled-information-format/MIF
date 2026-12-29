@@ -228,7 +228,7 @@ def _load_relationship_types_config(bundle: Path) -> tuple[dict | None, list[str
         return None, [f"{config_path}: could not be read: {exc}"]
     try:
         config = yaml.safe_load(text)
-    except (yaml.YAMLError, ValueError) as exc:  # ValueError: an impossible date
+    except (yaml.YAMLError, ValueError, RecursionError) as exc:  # ValueError: an impossible date
         return None, [f"{config_path}: invalid YAML: {exc}"]
     if config is None:  # empty, or only comments
         config = {}
@@ -732,7 +732,8 @@ def _ontology_problems(bundle: Path, ontologies: _ontology_check.Ontologies, str
             return None
         path = path.resolve()
         # A file outside the bundle and its linked bundles is not read, and is no target.
-        return concepts.get(path, {} if any(path.is_relative_to(root) for root in roots) else None)
+        # Without a usable config, nobody can tell what the linked bundles are.
+        return concepts.get(path, {} if config_errors or any(path.is_relative_to(root) for root in roots) else None)
 
     used: set[str] = set()
     for path, resolved in paths.items():
