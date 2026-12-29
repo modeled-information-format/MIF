@@ -10,6 +10,13 @@ entity_types:
       required: [name]
       properties:
         name: { type: string }
+  - name: jetty
+    base: semantic
+    subtype_of: [pontoon]
+    schema:
+      required: [name]
+      properties:
+        name: { type: string }
 relationships:
   next-to:
     from: [ferry]

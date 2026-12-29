@@ -55,7 +55,7 @@ def _ontology_faults(folder: Path, ids: set[str], missing: set[str]) -> list[str
     """What is wrong with the ontologies of a case. Adds their ids to `ids`. The ontologies
     in `missing` are expected to extend one that is not there."""
     faults, parents = [], []
-    for path in sorted(folder.glob("*.ontology.yaml")):
+    for path in sorted(folder.rglob("*.ontology.yaml")):
         try:
             data = load(path)
         except yaml.YAMLError:
@@ -127,7 +127,7 @@ def case_faults(suite: Path, name: str) -> list[str]:
         found = any((case / folder).rglob(pattern))
         if found == (expected.get("empty") == folder):
             faults.append(f"{folder} is {'not ' if found else ''}empty, and expected.yaml does not say so")
-        others = [f.name for f in (case / folder).glob("*") if f.is_file() and not f.match(pattern) and f.name not in (".mif", ".gitkeep")]
+        others = [f.name for f in (case / folder).rglob("*") if f.is_file() and not f.match(pattern) and f.parent.name != ".mif" and f.name != ".gitkeep"]
         faults += [f"{folder}/{f} does not belong in a case" for f in others]
     ids: dict[str, set[str]] = {"ontology": set(), "record": set()}
     missing = {
@@ -278,8 +278,9 @@ def test_a_fault_in_a_case_is_reported(suite, name, file, old, new, needle):
     assert any(needle in fault for fault in faults), faults
 
 
-@pytest.mark.parametrize("path", ["notes.txt", "records/notes.txt", "ontologies/harbor.yaml"])
+@pytest.mark.parametrize("path", ["notes.txt", "records/notes.txt", "records/boats/notes.txt", "ontologies/harbor.yaml"])
 def test_a_file_that_does_not_belong_is_reported(suite, path):
+    (suite / "cases" / "valid-record" / path).parent.mkdir(exist_ok=True)
     (suite / "cases" / "valid-record" / path).write_text("x", encoding="utf-8")
     assert [f for f in case_faults(suite, "valid-record") if "does not belong" in f]
 
