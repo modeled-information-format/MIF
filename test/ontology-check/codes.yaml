@@ -33,10 +33,10 @@ undeclared-relationship:
     .mif/config.yaml declares it
   severity: error
 forbidden-source:
-  meaning: `from` does not allow the entity type of the record
+  meaning: The `from` of the relationship does not allow the entity type of the record
   severity: error
 forbidden-target:
-  meaning: `to` does not allow the entity type of the record that the relationship leads to
+  meaning: The `to` of the relationship does not allow the entity type of the record that the relationship leads to
   severity: error
 missing-target:
   meaning: >-
