@@ -21,7 +21,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 try:
     from _ontology_files import read  # noqa: E402  (local module, path set above)
 except ImportError as exc:
-    print(f"Error: {exc}. Install PyYAML with: pip install pyyaml", file=sys.stderr)
+    advice = "Install PyYAML with: pip install pyyaml" if exc.name == "yaml" else "The other files of scripts/ have to be beside it"
+    print(f"Error: {exc}. {advice}", file=sys.stderr)
     sys.exit(1)
 
 

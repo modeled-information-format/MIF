@@ -303,20 +303,48 @@ def test_a_fault_outside_of_an_attribute_does_not_make_its_value_wrong(bench):
     assert "entity_types.berth: the keyword 'allOf' beside 'properties' is not checked" in warnings[1]
 
 
-@pytest.mark.parametrize("definition", ["{pattern: '^\\p{L}+$'}", "{patternProperties: {'[': {}}}"])
-def test_a_pattern_that_python_cannot_read_gives_a_warning(bench, definition):
+@pytest.mark.parametrize("definition, codes", [
+    ("{pattern: '^\\p{L}+$'}", []),
+    ("{pattern: 'a{99999999999}'}", []),
+    (f"{{pattern: '{'(' * 3000}{')' * 3000}'}}", []),
+    ("{pattern: '[', maxLength: 2}", ["wrong-value"]),
+    ("{maxLength: 2, pattern: '['}", ["wrong-value"]),
+    ("{patternProperties: {'[': {}}, additionalProperties: false}", []),
+    ("{type: string, patternProperties: {'[': {}, d: {type: number}}, maxLength: 2}", ["wrong-value"]),
+])
+def test_only_the_pattern_that_python_cannot_read_is_left_out(bench, definition, codes):
     bench.ontology("harbor", NAMESPACES + TRAIT % definition)
     bench.record(entity="{name: Quay, entity_type: berth, depth: deep}")
     _, errors, warnings = _ontology_check.load(bench.ontologies)
     assert errors == [] and len(warnings) == 1 and "is not checked, because Python cannot read it" in warnings[0]
-    assert bench.codes() == []
+    assert [c for c, _ in bench.codes()] == codes
 
 
-def test_a_namespace_that_yaml_reads_as_a_number_is_checked(bench):
+@pytest.mark.parametrize("value, codes", [("{deep: 4, d: 4}", []), ("{deep: x}", ["wrong-value"])])
+def test_the_other_patterns_of_a_mapping_are_used(bench, value, codes):
+    bench.ontology("harbor", NAMESPACES + TRAIT % "{patternProperties: {'[': {}, d: {type: number}}, additionalProperties: false}")
+    bench.record(entity=f"{{name: Quay, entity_type: berth, depth: {value}}}")
+    assert [c for c, _ in bench.codes()] == codes
+
+
+@pytest.mark.parametrize("keywords, count", [
+    ("$ref: '#/$defs/b', $defs: {b: {}}", 1), ("anyOf: [{}]", 1), ("definitions: {}, additionalProperties: true, $comment: x", 0),
+])
+def test_a_rule_beside_the_properties_gives_a_warning(bench, keywords, count):
+    bench.ontology("harbor", NAMESPACES + f"entity_types:\n- {{name: berth, base: semantic, schema: {{{keywords}, properties: {{}}}}}}\n")
+    assert len(_ontology_check.load(bench.ontologies)[2]) == count
+
+
+@pytest.mark.parametrize("old, new, needle", [
+    ("namespace: _semantic", "namespace: 010", "'namespace' is not text"),
+    ("entity: {", "entity: [], extensions: {", "'entity' is not a mapping"),
+])
+def test_a_field_in_the_wrong_form_gives_a_warning(bench, old, new, needle):
     bench.record()
     path = bench.records / "quay.md"
-    path.write_text(path.read_text(encoding="utf-8").replace("namespace: _semantic", "namespace: 2024"), encoding="utf-8")
-    assert bench.codes() == [("undeclared-namespace", "namespace")]
+    path.write_text(path.read_text(encoding="utf-8").replace(old, new.replace(", ", "\n")), encoding="utf-8")
+    seen = bench.run(str(bench.records), "--ontologies", str(bench.ontologies))[1]
+    assert needle in seen and "undeclared-namespace" not in seen
 
 
 @pytest.mark.parametrize("citations, codes", [
@@ -335,6 +363,7 @@ def test_attributes_without_an_entity_type_give_a_warning(bench):
     bench.record(entity="{name: Quay, depth: deep}")
     assert "'entity' has no usable entity_type" in bench.run(*args)[1]
     bench.record(entity="{name: Quay}")
+    bench.record("zed", 2, ontology="", entity="{name: Zed, depth: deep}")  # it names no ontology
     assert "WARN" not in bench.run(*args)[1]
 
 
@@ -491,6 +520,13 @@ def test_a_name_with_an_underscore_is_named_in_the_message(bench):
     bench.record("heron", 2, entity=FERRY, links=[("moors_at", "/heron.md")])
     problems = okf_validate.ontology_problems(bench.records, bench.ontologies)
     assert [p["code"] for p in problems] == ["undeclared-relationship"] and "'moors_at' is not in lowercase with hyphens" in problems[0]["message"]
+
+
+def test_a_name_that_only_looks_alike_gives_no_hint_about_its_form(bench):
+    bench.ontology("harbor", MOORS)
+    bench.record("heron", 2, entity=FERRY, links=[("moorsat", "/heron.md")])
+    problems = okf_validate.ontology_problems(bench.records, bench.ontologies)
+    assert [p["message"] for p in problems] == ["nothing declares the relationship type 'moorsat'"]
 
 
 def test_an_end_without_an_entity_type_is_not_judged(bench):

@@ -22,11 +22,42 @@ from _ontology_files import ontology_files, read
 
 ROOT = Path(__file__).resolve().parent.parent
 SCHEMA = json.loads((ROOT / "schema/ontology/ontology.schema.json").read_text(encoding="utf-8"))
-Validator = jsonschema.Draft202012Validator
+
+
+@cache
+def _pattern_fault(pattern: str) -> str | None:
+    """Why Python cannot read a pattern. JSON Schema has the patterns of JavaScript."""
+    try:
+        re.compile(pattern)
+    except (re.error, OverflowError, RecursionError) as exc:
+        return str(exc)
+    return None
+
+
+def _pattern(validator, pattern, instance, schema):
+    if _pattern_fault(pattern) is None:
+        yield from JSON_SCHEMA["pattern"](validator, pattern, instance, schema) or ()
+
+
+def _pattern_properties(validator, patterns, instance, schema):
+    readable = {pattern: one for pattern, one in patterns.items() if _pattern_fault(pattern) is None}
+    yield from JSON_SCHEMA["patternProperties"](validator, readable, instance, schema) or ()
+
+
+def _additional_properties(validator, value, instance, schema):
+    if not any(_pattern_fault(pattern) for pattern in schema.get("patternProperties", {})):
+        yield from JSON_SCHEMA["additionalProperties"](validator, value, instance, schema) or ()
+
+
+# JSON Schema, without the patterns that Python cannot read. load() gives a warning for each.
+JSON_SCHEMA = jsonschema.Draft202012Validator.VALIDATORS
+Validator = jsonschema.validators.extend(jsonschema.Draft202012Validator, {
+    "pattern": _pattern, "patternProperties": _pattern_properties, "additionalProperties": _additional_properties,
+})
 FORMATS = jsonschema.FormatChecker()
 NO_FORMATS = jsonschema.FormatChecker(formats=())  # a pattern can be right, and not for Python
 # What this check uses of the schema of an entity type, and what limits no value.
-USED_KEYWORDS = frozenset({"properties", "required", "type", "title", "description", "examples", "default", "deprecated", "readOnly", "writeOnly"})
+USED_KEYWORDS = frozenset({"properties", "required", "type", "title", "description", "examples", "default", "deprecated", "readOnly", "writeOnly", "definitions", "$defs", "$schema", "$id", "$anchor", "$dynamicAnchor", "$comment"})
 DATE_TIME = re.compile(r"(\d{4}-\d\d-\d\d[Tt](?:[01]\d|2[0-3]):\d\d:)(\d\d)((?:\.\d+)?(?:[Zz]|[+-](?:[01]\d|2[0-3]):[0-5]\d))", re.ASCII)
 
 
@@ -56,6 +87,7 @@ CORE_RELATIONSHIPS = frozenset({  # SPECIFICATION.md 8.2
     "relates-to", "derived-from", "supersedes", "conflicts-with", "part-of", "implements",
     "uses", "created", "mentioned-in",
 })
+RELATIONSHIP_NAME = re.compile("[a-z0-9][a-z0-9-]*")
 SYMMETRIC_CORE = frozenset({"relates-to", "conflicts-with"})
 BASE_ROOTS = ("semantic", "episodic", "procedural")
 ENTITY_KEYS = frozenset({"name", "entity_type", "entity_id"})  # SPECIFICATION.md 7.6
@@ -87,10 +119,8 @@ def _schema_warnings(schema: dict) -> Iterator[str]:
         if isinstance(name, str) and name not in FORMATS.checkers:
             yield f"the format '{name}' is not checked, because this Python has no check for it"
         for pattern in _patterns(one):
-            try:
-                re.compile(pattern)
-            except re.error as exc:
-                yield f"the pattern '{pattern}' is not checked, because Python cannot read it: {exc}"
+            if _pattern_fault(pattern):
+                yield f"the pattern '{pattern}' is not checked, because Python cannot read it: {_pattern_fault(pattern)}"
         for reference in (one.get("$ref"), one.get("$dynamicRef")):
             if isinstance(reference, str):
                 try:
@@ -112,8 +142,6 @@ def _value_error(definition: tuple[dict, dict], value: object) -> str | None:
     try:
         validator = Validator(schema, registry=REGISTRY, format_checker=FORMATS)
         error = next(validator.descend(value, attribute), None)
-    except re.error:  # load() gives a warning about the pattern
-        return None
     except Exception as exc:  # jsonschema raises many kinds for a definition or a value that it cannot use
         return f"it cannot be checked against its definition ({type(exc).__name__})"
     return error.message if error else None
@@ -170,7 +198,7 @@ def load(folder: Path) -> tuple[Ontologies, list[str], list[str]]:
     warnings += [
         f"{files[oid]}: entity_types.{t['name']}: the keyword '{k}' beside 'properties' is not checked"
         for oid, data in found.items() for t in data.get("entity_types") or []
-        for k in t.get("schema") or {} if k not in USED_KEYWORDS and not k.startswith(("$", "x-"))
+        for k, value in (t.get("schema") or {}).items() if k not in USED_KEYWORDS and not k.startswith("x-") and value is not True
     ]
     warnings += [f"{files[oid]}: no ontology of the chain of '{oid}' defines the trait '{t}'" for oid in found for t in ontologies.unknown_traits(oid)]
     return ontologies, errors, warnings
@@ -385,8 +413,7 @@ class Ontologies:
         if version is not None and version not in ("latest", loaded):
             yield "version-mismatch", "ontology.version", f"it names version {version} of '{oid}', and {loaded} is there"
         namespace = concept.get("namespace")
-        namespace = None if namespace is None else str(namespace)  # YAML reads 2024 as a number
-        if namespace is not None and with_underscore(namespace) not in self.namespaces(oid):
+        if isinstance(namespace, str) and with_underscore(namespace) not in self.namespaces(oid):
             yield "undeclared-namespace", "namespace", f"'{oid}' does not declare the namespace {namespace}"
         entity = concept.get("entity")
         if isinstance(entity, dict) and isinstance(entity.get("entity_type"), str):
@@ -428,7 +455,7 @@ class Ontologies:
                 return
             message = f"nothing declares the relationship type '{kind}'"
             for name in names:
-                if re.sub("[-_]", "", name).lower() == kind.replace("-", ""):
+                if not RELATIONSHIP_NAME.fullmatch(name) and re.sub("[-_]", "", name).lower() == kind.replace("-", ""):
                     message = f"the ontology's name '{name}' is not in lowercase with hyphens, as the type of a relationship has to be"
             yield "undeclared-relationship", message
             return

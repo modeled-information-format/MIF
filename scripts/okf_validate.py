@@ -692,6 +692,19 @@ def _declared_types(config: dict) -> set[str]:
     return {f"{prefix}:{_kebab(name)}" if prefix else _kebab(name) for prefix, name in names}
 
 
+def _unchecked_fields(concept: dict) -> list[str]:
+    """What a check against the ontology passes over, because its form is wrong."""
+    found = []
+    if concept.get("namespace") is not None and not isinstance(concept["namespace"], str):
+        found.append("'namespace' is not text, so it was not checked. Put it in quotes")
+    entity = concept.get("entity")
+    if entity is not None and not isinstance(entity, dict):
+        found.append("'entity' is not a mapping, so it was not checked")
+    elif entity and not isinstance(entity.get("entity_type"), str) and entity.keys() - {"name", "entity_id"}:
+        found.append("'entity' has no usable entity_type, so its attributes were not checked")
+    return found
+
+
 def _ontology_problems(bundle: Path, ontologies: _ontology_check.Ontologies, strict: bool) -> list[dict]:
     problems: list[dict] = []
 
@@ -827,14 +840,12 @@ def validate_bundle(
             errors.append(f"{rel_name}: {exc}")
             continue
 
-        if _ontology_check.ontology_id(frontmatter) is not None:
-            names_ontology = True
-        elif ontologies is not None and "ontology" in frontmatter:
-            warnings.append(f"{rel_name}: 'ontology' has no usable id, so the concept was not checked against one")
-        entity = frontmatter.get("entity")
-        if names_ontology and ontologies is not None and isinstance(entity, dict) and not isinstance(entity.get("entity_type"), str):
-            if entity.keys() - {"name", "entity_id"}:
-                warnings.append(f"{rel_name}: 'entity' has no usable entity_type, so its attributes were not checked")
+        if ontologies is not None:
+            if _ontology_check.ontology_id(frontmatter) is not None:
+                names_ontology = True
+                warnings.extend(f"{rel_name}: {w}" for w in _unchecked_fields(frontmatter))
+            elif "ontology" in frontmatter:
+                warnings.append(f"{rel_name}: 'ontology' has no usable id, so the concept was not checked against one")
 
         # (1) frontmatter must carry a type field.
         if not frontmatter.get("type"):
