@@ -1,5 +1,7 @@
 # Cases that okf_validate.py does not pass yet. Take a case off the list when it passes.
 - config-relationships
+- config-relationships-unprefixed
+- core-beside-underscore
 - core-relationships
 - core-symmetric-ends
 - forbidden-ends
@@ -13,8 +15,10 @@
 - not-symmetric
 - ontology-not-found
 - parent-not-found
+- parent-not-found-inherited
 - relationship-conflict
 - relationship-conflict-settled
+- relationship-descriptions
 - relationship-fields
 - relationship-fields-valid
 - relationship-same-ends

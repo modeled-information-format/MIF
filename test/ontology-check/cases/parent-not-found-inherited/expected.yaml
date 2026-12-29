@@ -1,0 +1,7 @@
+description: What the ontology that is not there may define is not reported as unknown or undeclared
+clean_case: namespace-inherited
+problems:
+  - code: ontology-not-found
+    ontology: harbor
+    place: ontology.extends[0]
+    severity: error
