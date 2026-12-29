@@ -456,18 +456,25 @@ these problems, with this severity:
 | The concept's `type` is not the `base` of its entity type | Error |
 | An attribute has a value that its definition does not allow | Error |
 | An attribute that the entity type requires, or a MIF field that one of its traits requires, is missing | Error |
-| The relationship type is not a core type (§8.2), and neither the chain nor `.mif/config.yaml` (§8.3) declares it | Error |
+| The relationship type is not one of the nine core types (§8.2), and neither the chain nor `.mif/config.yaml` (§8.3) declares it | Error |
 | `from` or `to` of the relationship does not allow the concept at that end (§10.8.8) | Error |
 | The definitions of a trait field (§10.8.6) or of a relationship field (§10.8.7) are in conflict | Error |
 | No ontology of the chain declares the concept's namespace | Warning, or an error in strict mode |
-| Neither the entity type nor one of its traits defines an attribute | Warning, or an error in strict mode |
+| Neither the entity type nor one of its traits defines an attribute, other than the three fields that every entity can have (§7.6) | Warning, or an error in strict mode |
 | The target of a relationship cannot be found, also not in a linked bundle | Warning, also in strict mode. The concept stays valid (§5.3.1) |
 
 Where an ontology of the chain cannot be found, it may define what the others do not. The
-tool then does not report that something is not defined or not declared.
+tool then does not report that something is not defined or not declared, and does not judge
+the ends of a relationship by an entity type that it does not know.
+
+The inverse of a core type, such as `used-by`, is not a core type itself. A bundle can
+declare it in `.mif/config.yaml`.
+
+A conflict is reported once, for the ontology where it arises. JSON Schema leaves it to a
+tool whether `format` limits a value, and so does this section.
 
 Strict mode is an option of the tool, and not its default. A tool that finds no
-concepts, or no ontologies, MUST NOT report success.
+concepts, or no ontologies, MUST NOT report success. It then has no other problem to report.
 
 The folder `test/ontology-check/` of the MIF repository has an example of each
 problem, and of similar concepts without it, for use by any tool.
