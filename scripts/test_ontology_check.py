@@ -121,6 +121,13 @@ def test_a_bundle_where_no_concept_names_an_ontology_gives_a_warning(bench):
     assert code == 0 and "no concept names an ontology" in seen
 
 
+def test_an_ontology_without_a_usable_id_gives_a_warning(bench):
+    bench.record()
+    path = bench.records / "quay.md"
+    path.write_text(path.read_text(encoding="utf-8").replace("ontology: {id: harbor}", "ontology: harbor"), encoding="utf-8")
+    assert "'ontology' has no usable id" in bench.run(str(bench.records), "--ontologies", str(bench.ontologies))[1]
+
+
 def test_a_missing_target_is_reported_once(bench):
     bench.record(links=[("relates-to", "/gone.md"), ("relates-to", f"urn:mif:{ID % 9}")])
     code, seen = bench.run(str(bench.records), "--ontologies", str(bench.ontologies), "--resolve-links", "--strict-ontologies")
@@ -135,7 +142,7 @@ def test_a_missing_target_is_reported_once(bench):
     ("entity_types:\n- name: berth\n", "'base' is a required property"),
     ("entity_types:\n- {name: berth, base: semantic}\n- {name: berth, base: semantic}\n", "'berth' is there twice"),
     ("traits:\n  a: {}\n  a: {}\n", "the key 'a' is there twice, again in line 6"),
-    ("entity_types:\n- {name: berth, base: semantic, schema: {properties: {depth: {$ref: '#/nope'}}}}\n", "the $ref '#/nope' leads nowhere"),
+    ("discovery: &d {patterns: [*d]}\n", "cannot be read"),
     ("traits:\n  deep:\n    fields:\n      depth: { type: string, pattern: '[' }\n", "traits.deep.depth is not a valid JSON Schema"),
 ])
 def test_an_unusable_ontology_is_an_error(bench, text, needle):
@@ -186,12 +193,29 @@ def test_an_unknown_trait_is_a_warning(bench):
     ("date-time", "2026-01-01T10:00:00", False),
     ("date-time", "2026-13-01T10:00:00Z", False),
     ("date-time", "2026-01-01T10:00:00.5Z", True),
+    ("date-time", "2016-12-31T23:59:60Z", True),
+    ("time", "10:00:00Z", True),
+    ("time", "10:00:00", False),
+    ("time", "25:00:00Z", False),
     ("uri", "not an address", False),
 ])
 def test_a_format_is_checked(bench, form, value, right):
     bench.ontology("harbor", NAMESPACES + BERTH.replace("format: date ", f"format: {form} "))
     bench.record(entity=f"{{name: Quay, entity_type: berth, depth: 4, opened: '{value}'}}")
     assert bench.codes() == ([] if right else [("wrong-value", "entity.opened")])
+
+
+@pytest.mark.parametrize("definition, code", [
+    ("{$ref: '#/nope'}", ["wrong-value"]),
+    ("{enum: [4], $ref: '#/enum/x'}", ["wrong-value"]),
+    ("{$ref: '#'}", ["wrong-value"]),
+    ("{default: {$ref: '#/nope'}}", []),
+    ("{$defs: {n: {type: number}}, $ref: '#/$defs/n'}", []),
+])
+def test_a_reference_in_a_definition(bench, definition, code):
+    bench.ontology("harbor", NAMESPACES + f"entity_types:\n- {{name: berth, base: semantic, schema: {{properties: {{depth: {definition}}}}}}}\n")
+    bench.record()
+    assert [c for c, _ in bench.codes()] == code
 
 
 def test_a_namespace_can_have_a_number_as_its_name(bench):
@@ -280,8 +304,10 @@ def test_a_linked_bundle_can_be_named_by_a_path(bench):
     linked.record("quay", 1, entity=FERRY)
     (bench.records / ".mif").mkdir()
     (bench.records / ".mif/config.yaml").write_text("linked_bundles:\n- {name: pier, location: ../pier}\n", encoding="utf-8")
-    bench.record("heron", 2, entity=FERRY, links=[("moors-at", "../pier/quay.md")])
-    assert bench.codes() == [("forbidden-target", "relationships[0]")]
+    (linked.records / "index.md").write_text("# Index\n", encoding="utf-8")
+    links = [("moors-at", "../pier/quay.md"), ("moors-at", "../pier/index.md"), ("moors-at", "../pier/gone.md")]
+    bench.record("heron", 2, entity=FERRY, links=links)
+    assert bench.codes() == [("forbidden-target", "relationships[0]"), ("missing-target", "relationships[2]")]
 
 
 def test_a_concept_that_is_a_symbolic_link_has_its_links_where_it_is(bench):
@@ -297,7 +323,15 @@ def test_a_config_that_cannot_be_used_brings_no_other_errors(bench):
     (bench.records / ".mif").mkdir()
     (bench.records / ".mif/config.yaml").write_text("relationship_types: 5\n", encoding="utf-8")
     bench.record(links=[("farm:breeds-with", "/quay.md"), ("relates-to", f"urn:mif:{ID % 9}"), ("sails-to", "/quay.md")])
-    assert bench.codes() == [("undeclared-relationship", "relationships[2]")]
+    assert bench.codes() == []
+
+
+def test_a_type_that_the_config_does_not_declare_is_reported_once(bench):
+    (bench.records / ".mif").mkdir()
+    (bench.records / ".mif/config.yaml").write_text("relationship_types:\n- {name: SailsTo, namespace: farm}\n", encoding="utf-8")
+    bench.record(links=[("farm:breeds-with", "/quay.md")])
+    code, seen = bench.run(str(bench.records), "--ontologies", str(bench.ontologies))
+    assert code == 1 and "FAILED with 1 error(s)" in seen
 
 
 def test_a_name_with_an_underscore_is_named_in_the_message(bench):

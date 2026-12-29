@@ -15,7 +15,6 @@ from typing import Callable, Iterator
 
 import jsonschema
 import referencing.exceptions
-import referencing.jsonschema
 import yaml
 
 import mif_convert
@@ -25,7 +24,8 @@ ROOT = Path(__file__).resolve().parent.parent
 SCHEMA = json.loads((ROOT / "schema/ontology/ontology.schema.json").read_text(encoding="utf-8"))
 Validator = jsonschema.Draft202012Validator
 FORMATS = jsonschema.FormatChecker()
-DATE_TIME = re.compile(r"\d{4}-\d\d-\d\d[Tt]\d\d:\d\d:\d\d(\.\d+)?([Zz]|[+-]\d\d:\d\d)", re.ASCII)
+TIME = r"\d\d:\d\d:\d\d(\.\d+)?([Zz]|[+-]\d\d:\d\d)"
+DATE_TIME = re.compile(rf"\d{{4}}-\d\d-\d\d[Tt]{TIME}", re.ASCII)
 
 
 @FORMATS.checks("date-time", raises=ValueError)
@@ -33,7 +33,15 @@ def _is_date_time(value: object) -> bool:
     """RFC 3339. jsonschema leaves this format out without the package rfc3339-validator."""
     if not isinstance(value, str):
         return True
-    return bool(DATE_TIME.fullmatch(value)) and bool(datetime.fromisoformat(value.upper()))
+    if not DATE_TIME.fullmatch(value):
+        return False
+    return bool(datetime.fromisoformat(value.upper().replace(":60", ":59", 1)))  # a leap second
+
+
+@FORMATS.checks("time", raises=ValueError)
+def _is_time(value: object) -> bool:
+    """RFC 3339. jsonschema has an older form of this format, without a time zone."""
+    return not isinstance(value, str) or _is_date_time(f"2000-01-01T{value}")
 
 
 CORE_RELATIONSHIPS = frozenset({  # SPECIFICATION.md 8.2
@@ -43,6 +51,7 @@ CORE_RELATIONSHIPS = frozenset({  # SPECIFICATION.md 8.2
 SYMMETRIC_CORE = frozenset({"relates-to", "conflicts-with"})
 BASE_ROOTS = ("semantic", "episodic", "procedural")
 ENTITY_KEYS = frozenset({"name", "entity_type", "entity_id"})  # SPECIFICATION.md 7.6
+UNKNOWN = frozenset({"unknown-type", "undeclared-attribute", "undeclared-namespace", "undeclared-relationship"})
 WARNINGS = frozenset({"undeclared-attribute", "undeclared-namespace", "missing-target"})
 
 
@@ -76,16 +85,25 @@ def _read(path: Path) -> object:
         loader.dispose()
 
 
-def _keyword_values(schema: object, keyword: str) -> Iterator[str]:
-    """Each text that a JSON Schema has for a keyword, at any depth."""
+def _formats(schema: object) -> Iterator[str]:
+    """Each `format` of a JSON Schema, at any depth."""
     if isinstance(schema, dict):
-        if isinstance(schema.get(keyword), str):
-            yield schema[keyword]
+        if isinstance(schema.get("format"), str):
+            yield schema["format"]
         for value in schema.values():
-            yield from _keyword_values(value, keyword)
+            yield from _formats(value)
     elif isinstance(schema, list):
         for value in schema:
-            yield from _keyword_values(value, keyword)
+            yield from _formats(value)
+
+
+def _value_error(schema: dict, value: object) -> str | None:
+    """Why the definition of an attribute does not allow a value."""
+    try:
+        error = next(Validator(schema, format_checker=FORMATS).iter_errors(value), None)
+    except (referencing.exceptions.Unresolvable, RecursionError, ValueError):
+        return "it cannot be checked, because a $ref in its definition leads nowhere, or back to itself"
+    return error.message if error else None
 
 
 def _field_schemas(data: dict) -> list[tuple[str, dict]]:
@@ -108,13 +126,6 @@ def _content_errors(data: dict) -> list[str]:
             Validator.check_schema(schema)
         except jsonschema.SchemaError as exc:
             errors.append(f"{place} is not a valid JSON Schema: {exc.message}")
-            continue
-        root = referencing.jsonschema.DRAFT202012.create_resource(schema)
-        for reference in _keyword_values(schema, "$ref"):
-            try:
-                referencing.Registry().resolver_with_root(root).lookup(reference)
-            except referencing.exceptions.Unresolvable:
-                errors.append(f"{place}: the $ref '{reference}' leads nowhere")
     return errors
 
 
@@ -127,7 +138,7 @@ def load(folder: Path) -> tuple[Ontologies, list[str], list[str]]:
     for path in ontology_files([folder]):
         try:
             data = _read(path)
-        except (OSError, ValueError, yaml.YAMLError) as exc:
+        except (OSError, ValueError, RecursionError, yaml.YAMLError) as exc:
             errors.append(f"{path}: cannot be read: {exc}")
             continue
         problems = [e.message for e in Validator(SCHEMA).iter_errors(data)] or _content_errors(data)
@@ -142,13 +153,13 @@ def load(folder: Path) -> tuple[Ontologies, list[str], list[str]]:
     ontologies = Ontologies(found)
     errors += [f"{files[oid]}: '{oid}' extends itself, directly or through another ontology" for oid in ontologies.cycles()]
     errors += [f"{files[oid]}: the trait '{t}' extends itself, directly or through another trait" for oid in found for t in ontologies.trait_cycles(oid)]
-    formats = {f for data in found.values() for _, schema in _field_schemas(data) for f in _keyword_values(schema, "format")}
+    formats = {f for data in found.values() for _, schema in _field_schemas(data) for f in _formats(schema)}
     warnings = [f"{folder}: the format '{f}' is not checked, because this Python has no check for it" for f in sorted(formats - FORMATS.checkers.keys())]
     warnings += [f"{files[oid]}: no ontology of the chain of '{oid}' defines the trait '{t}'" for oid in found for t in ontologies.unknown_traits(oid)]
     return ontologies, errors, warnings
 
 
-def _namespace(path: str) -> str:
+def with_underscore(path: str) -> str:
     """The path with the underscore form of a base-type root (SPECIFICATION.md 10.2)."""
     return f"_{path}" if path.split("/")[0] in BASE_ROOTS else path
 
@@ -190,6 +201,10 @@ class Ontologies:
     def cycles(self) -> list[str]:
         return [o for o in self.by_id if any(p in self.by_id and o in self.chain(p) for p in self.parents(o))]
 
+    def is_whole(self, oid: str) -> bool:
+        """Whether every ontology of the chain is there."""
+        return all(p in self.by_id for one in self.chain(oid) for p in self.parents(one))
+
     def trait_cycles(self, oid: str) -> list[str]:
         """The traits of the chain that extend themselves. One that a parent has already is
         the parent's."""
@@ -213,7 +228,7 @@ class Ontologies:
     def unknown_traits(self, oid: str) -> list[str]:
         """The traits that the ontology itself names, and that its chain does not define. With
         a parent that is not there, nobody can tell."""
-        if any(p not in self.by_id for one in self.chain(oid) for p in self.parents(one)):
+        if not self.is_whole(oid):
             return []
         entries = [*(self.by_id[oid].get("entity_types") or []), *({"traits": t.get("extends")} for t in (self.by_id[oid].get("traits") or {}).values())]
         return sorted({t for entry in entries for t in entry.get("traits") or []} - self.defined(oid, "traits").keys())
@@ -228,7 +243,7 @@ class Ontologies:
         return merged
 
     def namespaces(self, oid: str) -> frozenset[str]:
-        return frozenset(_namespace(p) for one in self.chain(oid) for p in _paths(self.by_id[one].get("namespaces")))
+        return frozenset(with_underscore(p) for one in self.chain(oid) for p in _paths(self.by_id[one].get("namespaces")))
 
     def statement(self, oid: str, relationship: str, field: str) -> tuple[object, bool]:
         """(value, conflict) of one field of a relationship: from the nearest ontology that
@@ -305,7 +320,7 @@ class Ontologies:
                 yield "trait-conflict", f"entity_types.{name}.{field}", "its traits define this field differently"
         for name in self.defined(oid, "relationships"):
             fields = {f for one in self.chain(oid) for f in (self.by_id[one].get("relationships") or {}).get(name) or {}}
-            for field in sorted(fields):
+            for field in sorted(fields - {"description"}):  # it is for people
                 if self.statement(oid, name, field)[1] and not any(self.statement(p, name, field)[1] for p in parents):
                     yield "relationship-conflict", f"relationships.{name}.{field}", "ontologies that it extends state this field differently"
 
@@ -320,8 +335,15 @@ class Ontologies:
 
         The body of the concept is its `content`. `relationships` has the index, the type and the target of each one. `declared` holds
         the types that .mif/config.yaml declares, or None if that file cannot be used. `find` gives the concept that a target
-        names, an empty one for a target that is no concept, and None for a missing one."""
+        names, an empty one for a target that is no concept, and None for a missing one.
+
+        With a parent that is not there, nobody can tell what is unknown or undeclared."""
         oid = ontology_id(concept)
+        for problem in self._concept_problems(oid, concept, relationships, declared, find):
+            if oid not in self.by_id or self.is_whole(oid) or problem[0] not in UNKNOWN:
+                yield problem
+
+    def _concept_problems(self, oid, concept, relationships, declared, find) -> Iterator[tuple[str, str, str]]:
         if oid not in self.by_id:
             yield "ontology-not-found", "ontology.id", f"the ontology '{oid}' is not there"
             for i, _, target in relationships:
@@ -332,7 +354,7 @@ class Ontologies:
         if version is not None and version not in ("latest", loaded):
             yield "version-mismatch", "ontology.version", f"it names version {version} of '{oid}', and {loaded} is there"
         namespace = concept.get("namespace")
-        if isinstance(namespace, str) and _namespace(namespace) not in self.namespaces(oid):
+        if isinstance(namespace, str) and with_underscore(namespace) not in self.namespaces(oid):
             yield "undeclared-namespace", "namespace", f"'{oid}' does not declare the namespace {namespace}"
         entity = concept.get("entity")
         if isinstance(entity, dict) and isinstance(entity.get("entity_type"), str):
@@ -358,9 +380,9 @@ class Ontologies:
             yield "missing-attribute", field, f"a trait of the entity type '{name}' requires it"
         for key, value in entity.items():
             if key in fields:
-                error = next(Validator(fields[key], format_checker=FORMATS).iter_errors(value), None)
+                error = _value_error(fields[key], value)
                 if error:
-                    yield "wrong-value", f"entity.{key}", error.message
+                    yield "wrong-value", f"entity.{key}", error
             elif key not in ENTITY_KEYS | conflicts | required:
                 yield "undeclared-attribute", f"entity.{key}", f"neither the entity type '{name}' nor a trait of it defines it"
 
@@ -370,12 +392,13 @@ class Ontologies:
             yield "missing-target", _missing(target)
         names = self.defined(oid, "relationships")
         if kind not in names:
-            unusable = next((n for n in names if "_" in n and n.replace("_", "-") == kind), None)
-            if unusable:
-                yield "undeclared-relationship", f"the ontology's name '{unusable}' has an underscore, and the type of a relationship cannot have one"
-            elif kind not in CORE_RELATIONSHIPS and (declared is None or kind not in declared):
-                if declared is not None or ":" not in kind:
-                    yield "undeclared-relationship", f"nothing declares the relationship type '{kind}'"
+            if kind in CORE_RELATIONSHIPS or declared is None or kind in declared:
+                return
+            message = f"nothing declares the relationship type '{kind}'"
+            for name in names:
+                if name.replace("_", "-") == kind:
+                    message = f"the ontology's name '{name}' has an underscore, and the type of a relationship cannot have one"
+            yield "undeclared-relationship", message
             return
 
         def fits(end: dict | None, field: str) -> bool:

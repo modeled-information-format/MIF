@@ -2,9 +2,8 @@
 """List the namespaces that memories use, next to their declared ontologies.
 
 This script reports no errors today: every finding is accepted, and it always exits
-with 0, so do not use this script as a check. It does not follow `extends`.
-A memory's `_semantic` matches an ontology's `semantic`, and not the other way round
-(SPECIFICATION.md 4.3, 10.2 and 10.8.7).
+with 0, so do not use this script as a check. It does not follow `extends`
+(SPECIFICATION.md 10.8.7). `okf_validate.py --ontologies` is the check.
 """
 
 import argparse
@@ -14,6 +13,7 @@ from pathlib import Path
 
 import yaml
 
+from _ontology_check import with_underscore
 from _ontology_files import ontology_files
 
 
@@ -122,7 +122,7 @@ def main():
         print("Pass --path <dir> to check memory namespaces against a real corpus.")
         return
 
-    declared = set().union(*ontologies.values())
+    declared = {with_underscore(path) for paths in ontologies.values() for path in paths}
     undeclared: dict[str, list[str]] = {}
     count = 0
     for memory_dir in memory_dirs:
@@ -133,8 +133,7 @@ def main():
             if not namespace:
                 continue
             count += 1
-            # Some ontologies declare a name without its underscore.
-            if namespace not in declared and namespace.lstrip("_") not in declared:
+            if with_underscore(namespace) not in declared:
                 undeclared.setdefault(namespace, []).append(str(memory_file.relative_to(repo_root)))
 
     print(f"Read {count} memories with a namespace, and {len(ontologies)} ontologies.")

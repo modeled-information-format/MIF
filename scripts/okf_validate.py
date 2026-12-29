@@ -679,6 +679,16 @@ def ontology_problems(records: Path, ontologies: Path, strict: bool = False) -> 
     return _ontology_problems(records, _ontology_check.load(ontologies)[0], strict)
 
 
+def _declared_types(config: dict) -> set[str]:
+    """Each type that .mif/config.yaml declares, and its inverse, as a concept writes them
+    (SPECIFICATION.md 8.1.1). An entry without a namespace has no prefix."""
+    names = {
+        (entry.get("namespace"), entry[key])
+        for entry in config.get("relationship_types", []) for key in ("name", "inverse") if entry.get(key)
+    }
+    return {f"{prefix}:{_kebab(name)}" if prefix else _kebab(name) for prefix, name in names}
+
+
 def _ontology_problems(bundle: Path, ontologies: _ontology_check.Ontologies, strict: bool) -> list[dict]:
     problems: list[dict] = []
 
@@ -698,12 +708,15 @@ def _ontology_problems(bundle: Path, ontologies: _ontology_check.Ontologies, str
         return problems
 
     config, config_errors = _load_relationship_types_config(bundle)
-    declared = None if config_errors else set(_custom_relationship_type_registry(config or {})[0])
-    linked = [ids for _, ids in _linked_bundle_ids(bundle, config)[0]]
-    holders = [_concept_ids(bundle), *linked]
-    for ids in linked:
+    declared = None if config_errors else _declared_types(config or {})
+    linked = _linked_bundle_ids(bundle, config)[0]
+    holders = [_concept_ids(bundle), *(ids for _, ids in linked)]
+    # A bundle that cannot be read is in the list without ids.
+    roots = [bundle.resolve()]
+    for name, ids in linked:
+        location = next(entry["location"] for entry in config["linked_bundles"] if entry["name"] == name)
+        roots += [(bundle / location).resolve()] if ids else []
         concepts.update((path.resolve(), _read_concept(path)) for path in ids.values() if path.resolve() not in concepts)
-    root = bundle.resolve()
 
     def find(target: str, source: Path) -> dict | None:
         """The concept that a target names, {} for a target that is no concept, or None."""
@@ -719,7 +732,7 @@ def _ontology_problems(bundle: Path, ontologies: _ontology_check.Ontologies, str
             return None
         path = path.resolve()
         # A file outside the bundle and its linked bundles is not read, and is no target.
-        return concepts.get(path, {} if path.is_relative_to(root) else None)
+        return concepts.get(path, {} if any(path.is_relative_to(root) for root in roots) else None)
 
     used: set[str] = set()
     for path, resolved in paths.items():
@@ -803,6 +816,7 @@ def validate_bundle(
 
     first_with_id: dict[str, object] = {}
     names_ontology = False
+    undeclared: set[str] = set()  # what (7) reports, in the words of (11)
     for md_path in mif_convert.iter_concepts(bundle):
         count += 1
         rel_name = _shown(md_path)
@@ -812,7 +826,10 @@ def validate_bundle(
             errors.append(f"{rel_name}: {exc}")
             continue
 
-        names_ontology = names_ontology or _ontology_check.ontology_id(frontmatter) is not None
+        if _ontology_check.ontology_id(frontmatter) is not None:
+            names_ontology = True
+        elif ontologies is not None and "ontology" in frontmatter:
+            warnings.append(f"{rel_name}: 'ontology' has no usable id, so the concept was not checked against one")
 
         # (1) frontmatter must carry a type field.
         if not frontmatter.get("type"):
@@ -867,6 +884,7 @@ def validate_bundle(
                     continue
                 entry = custom_type_registry.get(rel_type)
                 if entry is None:
+                    undeclared.add(f"{rel_name}: nothing declares the relationship type '{rel_type}'")
                     errors.append(
                         f"{rel_name}: relationship type '{rel_type}' is not declared in "
                         f".mif/config.yaml's relationship_types (bundle has opted in to "
@@ -906,6 +924,8 @@ def validate_bundle(
                 where = f"ontology {problem['ontology']}: " if "ontology" in problem else ""
             if any(f"{w} ".startswith(f"{where}{problem['message']} ") for w in warnings):
                 continue  # (4) or (9) reports the same missing target
+            if f"{where}{problem['message']}" in undeclared:
+                continue  # (7) reports the same type
             line = f"{where}{problem['place']}: {problem['message']} [{problem['code']}]"
             (errors if problem["severity"] == "error" else warnings).append(line)
 
@@ -993,7 +1013,8 @@ def main() -> None:
         print(f"  {label}: {count} concept(s)")
 
     # Two bundles can use one ontology, and it has its problems once.
-    all_errors, all_warnings = list(dict.fromkeys(all_errors)), list(dict.fromkeys(all_warnings))
+    about_ontologies = ("ontology ", "ontologies: ")
+    all_errors = [e for i, e in enumerate(all_errors) if not (e.startswith(about_ontologies) and e in all_errors[:i])]
     for warning in all_warnings:
         print(f"WARN  {warning}")
 
