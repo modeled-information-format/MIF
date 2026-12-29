@@ -131,7 +131,10 @@ bundle:
     names no ontology is not checked. `from` and `to` are not checked for an end of a
     relationship whose concept has no entity type, or where only an ontology that is not in
     the folder can say what the entity type is a subtype of. A `$ref` in the definition of an attribute can only
-    lead to its own schema, because nothing is fetched.
+    lead to its own schema, because nothing is fetched. In the `schema` of an entity type,
+    only `properties` and `required` are checked. The validator gives a warning for each part
+    of an ontology that it cannot check, and for an entity that has attributes and no
+    `entity_type`.
 
 Run it with:
 
