@@ -32,9 +32,12 @@ When working with ontology files (`.ontology.yaml`):
 # Validate an ontology. Always pass the schema
 bash .claude/skills/ontology-manager/scripts/validate_ontology.sh <file.yaml> schema/ontology/ontology.schema.json
 
-# Every check, with the parent ontologies in the same folder. Run both in a MIF checkout
+# More checks, with the parent ontologies in the same folder. Run both in a MIF checkout
 npm ci && export PATH="$PWD/node_modules/.bin:$PATH"   # once: the script looks for ajv on the PATH
 python scripts/validate-ontologies.py --path <folder>
+
+# Conflicts between traits or relationships, for the ontologies that a bundle uses
+python scripts/okf_validate.py <bundle> --ontologies <folder>
 
 # Scaffold a new ontology
 bash .claude/skills/ontology-manager/scripts/scaffold_ontology.sh <id> <ver> > out.yaml

@@ -234,7 +234,8 @@ npx ajv validate -s schema/mif.schema.json -r "schema/definitions/*.schema.json"
 ```
 
 See [docs/okf-conformance.md](./docs/okf-conformance.md) for the pinned OKF v0.1
-criteria and the MIF → OKF mapping.
+criteria and the MIF → OKF mapping. Its [section 4](./docs/okf-conformance.md#4-the-check-against-an-ontology)
+explains what `--ontologies` reports.
 
 ## Examples
 

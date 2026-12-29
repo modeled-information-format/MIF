@@ -251,7 +251,8 @@ names the others:
 
 Implemented with this record:
 
-- `SPECIFICATION.md`: §4.3, §4.4, §10.2, §10.8.6, §10.8.7 and §10.8.8
+- `SPECIFICATION.md`: §4.3, §4.4, §10.2, §10.8.6, §10.8.7, §10.8.8
+  and §13.5
 - `test/ontology-check/`: shared cases, with and without each problem
 - `schema/ontology/ontology.schema.json`: the description of `ontology.extends`. Released
   copies are not edited

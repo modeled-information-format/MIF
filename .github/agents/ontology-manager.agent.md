@@ -39,9 +39,12 @@ bash <path-to-MIF-checkout>/.claude/skills/ontology-manager/scripts/scaffold_ont
 bash .claude/skills/ontology-manager/scripts/validate_ontology.sh \
   <file.yaml> schema/ontology/ontology.schema.json
 
-# Every check, with the parent ontologies in the same folder. Run both in a MIF checkout
+# More checks, with the parent ontologies in the same folder. Run both in a MIF checkout
 npm ci && export PATH="$PWD/node_modules/.bin:$PATH"   # once: the script looks for ajv on the PATH
 python scripts/validate-ontologies.py --path <folder>
+
+# Conflicts between traits or relationships, for the ontologies that a bundle uses
+python scripts/okf_validate.py <bundle> --ontologies <folder>
 ```
 
 Always pass the schema. The second command also checks `subtype_of` and `extends` across files.

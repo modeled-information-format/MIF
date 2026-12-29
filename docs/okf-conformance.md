@@ -180,6 +180,8 @@ The warnings about traits and keywords are for every ontology in the folder.
   missing ontology is an error;
 - `from` and `to`, for an end of a relationship whose concept has no entity type, or where
   only a missing ontology can say what the entity type is a subtype of;
+- an empty `from` or `to`, and a `requires` that a trait would take over from the trait that
+  it extends. SPECIFICATION.md §10.8.6 and §10.8.8 leave both open;
 - a `format` that the installed Python packages do not know, so the result can differ
   between computers;
 - the rules for `subtype_of` (SPECIFICATION.md §7.3.1), which
