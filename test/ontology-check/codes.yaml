@@ -21,7 +21,7 @@ wrong-base-type:
   meaning: The type of the record is not the base of its entity type
   severity: error
 undeclared-namespace:
-  meaning: No ontology of the chain declares the namespace
+  meaning: No ontology of the chain declares the namespace, or it is not text
   severity: warning
   strict: error
 version-mismatch:

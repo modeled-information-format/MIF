@@ -4,6 +4,9 @@ Each folder in `cases/` is one case for a tool that checks MIF records against t
 ontologies. The cases are data only, so that a tool in any language can use them.
 All content is invented.
 
+A record is what the [specification](../../SPECIFICATION.md) calls a concept. The rules are
+in its §4.3, §10.2, and §10.8.6 to §10.8.8.
+
 | Path in a case | Content |
 | --- | --- |
 | `ontologies/` | The ontologies, one file each |
