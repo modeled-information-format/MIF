@@ -9,7 +9,7 @@ tags:
   - entity-types
 status: accepted
 created: 2026-12-24
-updated: 2026-12-27
+updated: 2026-12-29
 author: MIF Maintainers
 project: MIF
 technologies:
@@ -21,13 +21,14 @@ audience:
 related:
   - ADR-004-three-tier-trait-inheritance.md
   - ADR-023-relationship-inverse-and-weight.md
+  - ADR-030-definitions-of-one-name-in-an-extends-chain.md
 ---
 
 # ADR-029: An Ontology Inherits Entity Types Through `extends`
 
 ## Status
 
-Accepted
+Accepted (amended 2026-12-29: traits, relationships and namespaces of a chain; see Amendment section)
 
 ## Context
 
@@ -202,7 +203,27 @@ the description of `ontology.extends` in
 ## More Information
 
 - **Date:** 2026-12-24
-- **Related ADRs:** ADR-004, ADR-023.
+- **Related ADRs:** ADR-004, ADR-023, ADR-030.
+
+## Amendment
+
+### 2026-12-29: traits, relationships and namespaces of a chain
+
+[ADR-030](ADR-030-definitions-of-one-name-in-an-extends-chain.md) decides what this record leaves
+open, and changes one statement of it:
+
+- **Traits.** "The replacement rule is for entity types only" no longer holds. A trait read
+  later also replaces a trait of the same name read earlier, as a whole. §10.8.6 still says
+  how the fields of several traits combine, after the replacement.
+- **Relationships.** Each field comes from the nearest ontology that states it. Unrelated
+  ontologies that state it differently are a conflict.
+- **Namespaces.** They are inherited. Discovery patterns are still not decided.
+
+The rule for entity types, the order of the chain, and the rest of this record stay as they
+are. The text above is kept as written.
+
+**Rationale for amendment:** two tools could judge one concept differently. Decided by the
+owner on 2026-12-29.
 
 ## Audit
 

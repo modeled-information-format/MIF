@@ -2,8 +2,9 @@
 """List the namespaces that memories use, next to their declared ontologies.
 
 This script reports no errors today: every finding is accepted, and it always exits
-with 0. A namespace is free to use paths that no ontology declares (ADR-005), so do not
-use this script as a check.
+with 0, so do not use this script as a check. It does not follow `extends`.
+A memory's `_semantic` matches an ontology's `semantic`, and not the other way round
+(SPECIFICATION.md 4.3, 10.2 and 10.8.7).
 """
 
 import argparse

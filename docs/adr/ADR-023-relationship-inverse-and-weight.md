@@ -9,7 +9,7 @@ tags:
   - schema
 status: proposed
 created: 2026-12-17
-updated: 2026-12-27
+updated: 2026-12-29
 author: MIF Maintainers
 project: MIF
 technologies:
@@ -23,6 +23,7 @@ related:
   - ADR-024-ontology-discovery-strategies.md
   - ADR-027-relationship-validity-window.md
   - ADR-029-ontology-extends-inherits-entity-types.md
+  - ADR-030-definitions-of-one-name-in-an-extends-chain.md
 ---
 
 # ADR-023: `inverse` and `weight` on Relationship Definitions
@@ -322,9 +323,10 @@ copy that for relationship fields. [ADR-029](ADR-029-ontology-extends-inherits-e
 accepted after this was written, gives the order of the list a meaning for entity types: a
 type read later replaces an earlier one whole. For a relationship field, a silent choice
 between two parents would hide that they disagree, so a conflict is reported instead.
-This decision covers `symmetric`, `inverse`, and `weight`. It does not say what happens to
-`from`, `to`, and `description` when two ontologies of a chain define one relationship;
-SPECIFICATION.md §10.8.7 leaves that open.
+[ADR-030](ADR-030-definitions-of-one-name-in-an-extends-chain.md), accepted after this was written,
+puts the four rules above into effect for every field of a relationship, so also for `from`
+and `to` (SPECIFICATION.md §10.8.7). Two descriptions that differ are not reported. What stays proposed here is `inverse` and
+`weight` themselves, and the place of a bundle declaration before the ontologies.
 
 **Rules.**
 

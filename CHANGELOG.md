@@ -15,6 +15,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   gives numbers a type itself. Change queries that ask for a type such as `xsd:dateTime`. By
   §14.2, the next release needs a new major version. The vocabulary is published before the
   release, and the contexts with it.
+- **What an ontology inherits is now fully stated** (§10.8.6, §10.8.7, ADR-030). Every
+  published ontology stays valid. For authors:
+  - **A trait defined again replaces the inherited one completely.** Inherited fields that it
+    does not repeat are gone, also for inherited entity types. To keep them, define a trait
+    with a new name that extends the inherited one. In the published ontologies, `research`
+    defines `dated`, `versioned` and `documented` again and drops `decision_date`,
+    `review_date`, `changelog` and `readme_path`. `agriculture` defines `dated` again and
+    drops `decision_date` and `review_date`. In `regenerative-agriculture-research`, `dated` is
+    the one of `engineering-base`, without `event_date` and `observed_date`. Types in 14 ontologies have fewer fields than
+    when both definitions are combined: `agriculture`, `cardiology`, `clinical-health-base`,
+    `cosmology`, `fitness`, `health`, `heliophysics`, `non-ionizing-radiation`,
+    `physical-science-base`, `plasma-physics`, `regenerative-agriculture`,
+    `regenerative-agriculture-research`, `research` and `scientific`.
+  - **A relationship defined again changes only the fields that it states.** Two ontologies
+    that do not extend each other and state a field differently are in conflict.
+  - **A trait field overridden on one path** wins over the unchanged field on another.
+  - **Namespaces are inherited.**
+  - **`semantic`, `episodic` and `procedural` as the root of a namespace** mean the same with
+    and without the underscore (§10.2). An organization cannot use these names as its root.
+- **The specification lists the problems that a check of a concept against its ontology
+  reports**, and how serious each is (§4.3).
 
 ### Added
 
@@ -155,7 +176,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and checks dates. SCHEMA-REFERENCE has the missing schemas and fields.
 - The site's introduction no longer calls MIF a format for AI memory (Invariant 6).
 - **Decision records:** dated amendments to ADR-004, 005, 007, 009, 010, 012, 013, 015 to
-  019, and 021. ADR-005: the underscore belongs to the `namespace` value, not to folders.
+  019, 021, and 029. The proposed ADR-023 refers to ADR-030. ADR-005: the underscore belongs to the `namespace` value, not to folders.
   ADR-019: the `ontologies` repository serves its files, with the same check of the
   attestation. ADR-026: the formula is accepted, the rest stays proposed.
 - **`docs/okf-conformance.md` was compared with OKF 0.1.** It leaves out one criterion, the
@@ -170,7 +191,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - §12.3 says that PROV statements belong to the provenance node in RDF, and §14.2 which
   values depend on the address of a document.
 - §10.8 describes three fields of an entity type and `confidence_threshold`. §10.8.6 says
-  which trait conflicts are undecided, and that the validator does not check traits.
+  that `validate-ontologies.py` does not check traits.
 - **Compression no longer invites a tool to destroy the original text** (§5.6.3). The
   original SHOULD be kept, and the `## Relationships` section MUST be kept.
 - **Unknown top-level keys:** §15 says what the converter does. It does not carry them,

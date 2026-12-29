@@ -1,0 +1,302 @@
+---
+title: "Which Definition Holds When a Chain Defines a Name Again"
+description: "A trait defined again in an extends chain replaces the inherited one whole. A relationship defined again is resolved field by field, the nearest ontology first, and unrelated ontologies that differ are a conflict. A trait field overridden on one path wins over the unchanged one. Namespaces are inherited, and the three base-type roots mean the same with and without the underscore."
+type: adr
+category: architecture
+tags:
+  - ontology
+  - inheritance
+  - traits
+  - relationships
+  - namespace
+status: accepted
+created: 2026-12-29
+updated: 2026-12-29
+author: MIF Maintainers
+project: MIF
+technologies:
+  - yaml
+  - json-schema
+audience:
+  - developers
+  - architects
+related:
+  - ADR-004-three-tier-trait-inheritance.md
+  - ADR-005-underscore-namespace-prefix.md
+  - ADR-023-relationship-inverse-and-weight.md
+  - ADR-028-links-between-bundles.md
+  - ADR-029-ontology-extends-inherits-entity-types.md
+---
+
+# ADR-030: Which Definition Holds When a Chain Defines a Name Again
+
+## Status
+
+Accepted
+
+## Context
+
+### Background and Problem Statement
+
+An ontology inherits from every ontology in its `extends` chain (ADR-029). A tool that
+checks a concept against its ontology must know which definition holds when two ontologies
+of the chain define the same name. For entity types the specification says so. For traits,
+relationships and namespaces it leaves the question open, so two tools can judge one
+concept differently.
+
+### Current Limitations
+
+1. **Traits:** §10.8.6 does not decide which of two definitions of one trait in a chain
+   holds, nor what happens when one path overrides a field and another inherits it
+   unchanged.
+2. **Relationships:** §10.8.7 does not say how two definitions combine. ADR-023, which is
+   proposed, answers it for `symmetric`, `inverse` and `weight` only.
+3. **Namespaces:** §10.8.7 does not say whether they are inherited. Of 30 published
+   ontologies, 29 have a chain that declares paths which their own file does not.
+4. **The underscore:** §10.2 writes the base-type roots as `_semantic`, `_episodic` and
+   `_procedural`. Most published ontologies write them without the underscore.
+5. **Severity:** the specification does not say which problems are errors.
+
+## Decision Drivers
+
+### Primary Decision Drivers
+
+1. **One answer in every tool** for the same concept and the same ontologies.
+2. **An author can tell what a definition does** without comparing it with every other one
+   in the chain.
+
+### Secondary Decision Drivers
+
+1. **Every published ontology stays valid.**
+2. **No silent choice** between two ontologies that disagree about a relationship.
+
+## Considered Options
+
+### Option 1: Replace traits, resolve relationships by field, inherit namespaces (chosen)
+
+**Description**: A trait read later replaces the earlier one whole, as an entity type does.
+A relationship takes each field from the nearest ontology that states it.
+
+**Advantages**:
+
+- Traits and entity types follow one rule.
+- An ontology can widen `to` of an inherited relationship without repeating the rest.
+- Relationships follow the order that ADR-023 proposes for its fields.
+
+**Disadvantages**:
+
+- A trait defined again loses the inherited fields that it does not repeat.
+- Relationships follow another rule than traits and entity types.
+
+**Risk Assessment**:
+
+- **Technical Risk**: Low. Shared cases show each rule.
+- **Schedule Risk**: Low.
+- **Ecosystem Risk**: Medium. Types in 14 published ontologies have fewer fields than when
+  both definitions are combined.
+
+### Option 2: Combine the fields of both trait definitions
+
+**Description**: A trait defined again adds its fields to the inherited ones.
+
+**Advantages**:
+
+- No inherited field is lost.
+
+**Disadvantages**:
+
+- An ontology cannot remove a field.
+- A trait defined again behaves unlike an entity type defined again.
+- `extends` between traits already adds fields to a trait.
+
+**Risk Assessment**:
+
+- **Technical Risk**: Low.
+- **Schedule Risk**: Low.
+- **Ecosystem Risk**: Low.
+
+Not chosen.
+
+### Option 3: Replace relationships whole as well
+
+**Description**: The relationship read later replaces the earlier one.
+
+**Advantages**:
+
+- One rule for everything in a chain.
+
+**Disadvantages**:
+
+- An ontology that states only `to` drops the inherited `from`, and so allows every start.
+- Of two unrelated ontologies that differ, the order of `extends` picks one, and nobody is
+  told.
+- It contradicts what ADR-023 proposes.
+
+**Risk Assessment**:
+
+- **Technical Risk**: Low.
+- **Schedule Risk**: Low.
+- **Ecosystem Risk**: Low today: no published chain defines a relationship twice.
+
+Not chosen.
+
+## Decision
+
+- **Traits.** A trait read later in the chain replaces a trait of the same name read
+  earlier, as a whole. The replacement holds for the whole chain, also for inherited
+  entity types that name the trait.
+- **Trait fields.** A field that one path overrides and another path inherits unchanged
+  takes the override. Two paths that override it differently are in conflict, unless the
+  entity type defines the field itself.
+- **Relationships.** Each field is resolved on its own. A statement in an ontology comes
+  before one in an ontology that it extends. Where those that are left differ, the field is
+  in conflict: a tool reports it and treats the field as not stated. The order of `extends`
+  does not decide it, and the order of the entity types in `from` and `to` has no meaning. Two descriptions
+  that differ are no conflict to report, because they change nothing for a concept.
+- **Namespaces.** They are inherited. A path is declared when an ontology of the chain
+  lists it. A path below a declared one is not declared by it.
+- **The underscore.** `semantic`, `episodic` and `procedural` as the first segment of a
+  namespace mean the same with and without the underscore. Nothing else about the
+  underscore changes, and the form with it stays the one to write (ADR-005).
+- **Severity.** §4.3 lists the problems that a tool reports when it checks a concept
+  against its ontology. An undeclared namespace or attribute is a warning, and an error in
+  strict mode. A target that is not found is always a warning, because the concept stays
+  valid (ADR-028). Every other problem in the list is an error. Where an ontology of the
+  chain cannot be found, nothing is reported as undefined or undeclared, because the missing
+  one may define it.
+
+### In Markdown
+
+`shared-universe` defines the trait `dated` with `decision_date`, and the relationship
+`moors-at` from `ferry` to `berth`. `harbor-story` extends it:
+
+```yaml
+traits:
+  dated:                # replaces the inherited trait: no `decision_date`
+    fields:
+      event_date: { type: string, format: date }
+relationships:
+  moors-at:             # keeps the inherited `from: [ferry]`
+    to: [berth, buoy]
+```
+
+### In JSON-LD
+
+The projection does not change. It holds the ontology's own definitions, and `extends`
+names the others:
+
+```json
+{
+  "@id": "mif:ontology/harbor-story",
+  "@type": "mif:Ontology",
+  "extends": ["mif:ontology/shared-universe"],
+  "traits": {
+    "dated": {
+      "@id": "mif:trait/dated",
+      "@type": "mif:Trait",
+      "name": "dated",
+      "fields": { "event_date": { "type": "string", "format": "date" } }
+    }
+  },
+  "relationships": {
+    "moors-at": {
+      "@id": "mif:relationship/moors-at",
+      "@type": "mif:Relationship",
+      "name": "moors-at",
+      "to": ["mif:entityType/berth", "mif:entityType/buoy"]
+    }
+  }
+}
+```
+
+### Decided by the owner on 2026-12-29
+
+1. A trait defined again replaces the inherited one completely, over combining the fields.
+2. Unrelated ontologies that define a relationship differently are a reported conflict.
+3. The three roots mean the same with and without the underscore.
+4. An undeclared namespace is a warning, and an error in strict mode.
+5. A version other than the one loaded is an error, and `latest` always fits.
+6. An ontology that cannot be found is an error. A target that cannot be found is always a
+   warning.
+7. The nine core relationship types need no declaration in an ontology.
+
+## Consequences
+
+### Positive
+
+1. A tool can check a concept against its ontology with one possible result.
+2. A disagreement between two ontologies about a relationship is reported.
+
+### Negative
+
+1. `research` and `agriculture` define traits of `shared-traits` again with other fields.
+   In 14 published ontologies, some types therefore lack inherited fields such as
+   `decision_date`, `changelog` or `readme_path`. An author who wants both defines a trait
+   with a new name that extends the inherited one.
+2. In `regenerative-agriculture-research`, the order of `extends` decides which definition
+   of `dated`, `versioned` and `documented` holds, with no report.
+3. An organization cannot use `semantic`, `episodic` or `procedural` as its name in a
+   namespace.
+
+### Neutral
+
+1. Every published ontology stays valid. No published chain defines a relationship twice.
+2. No conformance level changes. Checking a concept against its ontology stays optional.
+3. Not decided here: whether discovery patterns are inherited, which `description` or
+   `type_hint` holds when two ontologies of a chain declare one namespace path, and whether
+   a trait takes over the `requires` of a trait that it extends. ADR-024, which is proposed,
+   decides what an empty `from` or `to` means.
+
+## Decision Outcome
+
+Implemented with this record:
+
+- `SPECIFICATION.md`: §4.3, §4.4, §10.2, §10.8.6, §10.8.7 and §10.8.8
+- `test/ontology-check/`: shared cases, with and without each problem
+- `schema/ontology/ontology.schema.json`: the description of `ontology.extends`. Released
+  copies are not edited
+- ADR-005, ADR-023 and ADR-029, amended
+
+Not implemented yet: `scripts/okf_validate.py` does not check a concept against its
+ontology. `test/ontology-check/pending-okf-validate.yaml` lists the cases that it does not
+pass.
+
+## Related Decisions
+
+- [ADR-004: Three-Tier Trait Inheritance](ADR-004-three-tier-trait-inheritance.md): traits and the chain.
+- [ADR-005: Underscore Namespace Prefix Convention](ADR-005-underscore-namespace-prefix.md): amended by this record, for the meaning of the roots.
+- [ADR-023: `inverse` and `weight` on Relationship Definitions](ADR-023-relationship-inverse-and-weight.md): proposed. Its order for extended ontologies is the one used here for every field.
+- [ADR-028: Links Between Bundles](ADR-028-links-between-bundles.md): a target that is not found never makes a concept invalid.
+- [ADR-029: An Ontology Inherits Entity Types Through `extends`](ADR-029-ontology-extends-inherits-entity-types.md): amended by this record, for traits, relationships and namespaces.
+
+## Links
+
+- `SPECIFICATION.md`, at the sections named above.
+- [Issue #424](https://github.com/modeled-information-format/MIF/issues/424)
+
+## More Information
+
+- **Date:** 2026-12-29
+- **Related ADRs:** ADR-004, ADR-005, ADR-023, ADR-028, ADR-029.
+
+## Audit
+
+### 2026-12-29
+
+The findings describe the state before this decision.
+
+**Audited revision:** `6a4c58e45d9c64806fd801feaa3a6fd6a1d066dd`
+
+**Status:** Compliant
+
+**Findings:**
+
+| Finding | Files | Reference | Assessment |
+|---------|-------|-----------|------------|
+| Two cases of trait fields are not decided | `SPECIFICATION.md` | §10.8.6, "This version does not decide two cases" | confirmed; decided by this record |
+| The combination of relationships and the inheritance of namespaces are not decided | `SPECIFICATION.md` | §10.8.7, "does not say" | confirmed; decided by this record |
+| The base-type roots are written with the underscore | `SPECIFICATION.md` | §10.2, "Base-Type Prefixes" | confirmed; amended by this record |
+| `requires` of a trait names MIF fields | `schema/ontology/ontology.schema.json` | `$defs.trait.properties.requires.description` | confirmed |
+| `research` and `agriculture` define traits again that `shared-traits` defines, with other fields | `ontologies` repository, `ontologies/*.ontology.yaml` at `478cfc7` | `traits` of each file | confirmed |
+| No two ontologies of a published chain define one relationship | `ontologies` repository, `ontologies/*.ontology.yaml` at `478cfc7` | `relationships` of each file | confirmed |
+| `okf_validate.py` does not check a concept against its ontology | `SPECIFICATION.md` | §4.3, "The reference validator in this repository does not" | confirmed |
