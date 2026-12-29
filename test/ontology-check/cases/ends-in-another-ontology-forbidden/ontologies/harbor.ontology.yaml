@@ -1,0 +1,11 @@
+ontology:
+  id: harbor
+  version: "1.0.0"
+  extends: [universe]
+entity_types:
+  - name: jetty
+    base: semantic
+    schema:
+      required: [name]
+      properties:
+        name: { type: string }

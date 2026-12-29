@@ -1,0 +1,8 @@
+description: Only the three base types have two forms, so `_public` is not `public`
+clean_case: underscore-other-roots
+problems:
+  - code: undeclared-namespace
+    record: 00000000-0000-4000-8000-000000000001
+    place: namespace
+    severity: warning
+    strict: error

@@ -1,0 +1,39 @@
+ontology:
+  id: harbor
+  version: "1.0.0"
+namespaces:
+  _semantic:
+    type_hint: semantic
+    children:
+      harbors: {}
+entity_types:
+  - name: place
+    base: semantic
+    schema:
+      required: [name]
+      properties:
+        name: { type: string }
+  - name: berth
+    base: semantic
+    subtype_of: [place]
+    schema:
+      required: [name]
+      properties:
+        name: { type: string }
+  - name: boat
+    base: semantic
+    schema:
+      required: [name]
+      properties:
+        name: { type: string }
+  - name: ferry
+    base: semantic
+    subtype_of: [boat]
+    schema:
+      required: [name]
+      properties:
+        name: { type: string }
+relationships:
+  moors-at:
+    from: [boat]
+    to: [place]

@@ -1,0 +1,7 @@
+description: The ontology that the target names is not there, so its entity type is not judged as an end
+clean_case: ends-in-another-ontology
+problems:
+  - code: ontology-not-found
+    record: 00000000-0000-4000-8000-000000000001
+    place: ontology.id
+    severity: error

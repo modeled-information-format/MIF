@@ -1,0 +1,7 @@
+description: A conflict is reported once, for the ontology where it arises, and not for one that extends it
+clean_case: relationship-conflict-settled
+problems:
+  - code: relationship-conflict
+    ontology: harbor
+    place: relationships.moors-at.to
+    severity: error

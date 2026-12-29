@@ -1,0 +1,36 @@
+ontology:
+  id: coast
+  version: "1.0.0"
+namespaces:
+  _semantic:
+    type_hint: semantic
+    children:
+      harbors: {}
+traits:
+  signed:
+    fields:
+      signed_by: { type: string }
+  dated:
+    extends: [signed]
+    requires: [citations]
+    fields:
+      decided: { type: string }
+  logged:
+    extends: [dated]
+    fields:
+      log: { type: string }
+entity_types:
+  - name: berth
+    base: semantic
+    traits: [dated]
+    schema:
+      required: [name]
+      properties:
+        name: { type: string }
+  - name: ferry
+    base: semantic
+    traits: [logged]
+    schema:
+      required: [name]
+      properties:
+        name: { type: string }

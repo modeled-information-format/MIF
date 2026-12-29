@@ -1,0 +1,15 @@
+description: Two unrelated parents state `symmetric` differently, so the relationship runs one way only
+clean_case: symmetric-stated-once
+problems:
+  - code: relationship-conflict
+    ontology: harbor
+    place: relationships.next-to.symmetric
+    severity: error
+  - code: forbidden-source
+    record: 00000000-0000-4000-8000-000000000001
+    place: relationships[0]
+    severity: error
+  - code: forbidden-target
+    record: 00000000-0000-4000-8000-000000000001
+    place: relationships[0]
+    severity: error

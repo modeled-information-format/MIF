@@ -1,0 +1,7 @@
+description: Two unrelated parents state one field of a relationship differently, and the field then sets no limit
+clean_case: relationship-conflict-settled
+problems:
+  - code: relationship-conflict
+    ontology: harbor
+    place: relationships.moors-at.to
+    severity: error

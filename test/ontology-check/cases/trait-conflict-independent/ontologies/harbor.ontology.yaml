@@ -1,0 +1,23 @@
+ontology:
+  id: harbor
+  version: "1.0.0"
+namespaces:
+  _semantic:
+    type_hint: semantic
+    children:
+      harbors: {}
+traits:
+  moored:
+    fields:
+      side: { type: string, enum: [port, starboard] }
+  towed:
+    fields:
+      side: { type: string, enum: [bow, stern] }
+entity_types:
+  - name: ferry
+    base: semantic
+    traits: [moored, towed]
+    schema:
+      required: [name]
+      properties:
+        name: { type: string }

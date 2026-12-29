@@ -1,0 +1,75 @@
+# Shared cases for the ontology check
+
+Each folder in `cases/` is one case for a tool that checks MIF records against their
+ontologies. The cases are data only, so that a tool in any language can use them.
+All content is invented.
+
+A record is what the [specification](../../SPECIFICATION.md) calls a concept. The rules are
+in its §4.3, §10.2, and §10.8.6 to §10.8.8.
+
+| Path in a case | Content |
+| --- | --- |
+| `ontologies/` | The ontologies, one file each |
+| `records/` | The bundle to check, with its `.mif/config.yaml` if it has one |
+| `linked/` | In some cases, a bundle that `records/` links to. It is not checked itself |
+| `expected.yaml` | The problems that a tool must report, and no others |
+
+## What `expected.yaml` holds
+
+| Key | Meaning |
+| --- | --- |
+| `description` | What the case shows |
+| `problems` | The expected problems, in any order. An empty list means that there are none |
+| `clean_case` | For a case with problems: a similar case that has none |
+| `empty` | `records` or `ontologies`, where that folder is empty on purpose. It holds only `.gitkeep` |
+
+Each problem has these keys:
+
+| Key | Meaning |
+| --- | --- |
+| `code` | A code from [`codes.yaml`](codes.yaml), the one list of codes |
+| `record` or `ontology` | The `id` of the record or the ontology with the problem. An empty folder has neither |
+| `place` | Where it is |
+| `severity` | `error` or `warning` |
+| `strict` | The severity in strict mode, where it differs |
+
+A place is a path of keys, such as `entity.depth` or `relationships[0]`. In an ontology, an
+entity type is named by its name: `entity_types.ferry.side`. A missing MIF field that a trait
+requires is named by itself, such as `citations`. The place of an empty folder is
+the folder's name. The text of a message is each tool's own, so no case states it.
+
+Some rules hold for all cases:
+
+- A record can have several problems, and a tool reports each of them.
+- A conflict is reported once, for the ontology where it arises. An ontology that extends
+  that one does not get it again.
+- An end of a relationship whose record has no entity type is not judged. A value of a field
+  in conflict is not judged either.
+- If a symmetric relationship fits in neither direction, its ends are judged as if it were
+  not symmetric.
+- A record that names no ontology has none of these problems.
+- If there is no ontology or no record at all, that is the only problem.
+
+The cases leave four things out. A cycle in `extends` makes the ontologies themselves
+unusable, as a file that is not valid does; a tool must still not run without end on one.
+No value depends on a `format`, such as `date`, because JSON Schema leaves it to each
+tool whether to check it. And the specification leaves two questions open: what an empty
+`from` or `to` means (§10.8.8), and whether a trait that extends another one takes over its
+`requires` (§10.8.6).
+
+## Use the cases in another tool
+
+1. Copy this folder, and note the commit that you copied.
+2. Run your tool on every case, once by default and once in strict mode.
+3. Compare the code, the record or ontology, the place, and the severity. A problem that is
+   missing, or one too many, is a failure.
+
+## In this repository
+
+`scripts/test_ontology_check_cases.py` checks the cases themselves and runs
+`okf_validate.py` on them. The cases that it does not pass yet are listed in
+`pending-okf-validate.yaml`. A listed case that passes fails the test until it is taken off
+the list.
+
+To add a case, add its folder. If it has problems, name a `clean_case`. A new kind of
+problem also needs a code in `codes.yaml`.

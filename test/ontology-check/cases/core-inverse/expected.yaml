@@ -1,0 +1,7 @@
+description: The inverse of a core type is no core type, so something has to declare it
+clean_case: config-core-inverse
+problems:
+  - code: undeclared-relationship
+    record: 00000000-0000-4000-8000-000000000001
+    place: relationships[0]
+    severity: error

@@ -1,0 +1,8 @@
+ontology:
+  id: coast
+  version: "1.0.0"
+namespaces:
+  _semantic:
+    type_hint: semantic
+    children:
+      harbors: {}

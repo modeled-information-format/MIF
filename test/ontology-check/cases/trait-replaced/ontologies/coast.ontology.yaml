@@ -1,0 +1,21 @@
+ontology:
+  id: coast
+  version: "1.0.0"
+namespaces:
+  _semantic:
+    type_hint: semantic
+    children:
+      harbors: {}
+traits:
+  dated:
+    fields:
+      built_on: { type: string }
+      closed_on: { type: string }
+entity_types:
+  - name: lighthouse
+    base: semantic
+    traits: [dated]
+    schema:
+      required: [name]
+      properties:
+        name: { type: string }

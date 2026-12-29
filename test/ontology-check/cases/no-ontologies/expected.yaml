@@ -1,0 +1,7 @@
+description: A folder without ontologies is not a pass
+clean_case: valid-record
+empty: ontologies
+problems:
+  - code: no-ontologies
+    place: ontologies
+    severity: error

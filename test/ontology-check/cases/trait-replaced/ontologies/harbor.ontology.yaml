@@ -1,0 +1,17 @@
+ontology:
+  id: harbor
+  version: "1.0.0"
+  extends: [coast]
+traits:
+  dated:
+    fields:
+      built_on: { type: string }
+      opened_on: { type: string }
+entity_types:
+  - name: berth
+    base: semantic
+    traits: [dated]
+    schema:
+      required: [name]
+      properties:
+        name: { type: string }

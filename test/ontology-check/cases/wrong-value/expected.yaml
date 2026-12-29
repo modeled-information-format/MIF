@@ -1,0 +1,7 @@
+description: A value that the type does not allow
+clean_case: valid-record
+problems:
+  - code: wrong-value
+    record: 00000000-0000-4000-8000-000000000001
+    place: entity.status
+    severity: error

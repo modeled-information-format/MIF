@@ -1,0 +1,7 @@
+description: A trait requires a MIF field that the record does not have
+clean_case: trait-requires-valid
+problems:
+  - code: missing-attribute
+    record: 00000000-0000-4000-8000-000000000001
+    place: citations
+    severity: error

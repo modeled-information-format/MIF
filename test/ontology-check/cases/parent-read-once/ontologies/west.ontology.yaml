@@ -1,0 +1,4 @@
+ontology:
+  id: west
+  version: "1.0.0"
+  extends: [coast]

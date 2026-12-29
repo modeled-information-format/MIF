@@ -1,0 +1,62 @@
+# The problems that a check of records against their ontologies reports. `severity` holds by
+# default, and `strict` in strict mode, where it differs. README.md says what a place is.
+# A record is what SPECIFICATION.md calls a concept. The chain is the ontology that the record
+# names, with all that it extends (10.8.7).
+wrong-value:
+  meaning: The value of an attribute does not fit the schema of the entity type or of its trait
+  severity: error
+missing-attribute:
+  meaning: >-
+    An attribute that the schema of the entity type requires, or a MIF field that a trait of
+    it requires, is not there
+  severity: error
+undeclared-attribute:
+  meaning: >-
+    Neither the entity type nor a trait of it defines the attribute, which is not `name`,
+    `entity_type` or `entity_id`
+  severity: warning
+  strict: error
+unknown-type:
+  meaning: No ontology of the chain defines the entity type
+  severity: error
+wrong-base-type:
+  meaning: The type of the record is not the base of its entity type
+  severity: error
+undeclared-namespace:
+  meaning: No ontology of the chain declares the namespace, or it is not text
+  severity: warning
+  strict: error
+version-mismatch:
+  meaning: The record names another version of the ontology than the one that is there
+  severity: error
+undeclared-relationship:
+  meaning: >-
+    The relationship type is none of the nine core types, and neither the chain nor
+    .mif/config.yaml declares it
+  severity: error
+forbidden-source:
+  meaning: The `from` of the relationship does not allow the entity type of the record
+  severity: error
+forbidden-target:
+  meaning: The `to` of the relationship does not allow the entity type of the record that the relationship leads to
+  severity: error
+missing-target:
+  meaning: >-
+    Neither the bundle nor a bundle that it links to has the record that the relationship
+    leads to
+  severity: warning
+ontology-not-found:
+  meaning: The ontology that a record names, or that an ontology extends, is not there
+  severity: error
+trait-conflict:
+  meaning: Traits of one entity type define a field differently, and nothing settles it
+  severity: error
+relationship-conflict:
+  meaning: Unrelated ontologies state a field of one relationship differently, and nothing settles it
+  severity: error
+no-records:
+  meaning: There is no record to check
+  severity: error
+no-ontologies:
+  meaning: There is no ontology to check against
+  severity: error

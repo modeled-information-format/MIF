@@ -1,0 +1,7 @@
+description: A trait defined again brings a conflict into an inherited entity type
+clean_case: trait-same-definitions
+problems:
+  - code: trait-conflict
+    ontology: harbor
+    place: entity_types.ferry.side
+    severity: error

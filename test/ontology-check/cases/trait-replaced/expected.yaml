@@ -1,0 +1,13 @@
+description: A trait defined again replaces the inherited one completely, for the ontology's own types and for inherited types
+clean_case: trait-replaced-valid
+problems:
+  - code: undeclared-attribute
+    record: 00000000-0000-4000-8000-000000000001
+    place: entity.closed_on
+    severity: warning
+    strict: error
+  - code: undeclared-attribute
+    record: 00000000-0000-4000-8000-000000000003
+    place: entity.closed_on
+    severity: warning
+    strict: error

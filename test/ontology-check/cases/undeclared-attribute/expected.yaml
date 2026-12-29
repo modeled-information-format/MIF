@@ -1,0 +1,8 @@
+description: An attribute that neither the type nor a trait of it defines
+clean_case: valid-record
+problems:
+  - code: undeclared-attribute
+    record: 00000000-0000-4000-8000-000000000001
+    place: entity.colour
+    severity: warning
+    strict: error

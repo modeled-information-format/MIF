@@ -1,0 +1,7 @@
+description: Neither the ontology of the source nor that of the target makes the entity type of the target a subtype of an allowed one
+clean_case: ends-in-another-ontology
+problems:
+  - code: forbidden-target
+    record: 00000000-0000-4000-8000-000000000002
+    place: relationships[0]
+    severity: error

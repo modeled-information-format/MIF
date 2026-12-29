@@ -1,0 +1,8 @@
+description: Below the root, a name with an underscore is another name
+clean_case: underscore-in-record
+problems:
+  - code: undeclared-namespace
+    record: 00000000-0000-4000-8000-000000000001
+    place: namespace
+    severity: warning
+    strict: error

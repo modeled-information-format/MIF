@@ -1,0 +1,3 @@
+linked_bundles:
+- name: pier
+  location: ../linked

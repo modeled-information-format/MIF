@@ -1,0 +1,2 @@
+description: A trait defined again also replaces what the inherited one requires, and holds for an inherited trait that extends it
+problems: []

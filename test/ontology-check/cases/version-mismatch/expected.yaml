@@ -1,0 +1,7 @@
+description: A record that names another version than the one that is there
+clean_case: version-latest
+problems:
+  - code: version-mismatch
+    record: 00000000-0000-4000-8000-000000000001
+    place: ontology.version
+    severity: error

@@ -1,0 +1,11 @@
+description: The same relationship without `symmetric` runs one way only
+clean_case: symmetric-ends
+problems:
+  - code: forbidden-source
+    record: 00000000-0000-4000-8000-000000000001
+    place: relationships[0]
+    severity: error
+  - code: forbidden-target
+    record: 00000000-0000-4000-8000-000000000001
+    place: relationships[0]
+    severity: error

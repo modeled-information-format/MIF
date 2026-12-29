@@ -1,0 +1,31 @@
+ontology:
+  id: harbor
+  version: "1.0.0"
+  extends: [coast]
+entity_types:
+  - name: ferry
+    base: semantic
+    traits: [moored]
+    schema:
+      required: [name]
+      properties:
+        name: { type: string }
+  - name: jetty
+    base: semantic
+    subtype_of: [pontoon]
+    schema:
+      required: [name]
+      properties:
+        name: { type: string }
+  - name: buoy
+    base: semantic
+    schema:
+      required: [name, depth]
+      properties:
+        name: { type: string }
+        color: { type: string, enum: [red, green] }
+        depth: { type: number }
+relationships:
+  next-to:
+    from: [ferry]
+    to: [ferry]

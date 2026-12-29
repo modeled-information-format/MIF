@@ -79,6 +79,9 @@ jobs:
       - name: Guide examples regression suite
         run: python -m pytest scripts/test_guides.py -q
 
+      - name: Shared cases for the ontology check
+        run: python -m pytest scripts/test_ontology_check_cases.py -q
+
       - name: Ontology skill regression suite
         run: python -m pytest scripts/test_ontology_skill.py -q
 

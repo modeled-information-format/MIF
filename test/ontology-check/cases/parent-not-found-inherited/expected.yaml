@@ -1,0 +1,23 @@
+description: What the ontology that is not there may define is not reported as unknown, undeclared or forbidden, and other problems still are
+clean_case: namespace-inherited
+problems:
+  - code: ontology-not-found
+    ontology: harbor
+    place: ontology.extends[0]
+    severity: error
+  - code: version-mismatch
+    record: 00000000-0000-4000-8000-000000000004
+    place: ontology.version
+    severity: error
+  - code: wrong-value
+    record: 00000000-0000-4000-8000-000000000006
+    place: entity.color
+    severity: error
+  - code: missing-attribute
+    record: 00000000-0000-4000-8000-000000000006
+    place: entity.depth
+    severity: error
+  - code: forbidden-source
+    record: 00000000-0000-4000-8000-000000000006
+    place: relationships[0]
+    severity: error

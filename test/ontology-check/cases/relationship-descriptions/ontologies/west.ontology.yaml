@@ -1,0 +1,9 @@
+ontology:
+  id: west
+  version: "1.0.0"
+  extends: [coast]
+relationships:
+  moors-at:
+    description: The place that a ferry uses
+    from: [ferry]
+    to: [berth, lighthouse]
