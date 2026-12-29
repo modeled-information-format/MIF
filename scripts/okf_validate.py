@@ -831,6 +831,10 @@ def validate_bundle(
             names_ontology = True
         elif ontologies is not None and "ontology" in frontmatter:
             warnings.append(f"{rel_name}: 'ontology' has no usable id, so the concept was not checked against one")
+        entity = frontmatter.get("entity")
+        if names_ontology and ontologies is not None and isinstance(entity, dict) and not isinstance(entity.get("entity_type"), str):
+            if entity.keys() - {"name", "entity_id"}:
+                warnings.append(f"{rel_name}: 'entity' has no usable entity_type, so its attributes were not checked")
 
         # (1) frontmatter must carry a type field.
         if not frontmatter.get("type"):

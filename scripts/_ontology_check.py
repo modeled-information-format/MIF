@@ -24,6 +24,9 @@ ROOT = Path(__file__).resolve().parent.parent
 SCHEMA = json.loads((ROOT / "schema/ontology/ontology.schema.json").read_text(encoding="utf-8"))
 Validator = jsonschema.Draft202012Validator
 FORMATS = jsonschema.FormatChecker()
+NO_FORMATS = jsonschema.FormatChecker(formats=())  # a pattern can be right, and not for Python
+# What this check uses of the schema of an entity type, and what limits no value.
+USED_KEYWORDS = frozenset({"properties", "required", "type", "title", "description", "examples", "default", "deprecated", "readOnly", "writeOnly"})
 DATE_TIME = re.compile(r"(\d{4}-\d\d-\d\d[Tt](?:[01]\d|2[0-3]):\d\d:)(\d\d)((?:\.\d+)?(?:[Zz]|[+-](?:[01]\d|2[0-3]):[0-5]\d))", re.ASCII)
 
 
@@ -65,6 +68,13 @@ def severity(code: str, strict: bool) -> str:
     return "warning" if code == "missing-target" or (code in WARNINGS and not strict) else "error"
 
 
+def _patterns(schema: dict) -> Iterator[str]:
+    named = schema.get("patternProperties")
+    for pattern in (schema.get("pattern"), *(named if isinstance(named, dict) else ())):
+        if isinstance(pattern, str):
+            yield pattern
+
+
 def _schema_warnings(schema: dict) -> Iterator[str]:
     """What the check of a value cannot do with a JSON Schema, or with one that it uses."""
     todo, done = [(schema, REGISTRY.resolver_with_root(DRAFT202012.create_resource(schema)))], set()
@@ -76,6 +86,11 @@ def _schema_warnings(schema: dict) -> Iterator[str]:
         name = one.get("format")
         if isinstance(name, str) and name not in FORMATS.checkers:
             yield f"the format '{name}' is not checked, because this Python has no check for it"
+        for pattern in _patterns(one):
+            try:
+                re.compile(pattern)
+            except re.error as exc:
+                yield f"the pattern '{pattern}' is not checked, because Python cannot read it: {exc}"
         for reference in (one.get("$ref"), one.get("$dynamicRef")):
             if isinstance(reference, str):
                 try:
@@ -97,6 +112,8 @@ def _value_error(definition: tuple[dict, dict], value: object) -> str | None:
     try:
         validator = Validator(schema, registry=REGISTRY, format_checker=FORMATS)
         error = next(validator.descend(value, attribute), None)
+    except re.error:  # load() gives a warning about the pattern
+        return None
     except Exception as exc:  # jsonschema raises many kinds for a definition or a value that it cannot use
         return f"it cannot be checked against its definition ({type(exc).__name__})"
     return error.message if error else None
@@ -119,7 +136,7 @@ def _content_errors(data: dict) -> list[str]:
     errors += [f"the entity type '{n}' is there twice" for n in sorted({n for n in names if names.count(n) > 1})]
     for place, schema in _schemas(data):
         try:
-            Validator.check_schema(schema)
+            Validator.check_schema(schema, format_checker=NO_FORMATS)
         except jsonschema.SchemaError as exc:
             errors.append(f"{place} is not a valid JSON Schema: {exc.json_path}: {exc.message}")
     return errors
@@ -150,6 +167,11 @@ def load(folder: Path) -> tuple[Ontologies, list[str], list[str]]:
     errors += [f"{files[oid]}: '{oid}' extends itself, directly or through another ontology" for oid in ontologies.cycles()]
     errors += [f"{files[oid]}: the trait '{t}' extends itself, directly or through another trait" for oid in found for t in ontologies.trait_cycles(oid)]
     warnings = list(dict.fromkeys(f"{files[oid]}: {place}: {w}" for oid, data in found.items() for place, schema in _schemas(data) for w in _schema_warnings(schema)))
+    warnings += [
+        f"{files[oid]}: entity_types.{t['name']}: the keyword '{k}' beside 'properties' is not checked"
+        for oid, data in found.items() for t in data.get("entity_types") or []
+        for k in t.get("schema") or {} if k not in USED_KEYWORDS and not k.startswith(("$", "x-"))
+    ]
     warnings += [f"{files[oid]}: no ontology of the chain of '{oid}' defines the trait '{t}'" for oid in found for t in ontologies.unknown_traits(oid)]
     return ontologies, errors, warnings
 
@@ -363,7 +385,8 @@ class Ontologies:
         if version is not None and version not in ("latest", loaded):
             yield "version-mismatch", "ontology.version", f"it names version {version} of '{oid}', and {loaded} is there"
         namespace = concept.get("namespace")
-        if isinstance(namespace, str) and with_underscore(namespace) not in self.namespaces(oid):
+        namespace = None if namespace is None else str(namespace)  # YAML reads 2024 as a number
+        if namespace is not None and with_underscore(namespace) not in self.namespaces(oid):
             yield "undeclared-namespace", "namespace", f"'{oid}' does not declare the namespace {namespace}"
         entity = concept.get("entity")
         if isinstance(entity, dict) and isinstance(entity.get("entity_type"), str):
@@ -385,7 +408,7 @@ class Ontologies:
             yield "missing-attribute", f"entity.{key}", f"the entity type '{name}' requires it"
         traits = self.defined(oid, "traits")
         needed = {field for trait in entry.get("traits") or [] for field in (traits.get(trait) or {}).get("requires") or []}
-        for field in sorted(needed - concept.keys()):
+        for field in sorted(needed - {k for k, v in concept.items() if v is not None}):
             yield "missing-attribute", field, f"a trait of the entity type '{name}' requires it"
         for key, value in entity.items():
             if key in fields:
@@ -405,8 +428,8 @@ class Ontologies:
                 return
             message = f"nothing declares the relationship type '{kind}'"
             for name in names:
-                if name.replace("_", "-") == kind:
-                    message = f"the ontology's name '{name}' has an underscore, and the type of a relationship cannot have one"
+                if re.sub("[-_]", "", name).lower() == kind.replace("-", ""):
+                    message = f"the ontology's name '{name}' is not in lowercase with hyphens, as the type of a relationship has to be"
             yield "undeclared-relationship", message
             return
 

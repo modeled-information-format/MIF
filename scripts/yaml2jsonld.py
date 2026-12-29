@@ -18,7 +18,11 @@ from pathlib import Path
 from typing import Any, Dict, Optional
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _ontology_files import read  # noqa: E402  (local module, path set above)
+try:
+    from _ontology_files import read  # noqa: E402  (local module, path set above)
+except ImportError as exc:
+    print(f"Error: {exc}. Install PyYAML with: pip install pyyaml", file=sys.stderr)
+    sys.exit(1)
 
 
 def get_context_path() -> Path:
