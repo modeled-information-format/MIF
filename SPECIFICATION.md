@@ -463,6 +463,9 @@ these problems, with this severity:
 | Neither the entity type nor one of its traits defines an attribute | Warning, or an error in strict mode |
 | The target of a relationship cannot be found, also not in a linked bundle | Warning, also in strict mode. The concept stays valid (§5.3.1) |
 
+Where an ontology of the chain cannot be found, it may define what the others do not. The
+tool then does not report that something is not defined or not declared.
+
 Strict mode is an option of the tool, and not its default. A tool that finds no
 concepts, or no ontologies, MUST NOT report success.
 
@@ -2255,6 +2258,7 @@ on its own:
 - Where they give different values, the field is in conflict. A tool SHOULD
   report the conflict, and treats the field as not stated. The order of
   `extends` does not decide it.
+- A `description` is for people. Two that differ are no conflict to report.
 
 ```yaml
 # shared-universe
@@ -2292,6 +2296,9 @@ SHOULD report it. A tool SHOULD report an id in `extends` that it cannot find.
 
 The JSON-LD export of an ontology (§10.8.1) holds its own definitions, and names
 the ontologies it extends. A reader resolves the chain by the same rules.
+
+A tool that checks concepts against their ontologies MUST report a missing ontology and a
+conflict, as §4.3 says.
 
 This section does not say whether discovery patterns are inherited.
 

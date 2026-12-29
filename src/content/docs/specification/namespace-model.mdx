@@ -477,6 +477,7 @@ on its own:
 - Where they give different values, the field is in conflict. A tool SHOULD
   report the conflict, and treats the field as not stated. The order of
   `extends` does not decide it.
+- A `description` is for people. Two that differ are no conflict to report.
 
 ```yaml
 # shared-universe
@@ -514,6 +515,9 @@ SHOULD report it. A tool SHOULD report an id in `extends` that it cannot find.
 
 The JSON-LD export of an ontology ([Ontology Files](#ontology-files)) holds its own definitions, and names
 the ontologies it extends. A reader resolves the chain by the same rules.
+
+A tool that checks concepts against their ontologies MUST report a missing ontology and a
+conflict, as [Ontology Reference](/specification/data-model/#ontology-reference) says.
 
 This section does not say whether discovery patterns are inherited.
 

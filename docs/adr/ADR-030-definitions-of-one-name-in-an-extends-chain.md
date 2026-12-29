@@ -151,7 +151,8 @@ Not chosen.
 - **Relationships.** Each field is resolved on its own. A statement in an ontology comes
   before one in an ontology that it extends. Where those that are left differ, the field is
   in conflict: a tool reports it and treats the field as not stated. The order of `extends`
-  does not decide it, and the order of the entity types in `from` and `to` has no meaning.
+  does not decide it, and the order of the entity types in `from` and `to` has no meaning. Two descriptions
+  that differ are no conflict to report, because they change nothing for a concept.
 - **Namespaces.** They are inherited. A path is declared when an ontology of the chain
   lists it. A path below a declared one is not declared by it.
 - **The underscore.** `semantic`, `episodic` and `procedural` as the first segment of a
@@ -160,7 +161,9 @@ Not chosen.
 - **Severity.** §4.3 lists the problems that a tool reports when it checks a concept
   against its ontology. An undeclared namespace or attribute is a warning, and an error in
   strict mode. A target that is not found is always a warning, because the concept stays
-  valid (ADR-028). Every other problem in the list is an error.
+  valid (ADR-028). Every other problem in the list is an error. Where an ontology of the
+  chain cannot be found, nothing is reported as undefined or undeclared, because the missing
+  one may define it.
 
 ### In Markdown
 

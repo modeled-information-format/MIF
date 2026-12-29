@@ -186,6 +186,9 @@ these problems, with this severity:
 | Neither the entity type nor one of its traits defines an attribute | Warning, or an error in strict mode |
 | The target of a relationship cannot be found, also not in a linked bundle | Warning, also in strict mode. The concept stays valid ([Links to Another Bundle](/specification/markdown-format/#links-to-another-bundle)) |
 
+Where an ontology of the chain cannot be found, it may define what the others do not. The
+tool then does not report that something is not defined or not declared.
+
 Strict mode is an option of the tool, and not its default. A tool that finds no
 concepts, or no ontologies, MUST NOT report success.
 

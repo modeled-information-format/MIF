@@ -324,8 +324,8 @@ accepted after this was written, gives the order of the list a meaning for entit
 type read later replaces an earlier one whole. For a relationship field, a silent choice
 between two parents would hide that they disagree, so a conflict is reported instead.
 [ADR-030](ADR-030-definitions-of-one-name-in-an-extends-chain.md), accepted after this was written,
-puts the four rules above into effect for every field of a relationship, so also for `from`,
-`to`, and `description` (SPECIFICATION.md §10.8.7). What stays proposed here is `inverse` and
+puts the four rules above into effect for every field of a relationship, so also for `from`
+and `to` (SPECIFICATION.md §10.8.7). Two descriptions that differ are not reported. What stays proposed here is `inverse` and
 `weight` themselves, and the place of a bundle declaration before the ontologies.
 
 **Rules.**
