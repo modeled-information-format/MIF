@@ -192,11 +192,6 @@ def test_a_file_without_an_ontology_block_is_an_error(bench):
     assert code == 1 and "there is no 'ontology' block" in seen
 
 
-def test_a_format_that_nothing_checks_is_a_warning(bench):
-    bench.ontology("coast", "traits:\n  deep: {fields: {depth: {type: array, items: {type: string, format: depth-in-feet}}}}\n")
-    assert "the format 'depth-in-feet' is not checked" in _ontology_check.load(bench.ontologies)[2][0]
-
-
 def test_one_id_in_two_files_is_an_error(bench):
     bench.ontology("harbor", file="second")
     assert "is also in" in _ontology_check.load(bench.ontologies)[1][0]
@@ -257,8 +252,6 @@ OWN = "entity_types:\n- {name: berth, base: semantic, schema: {$defs: {n: {type:
     (TRAIT, "{$id: 'https://example.org/depth', $defs: {n: {type: number}}, $ref: 'depth#/$defs/n'}", []),
     (OWN, "{$id: 'https://example.org/depth', $defs: {n: {type: number}}, $ref: '#/$defs/n'}", []),
     (TRAIT, "{default: {$ref: '#/nope', format: pdf}, x-ui: {$ref: '#/slider', format: pdf}}", []),
-    (TRAIT, "{$ref: '#'}", ["wrong-value"]),
-    (TRAIT, "{x-types: {n: {type: depth}}, $ref: '#/x-types/n'}", ["wrong-value"]),
     (TRAIT, "{type: string, multipleOf: 0.5}", ["wrong-value"]),
 ])
 def test_a_definition_is_used_as_json_schema_says(bench, text, definition, code):
@@ -269,24 +262,40 @@ def test_a_definition_is_used_as_json_schema_says(bench, text, definition, code)
 
 
 @pytest.mark.parametrize("definition", [
-    "{$ref: '#/nope'}", "{enum: [4], $ref: '#/enum/x'}", "{minimum: 4, $ref: '#/minimum/x'}",
-    "{type: array, items: {$ref: '#/nope'}}", "{$ref: 'REMOTE'}", "{$dynamicRef: '#/nope'}",
-    "{$ref: '#/x-types/n', x-types: {n: {$ref: '#/nope'}}}",
+    "{$ref: '#/nope'}", "{enum: [deep], $ref: '#/enum/x'}", "{$ref: 'REMOTE'}", "{$dynamicRef: '#/nope'}", "{$ref: '#'}",
+    "{$ref: '#/x-types/n', x-types: {n: {$ref: '#/nope'}}}", "{$ref: '#/x-types/n', x-types: {n: {type: depth}}}",
+    "{$ref: '#/x-types/n', x-types: {n: {type: object, patternProperties: 5}}}",
+    "{pattern: '^\\p{L}+$'}", "{pattern: 'a{99999999999}'}", f"{{pattern: '{'(' * 3000}{')' * 3000}'}}",
+    "{not: {pattern: '['}}", "{oneOf: [{pattern: '['}, {const: deep}]}",
+    "{$schema: 'https://json-schema.org/draft/2020-12/schema', pattern: '['}",
 ])
-def test_a_reference_that_cannot_be_followed(bench, tmp_path, definition):
+def test_a_value_is_not_checked_when_its_definition_cannot_be_used(bench, tmp_path, definition):
     (tmp_path / "remote.json").write_text('{"type": "number"}', encoding="utf-8")
     bench.ontology("harbor", NAMESPACES + TRAIT % definition.replace("REMOTE", (tmp_path / "remote.json").as_uri()))
-    bench.record()
-    _, errors, warnings = _ontology_check.load(bench.ontologies)
-    assert errors == [] and len(warnings) == 1 and "traits.deep.depth: the $ref" in warnings[0]
-    assert bench.codes() == [("wrong-value", "entity.depth")]
+    value = "{a: 1}" if "patternProperties" in definition else "deep"
+    bench.record(entity=f"{{name: Quay, entity_type: berth, depth: {value}}}")
+    assert _ontology_check.load(bench.ontologies)[1:] == ([], [])
+    assert bench.codes() == []
+    code, seen = bench.run(str(bench.records), "--ontologies", str(bench.ontologies), "--strict-ontologies")
+    assert code == 0 and seen.count("entity.depth: this value was not checked") == 1
+    assert max(map(len, seen.splitlines())) < 600
+
+
+@pytest.mark.parametrize("patterns, value, codes", [
+    ("{'[': {}}", "{a: 1}", []),
+    ("{'^x-': {type: number}, '(?i)^y-': {}}", "{x-a: text}", ["wrong-value"]),
+])
+def test_patterns_for_the_names_of_a_mapping(bench, patterns, value, codes):
+    bench.ontology("harbor", NAMESPACES + TRAIT % f"{{patternProperties: {patterns}}}")
+    bench.record(entity=f"{{name: Quay, entity_type: berth, depth: {value}}}")
+    assert [c for c, _ in bench.codes()] == codes
 
 
 @pytest.mark.parametrize("value", [".nan", ".inf"])
 def test_a_value_that_json_does_not_have_is_no_crash(bench, value):
     bench.ontology("harbor", NAMESPACES + TRAIT % "{type: number, multipleOf: 0.5}")
     bench.record(entity=f"{{name: Quay, entity_type: berth, depth: {value}}}")
-    assert bench.codes() == [("wrong-value", "entity.depth")]
+    assert "entity.depth: this value was not checked" in bench.run(str(bench.records), "--ontologies", str(bench.ontologies))[1]
 
 
 def test_a_definition_that_is_nested_too_deeply_is_named(bench):
@@ -299,34 +308,8 @@ def test_a_fault_outside_of_an_attribute_does_not_make_its_value_wrong(bench):
     bench.ontology("harbor", NAMESPACES + OWN.replace("properties:", "allOf: [{$ref: '#/nope'}], properties:") % "{type: number}")
     bench.record()
     warnings = _ontology_check.load(bench.ontologies)[2]
-    assert bench.codes() == [] and len(warnings) == 2
-    assert "entity_types.berth: the keyword 'allOf' beside 'properties' is not checked" in warnings[1]
-
-
-@pytest.mark.parametrize("definition", [
-    "{pattern: '^\\p{L}+$'}",
-    "{pattern: 'a{99999999999}'}",
-    f"{{pattern: '{'(' * 3000}{')' * 3000}'}}",
-    "{maxLength: 2, pattern: '['}",
-    "{not: {pattern: '['}}",
-    "{oneOf: [{pattern: '['}, {const: deep}]}",
-    "{$schema: 'https://json-schema.org/draft/2020-12/schema', pattern: '['}",
-    "{$defs: {n: {pattern: '['}}, $ref: '#/$defs/n'}",
-])
-def test_no_value_is_checked_with_a_pattern_that_python_cannot_read(bench, definition):
-    bench.ontology("harbor", NAMESPACES + TRAIT % definition)
-    bench.record(entity="{name: Quay, entity_type: berth, depth: deep}")
-    _, errors, warnings = _ontology_check.load(bench.ontologies)
-    assert errors == [] and len(warnings) == 1 and "Python cannot read the pattern" in warnings[0]
-    assert bench.codes() == []
-
-
-@pytest.mark.parametrize("patterns", ["{'[': {}}", "{'^x-': {}, '(?i)^y-': {}}"])  # the second pair cannot be joined
-@pytest.mark.parametrize("keyword", ["additionalProperties", "unevaluatedProperties"])
-def test_patterns_for_the_names_of_a_mapping(bench, patterns, keyword):
-    bench.ontology("harbor", NAMESPACES + TRAIT % f"{{patternProperties: {patterns}, {keyword}: false}}")
-    bench.record(entity="{name: Quay, entity_type: berth, depth: {x-a: 1}}")
-    assert bench.codes() == [] and len(_ontology_check.load(bench.ontologies)[2]) == 1
+    assert bench.codes() == [] and len(warnings) == 1
+    assert "entity_types.berth: the keyword 'allOf' beside 'properties' is not checked" in warnings[0]
 
 
 def test_a_pattern_in_one_attribute_leaves_the_others_checked(bench):
@@ -336,12 +319,15 @@ def test_a_pattern_in_one_attribute_leaves_the_others_checked(bench):
     assert bench.codes() == [("wrong-value", "entity.depth")]
 
 
-def test_a_namespace_that_is_not_text_is_a_problem(bench):
-    bench.record()
+@pytest.mark.parametrize("value", ["2024", "no"])
+@pytest.mark.parametrize("ontology", ["harbor", "gone"])
+def test_a_namespace_that_is_not_text_is_a_problem(bench, ontology, value):
+    bench.record(ontology=ontology)
     path = bench.records / "quay.md"
-    path.write_text(path.read_text(encoding="utf-8").replace("namespace: _semantic", "namespace: 2024"), encoding="utf-8")
+    path.write_text(path.read_text(encoding="utf-8").replace("namespace: _semantic", f"namespace: {value}"), encoding="utf-8")
     problems = okf_validate.ontology_problems(bench.records, bench.ontologies, True)
-    assert [(p["code"], p["severity"]) for p in problems] == [("undeclared-namespace", "error")]
+    assert [p["code"] for p in problems] == ["undeclared-namespace", *["ontology-not-found"] * (ontology == "gone")]
+    assert problems[0]["severity"] == "error"
     assert "not text" in problems[0]["message"]
 
 
@@ -387,8 +373,8 @@ def test_attributes_without_an_entity_type_give_a_warning(bench):
 
 def test_a_wrong_address_in_a_definition_is_no_crash(bench):
     bench.ontology("harbor", NAMESPACES + TRAIT % "{$id: 'https://example.org/a', items: {$id: 'http://[x'}}")
-    _, errors, warnings = _ontology_check.load(bench.ontologies)  # which one it is depends on the package rfc3987
-    assert len(errors + warnings) == 1 and "traits.deep.depth" in (errors + warnings)[0]
+    bench.record(entity="{name: Quay, entity_type: berth, depth: [4]}")
+    assert "depth: " in bench.run(str(bench.records), "--ontologies", str(bench.ontologies))[1]  # its form depends on the package rfc3987
 
 
 def test_an_end_is_not_judged_when_one_ontology_names_an_unknown_supertype(bench):

@@ -679,7 +679,7 @@ def ontology_problems(records: Path, ontologies: Path, strict: bool = False) -> 
     """Check each concept of a bundle against the ontology that it names (SPECIFICATION.md
     4.3). `ontologies` is the folder of the ontology files. Each problem has the keys of
     test/ontology-check/README.md, with a message and the file of a concept."""
-    return _ontology_problems(records, _ontology_check.load(ontologies)[0], strict)
+    return [p for p in _ontology_problems(records, _ontology_check.load(ontologies)[0], strict) if p["code"]]
 
 
 def _declared_types(config: dict) -> set[str]:
@@ -704,9 +704,10 @@ def _unchecked_fields(concept: dict) -> list[str]:
 
 
 def _ontology_problems(bundle: Path, ontologies: _ontology_check.Ontologies, strict: bool) -> list[dict]:
+    """The problems, and the values that were not checked, which have no code."""
     problems: list[dict] = []
 
-    def add(code: str, place: str, message: str, **where: object) -> None:
+    def add(code: str | None, place: str, message: str, **where: object) -> None:
         severity = _ontology_check.severity(code, strict)
         problems.append({"code": code, "place": place, "severity": severity, "message": message, **where})
 
@@ -942,7 +943,7 @@ def validate_bundle(
                 continue  # (4) or (9) reports the same missing target
             if f"{where}{problem['message']}" in undeclared:
                 continue  # (7) reports the same type
-            line = f"{where}{problem['place']}: {problem['message']} [{problem['code']}]"
+            line = f"{where}{problem['place']}: {problem['message']}" + (f" [{problem['code']}]" if problem["code"] else "")
             (errors if problem["severity"] == "error" else warnings).append(line)
 
     # (2) reserved-filename misuse is structural; rglob to catch any.

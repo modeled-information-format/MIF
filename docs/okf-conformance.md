@@ -124,23 +124,8 @@ bundle:
     `id` are reported, because a link to that `id` leads to only one of them.
 11. **The ontology of a concept (with `--ontologies <folder>`).** Every concept that names
     an ontology is checked against it: version, namespace, entity type, attributes, and
-    relationships (SPECIFICATION.md §4.3 lists each problem and how serious it is). The
-    folder holds the `*.ontology.yaml` files of that ontology and of all that it extends.
-    Each problem ends with its code in brackets, which
-    [`codes.yaml`](../test/ontology-check/codes.yaml) explains. A conflict between
-    definitions, or a parent that is missing, is reported only for an ontology that a concept
-    names and for those that it extends. The target of each relationship is looked for as in
-    (9), also without `--resolve-links`, and a missing one is a warning.
-    An undeclared namespace or attribute is a warning, and an error with
-    `--strict-ontologies`. An ontology file that cannot be used is an error. A concept that
-    names no ontology is not checked. `from` and `to` are not checked for an end of a
-    relationship whose concept has no entity type, or where only an ontology that is not in
-    the folder can say what the entity type is a subtype of. A `$ref` in the definition of an attribute can only
-    lead to its own schema, because nothing is fetched. In the `schema` of an entity type,
-    only `properties` and `required` are checked. If a definition has a pattern that Python
-    cannot read, no value of it is checked. The validator gives a warning for each part of an
-    ontology that it cannot check, for an entity that is not a mapping, and for one that has
-    attributes and no `entity_type`.
+    relationships. The folder holds the `*.ontology.yaml` files of that ontology and of all
+    that it extends. [Section 4](#4-the-check-against-an-ontology) has the details.
 
 Run it with:
 
@@ -153,3 +138,43 @@ python scripts/mif_convert.py roundtrip <bundle> [<bundle> ...]
 ```
 
 Exit code `0` means every concept conforms.
+
+## 4. The check against an ontology
+
+With `--ontologies <folder>`, each problem line ends with a code in brackets, such as
+`[wrong-value]`. [`codes.yaml`](../test/ontology-check/codes.yaml) explains each code, and
+SPECIFICATION.md §4.3 has the rules. A problem that another check in section 3 already
+reports appears once, without a code: a broken path (4), an undeclared type with a
+prefix (7), and a bundle without concepts.
+
+**How serious a problem is:**
+
+- Most problems are errors. So is an ontology file that cannot be used.
+- An undeclared namespace or attribute is a warning, and an error with
+  `--strict-ontologies`.
+- A relationship target that cannot be found is always a warning. Targets are looked for
+  in the bundle and its linked bundles, by `id` or by path, also without `--resolve-links`.
+  A file outside of these folders counts as missing.
+- A conflict between definitions, or a missing parent, is reported only for an ontology
+  that a concept names, and for those that it extends.
+
+**What gives a warning, because it is not checked:**
+
+- a value whose definition Python cannot use, for example because it has a pattern that
+  only JavaScript has, or a `$ref` to another file. Nothing is fetched;
+- a keyword in the `schema` of an entity type that limits it, other than `properties` and
+  `required`;
+- a trait that no ontology of the chain defines;
+- an `ontology` without a usable `id`, and a bundle where no concept names an ontology;
+- an `entity` that is not a mapping, or that has attributes and no `entity_type`.
+
+The warnings about traits and keywords are for every ontology in the folder.
+
+**What is not checked, without a warning:**
+
+- a concept that names no ontology;
+- `from` and `to`, for an end of a relationship whose concept has no entity type, or where
+  only a missing ontology can say what the entity type is a subtype of;
+- a `format` that the installed Python packages do not know;
+- the rules for `subtype_of` (SPECIFICATION.md §7.3.1), which
+  `scripts/validate-ontologies.py` checks.

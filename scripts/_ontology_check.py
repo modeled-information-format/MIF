@@ -16,7 +16,6 @@ from typing import Callable, Iterator
 import jsonschema
 import yaml
 from jsonschema_specifications import REGISTRY
-from referencing.jsonschema import DRAFT202012
 
 from _ontology_files import ontology_files, read
 
@@ -64,73 +63,25 @@ UNKNOWN = frozenset({"unknown-type", "undeclared-attribute", "undeclared-namespa
 WARNINGS = frozenset({"undeclared-attribute", "undeclared-namespace", "missing-target"})
 
 
-def severity(code: str, strict: bool) -> str:
-    """A missing target stays a warning in strict mode (SPECIFICATION.md 5.3.1)."""
-    return "warning" if code == "missing-target" or (code in WARNINGS and not strict) else "error"
+def severity(code: str | None, strict: bool) -> str:
+    """A missing target stays a warning in strict mode (SPECIFICATION.md 5.3.1), and so does
+    a value that was not checked, which has no code."""
+    return "warning" if code in (None, "missing-target") or (code in WARNINGS and not strict) else "error"
 
 
-def _parts(schema: dict, attribute: dict) -> Iterator[dict | str]:
-    """The definition of an attribute, each JSON Schema in it, and each one that a $ref in it
-    leads to. Text says why a part cannot be used."""
-    todo, done = [(attribute, REGISTRY.resolver_with_root(DRAFT202012.create_resource(schema)))], set()
-    while todo:
-        one, resolver = todo.pop()
-        if not isinstance(one, dict) or id(one) in done:
-            continue
-        done.add(id(one))
-        yield one
-        for reference in (one.get("$ref"), one.get("$dynamicRef")):
-            if isinstance(reference, str):
-                try:
-                    found = resolver.lookup(reference)
-                    todo.append((found.contents, found.resolver))
-                except Exception:  # the kind depends on what the path goes through
-                    yield f"the $ref '{reference}' cannot be followed. It has to stay in its own schema"
-        try:
-            todo += [(part, resolver.in_subresource(DRAFT202012.create_resource(part))) for part in DRAFT202012.subresources_of(one)]
-        except Exception as exc:  # a wrong $id, or a keyword with a wrong value
-            yield f"a part of the definition cannot be used: {exc}"
-
-
-def _unreadable_pattern(part: dict) -> str | None:
-    """A pattern of a JSON Schema that Python cannot read. JSON Schema has the patterns of
-    JavaScript. jsonschema joins those of `patternProperties` into one."""
-    names = [name for name in part.get("patternProperties") or {} if isinstance(name, str)]
-    for pattern in (part.get("pattern"), *names, "|".join(names)):
-        try:
-            re.compile(pattern if isinstance(pattern, str) else "")
-        except (re.error, OverflowError, RecursionError):
-            return pattern
-    return None
-
-
-def _schema_warnings(schema: dict) -> Iterator[str]:
-    """What the check of a value cannot do with a JSON Schema."""
-    for part in _parts(schema, schema):
-        if isinstance(part, str):
-            yield part
-            continue
-        name, pattern = part.get("format"), _unreadable_pattern(part)
-        if isinstance(name, str) and name not in FORMATS.checkers:
-            yield f"the format '{name}' is not checked, because this Python has no check for it"
-        if pattern:
-            yield f"Python cannot read the pattern '{pattern}', so no value of a definition that uses it is checked"
-
-
-def _value_error(definition: tuple[dict, dict], value: object) -> str | None:
-    """Why the definition of an attribute does not allow a value. A definition comes with the
-    schema that it is in, which a $ref can lead to. Nothing is fetched: the registry has only
-    the schemas of JSON Schema itself. With a pattern that Python cannot read, nobody can
-    tell, and load() gives a warning."""
+def _value_problem(definition: tuple[dict, dict], value: object) -> tuple[str | None, str] | None:
+    """(code, message) if the definition of an attribute does not allow a value. The code is
+    None if jsonschema cannot tell, for example because of a pattern that only JavaScript has.
+    A definition comes with the schema that it is in, which a $ref can lead to. Nothing is
+    fetched: the registry has only the schemas of JSON Schema itself."""
     schema, attribute = definition
-    if any(isinstance(part, dict) and _unreadable_pattern(part) for part in _parts(schema, attribute)):
-        return None
     try:
         validator = Validator(schema, registry=REGISTRY, format_checker=FORMATS)
         error = next(validator.descend(value, attribute), None)
     except Exception as exc:  # jsonschema raises many kinds for a definition or a value that it cannot use
-        return f"it cannot be checked against its definition ({type(exc).__name__})"
-    return error.message if error else None
+        reason = f"{type(exc).__name__}: {exc}".split("\n")[0][:200]  # the text can hold a whole schema
+        return None, f"this value was not checked, because Python cannot use its definition ({reason})"
+    return ("wrong-value", error.message) if error else None
 
 
 def _schemas(data: dict) -> list[tuple[str, dict]]:
@@ -180,8 +131,7 @@ def load(folder: Path) -> tuple[Ontologies, list[str], list[str]]:
     ontologies = Ontologies(found)
     errors += [f"{files[oid]}: '{oid}' extends itself, directly or through another ontology" for oid in ontologies.cycles()]
     errors += [f"{files[oid]}: the trait '{t}' extends itself, directly or through another trait" for oid in found for t in ontologies.trait_cycles(oid)]
-    warnings = list(dict.fromkeys(f"{files[oid]}: {place}: {w}" for oid, data in found.items() for place, schema in _schemas(data) for w in _schema_warnings(schema)))
-    warnings += [
+    warnings = [
         f"{files[oid]}: entity_types.{t['name']}: the keyword '{k}' beside 'properties' is not checked"
         for oid, data in found.items() for t in data.get("entity_types") or []
         for k, value in (t.get("schema") or {}).items() if k not in USED_KEYWORDS and not k.startswith("x-")
@@ -375,8 +325,9 @@ class Ontologies:
         relationships: list[tuple[int, str, str]],
         declared: set[str] | None,
         find: Callable[[str], dict | None],
-    ) -> Iterator[tuple[str, str, str]]:
-        """(code, place, message) for each problem of a concept that names an ontology.
+    ) -> Iterator[tuple[str | None, str, str]]:
+        """(code, place, message) for each problem of a concept that names an ontology. The
+        code is None for a value that was not checked.
 
         The body of the concept is its `content`. `relationships` has the index, the type and
         the target of each one. `declared` holds the types that .mif/config.yaml declares, or
@@ -385,6 +336,8 @@ class Ontologies:
 
         With a parent that is not there, nobody can tell what is unknown or undeclared."""
         oid = ontology_id(concept)
+        if not isinstance(concept.get("namespace"), (str, type(None))):
+            yield "undeclared-namespace", "namespace", "the namespace is not text. Put it in quotes"
         for problem in self._concept_problems(oid, concept, relationships, declared, find):
             if oid not in self.by_id or self.is_whole(oid) or problem[0] not in UNKNOWN:
                 yield problem
@@ -400,9 +353,7 @@ class Ontologies:
         if version is not None and version not in ("latest", loaded):
             yield "version-mismatch", "ontology.version", f"it names version {version} of '{oid}', and {loaded} is there"
         namespace = concept.get("namespace")
-        if namespace is not None and not isinstance(namespace, str):
-            yield "undeclared-namespace", "namespace", "the namespace is not text. Put it in quotes"
-        elif namespace is not None and with_underscore(namespace) not in self.namespaces(oid):
+        if isinstance(namespace, str) and with_underscore(namespace) not in self.namespaces(oid):
             yield "undeclared-namespace", "namespace", f"'{oid}' does not declare the namespace {namespace}"
         entity = concept.get("entity")
         if isinstance(entity, dict) and isinstance(entity.get("entity_type"), str):
@@ -428,9 +379,9 @@ class Ontologies:
             yield "missing-attribute", field, f"a trait of the entity type '{name}' requires it"
         for key, value in entity.items():
             if key in fields:
-                error = _value_error(fields[key], value)
-                if error:
-                    yield "wrong-value", f"entity.{key}", error
+                problem = _value_problem(fields[key], value)
+                if problem:
+                    yield problem[0], f"entity.{key}", problem[1]
             elif key not in ENTITY_KEYS | conflicts | required:
                 yield "undeclared-attribute", f"entity.{key}", f"neither the entity type '{name}' nor a trait of it defines it"
 
