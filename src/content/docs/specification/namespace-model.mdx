@@ -325,12 +325,13 @@ When multiple traits define the same field (e.g., both `auditable` and `lifecycl
 | Field in entity overrides trait field | Entity definition wins | Most specific wins |
 
 Two identical definitions of a field are no conflict. Two paths that override one
-inherited field differently are a conflict, as two independent traits are.
+inherited field differently are a conflict, as two independent traits are. No value of a
+field in conflict is judged.
 
 [Extending an Ontology](#extending-an-ontology) says which definition of a trait holds when two ontologies of a chain define it.
 
 A trait's `requires` lists MIF fields, such as `citations`. A concept whose entity type
-has the trait MUST have them. This version does not say whether a trait that extends
+has the trait MUST have them, and an empty list is a value. This version does not say whether a trait that extends
 another one also takes over its `requires`.
 
 `scripts/validate-ontologies.py` does not check these rules.

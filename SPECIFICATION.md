@@ -466,7 +466,8 @@ these problems, with this severity:
 Where an ontology of the chain cannot be found, it may define what the others do not. The
 tool then does not report that something is not defined or not declared, and does not judge
 the ends of a relationship by an entity type that it does not know, or that is a subtype
-of one that it does not know.
+of one that it does not know. It judges everything else by the ontologies that are there.
+An end whose concept has no entity type is not judged either.
 
 The inverse of a core type, such as `used-by`, is not a core type itself. A bundle can
 declare it in `.mif/config.yaml`.
@@ -2116,12 +2117,13 @@ When multiple traits define the same field (e.g., both `auditable` and `lifecycl
 | Field in entity overrides trait field | Entity definition wins | Most specific wins |
 
 Two identical definitions of a field are no conflict. Two paths that override one
-inherited field differently are a conflict, as two independent traits are.
+inherited field differently are a conflict, as two independent traits are. No value of a
+field in conflict is judged.
 
 §10.8.7 says which definition of a trait holds when two ontologies of a chain define it.
 
 A trait's `requires` lists MIF fields, such as `citations`. A concept whose entity type
-has the trait MUST have them. This version does not say whether a trait that extends
+has the trait MUST have them, and an empty list is a value. This version does not say whether a trait that extends
 another one also takes over its `requires`.
 
 `scripts/validate-ontologies.py` does not check these rules.

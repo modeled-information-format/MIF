@@ -189,7 +189,8 @@ these problems, with this severity:
 Where an ontology of the chain cannot be found, it may define what the others do not. The
 tool then does not report that something is not defined or not declared, and does not judge
 the ends of a relationship by an entity type that it does not know, or that is a subtype
-of one that it does not know.
+of one that it does not know. It judges everything else by the ontologies that are there.
+An end whose concept has no entity type is not judged either.
 
 The inverse of a core type, such as `used-by`, is not a core type itself. A bundle can
 declare it in `.mif/config.yaml`.
