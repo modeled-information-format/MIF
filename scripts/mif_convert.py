@@ -275,15 +275,13 @@ def parse_markdown(md_text: str) -> tuple[dict, str]:
     if not match:
         raise ValueError("No YAML frontmatter found")
     try:
-        frontmatter = _load_frontmatter(match.group(1)) or {}
+        frontmatter = stringify_datetimes(_load_frontmatter(match.group(1)) or {})
+    except RecursionError as exc:
+        raise ValueError("The frontmatter is nested too deeply, or has an alias that leads back to itself") from exc
     except (yaml.YAMLError, ValueError) as exc:  # ValueError: an impossible date
         raise ValueError(f"The frontmatter is not valid YAML: {exc}") from exc
     if not isinstance(frontmatter, dict):
         raise ValueError("The frontmatter is not a YAML mapping")
-    try:
-        frontmatter = stringify_datetimes(frontmatter)
-    except RecursionError as exc:
-        raise ValueError("The frontmatter has a YAML alias that leads back to itself") from exc
     body = match.group(2)
     return frontmatter, body
 

@@ -136,17 +136,20 @@ def test_an_empty_bundle_is_reported_once(bench):
 def test_a_concept_with_an_endless_alias_is_named(bench):
     bench.record()
     (bench.records / "loop.md").write_text("---\nextra: &x [*x]\n---\n\nText.\n", encoding="utf-8")
+    (bench.records / "deep.md").write_text(f"---\nextra: {'[' * 2000}{']' * 2000}\n---\n\nText.\n", encoding="utf-8")
     code, seen = bench.run(str(bench.records), "--ontologies", str(bench.ontologies))
-    assert code == 1 and "loop.md" in seen and "Traceback" not in seen
+    assert code == 1 and "loop.md" in seen and "deep.md" in seen and "Traceback" not in seen
 
 
 def test_a_linked_bundle_without_any_id_is_still_read(bench, tmp_path):
+    two = "entity_types:\n- {name: berth, base: semantic}\n- {name: ferry, base: semantic}\nrelationships:\n  moors-at: {to: [berth]}\n"
+    bench.ontology("harbor", NAMESPACES + two)
     (tmp_path / "pier").mkdir()
-    (tmp_path / "pier/quay.md").write_text("---\ntype: semantic\n---\n\nText.\n", encoding="utf-8")
+    (tmp_path / "pier/quay.md").write_text("---\ntype: semantic\nentity: {name: Heron, entity_type: ferry}\n---\n\nText.\n", encoding="utf-8")
     (bench.records / ".mif").mkdir()
     (bench.records / ".mif/config.yaml").write_text("linked_bundles:\n- {name: pier, location: ../pier}\n", encoding="utf-8")
-    bench.record(links=[("relates-to", "../pier/quay.md")])
-    assert bench.codes() == []
+    bench.record(entity="{name: Quay, entity_type: berth}", links=[("moors-at", "../pier/quay.md")])
+    assert bench.codes() == [("forbidden-target", "relationships[0]")]
 
 
 def test_traits_that_extend_each_other_give_no_other_problem(bench):
@@ -228,7 +231,9 @@ def test_an_unknown_trait_is_a_warning(bench):
     ("time", "10:60:00Z", False),
     ("time", "10:00:60Z", False),
     ("time", "23:59:60Z", True),
+    ("time", "05:29:60+05:30", True),
     ("date-time", "2017-01-01T05:29:60+05:30", True),
+    ("date-time", "2026-01-15T23:59:60Z", False),
     ("date-time", "0001-01-01T00:00:60+05:30", False),
     ("date-time", "2026-01-01T10:00:00+05:60", False),
     ("uri", "not an address", False),
@@ -247,34 +252,53 @@ OWN = "entity_types:\n- {name: berth, base: semantic, schema: {$defs: {n: {type:
     (OWN, "{$ref: '#/$defs/n'}", []),
     (OWN, "{$ref: '#/$defs/t'}", ["wrong-value"]),
     (TRAIT, "{$defs: {n: {type: string}}, $ref: '#/$defs/n'}", ["wrong-value"]),
-    (TRAIT, "{default: {$ref: '#/nope', format: pdf}}", []),
-    (TRAIT, "{allOf: [{$ref: '#'}]}", ["wrong-value"]),
+    (TRAIT, "{$id: 'https://example.org/depth', $defs: {n: {type: number}}, $ref: 'depth#/$defs/n'}", []),
+    (OWN, "{$id: 'https://example.org/depth', $defs: {n: {type: number}}, $ref: '#/$defs/n'}", []),
+    (TRAIT, "{default: {$ref: '#/nope', format: pdf}, x-ui: {$ref: '#/slider', format: pdf}}", []),
+    (TRAIT, "{$ref: '#'}", ["wrong-value"]),
+    (TRAIT, "{x-types: {n: {type: depth}}, $ref: '#/x-types/n'}", ["wrong-value"]),
+    (TRAIT, "{type: string, multipleOf: 0.5}", ["wrong-value"]),
 ])
-def test_a_reference_in_a_definition(bench, text, definition, code):
+def test_a_definition_is_used_as_json_schema_says(bench, text, definition, code):
     bench.ontology("harbor", NAMESPACES + text % definition)
     bench.record()
     assert [c for c, _ in bench.codes()] == code
     assert _ontology_check.load(bench.ontologies)[1:] == ([], [])
 
 
-@pytest.mark.parametrize("definition, needle", [
-    ("{$ref: '#/nope'}", "leads to no schema"),
-    ("{enum: [4], $ref: '#/enum'}", "leads to no schema"),
-    ("{enum: [4], $ref: '#/enum/x'}", "leads to no schema"),
-    ("{minimum: 4, $ref: '#/minimum/x'}", "leads to no schema"),
-    ("{type: array, items: {$ref: '#/nope'}}", "leads to no schema"),
-    ("{$ref: '#'}", "leads back to itself"),
+@pytest.mark.parametrize("definition", [
+    "{$ref: '#/nope'}", "{enum: [4], $ref: '#/enum/x'}", "{minimum: 4, $ref: '#/minimum/x'}",
+    "{type: array, items: {$ref: '#/nope'}}", "{$ref: 'REMOTE'}",
 ])
-def test_a_reference_that_leads_nowhere_is_an_error_of_the_file(bench, definition, needle):
-    bench.ontology("harbor", NAMESPACES + TRAIT % definition)
-    errors = _ontology_check.load(bench.ontologies)[1]
-    assert len(errors) == 1 and "traits.deep.depth" in errors[0] and needle in errors[0]
-
-
-def test_a_reference_to_another_address_is_not_fetched(bench, tmp_path):
+def test_a_reference_that_cannot_be_followed(bench, tmp_path, definition):
     (tmp_path / "remote.json").write_text('{"type": "number"}', encoding="utf-8")
-    bench.ontology("harbor", NAMESPACES + TRAIT % f"{{$ref: '{(tmp_path / 'remote.json').as_uri()}'}}")
-    assert "leads to no schema" in _ontology_check.load(bench.ontologies)[1][0]
+    bench.ontology("harbor", NAMESPACES + TRAIT % definition.replace("REMOTE", (tmp_path / "remote.json").as_uri()))
+    bench.record()
+    _, errors, warnings = _ontology_check.load(bench.ontologies)
+    assert errors == [] and len(warnings) == 1 and "traits.deep.depth: the $ref" in warnings[0]
+    assert bench.codes() == [("wrong-value", "entity.depth")]
+
+
+@pytest.mark.parametrize("value", [".nan", ".inf"])
+def test_a_value_that_json_does_not_have_is_no_crash(bench, value):
+    bench.ontology("harbor", NAMESPACES + TRAIT % "{type: number, multipleOf: 0.5}")
+    bench.record(entity=f"{{name: Quay, entity_type: berth, depth: {value}}}")
+    assert bench.codes() == [("wrong-value", "entity.depth")]
+
+
+def test_a_definition_that_is_nested_too_deeply_is_named(bench):
+    bench.ontology("harbor", NAMESPACES + TRAIT % ("{items: " * 400 + "{}" + "}" * 400))
+    errors = _ontology_check.load(bench.ontologies)[1]
+    assert len(errors) == 1 and "harbor.ontology.yaml: cannot be read" in errors[0]
+
+
+def test_an_end_is_judged_when_one_ontology_knows_the_type(bench):
+    """The target names an ontology that is not there, and the source's defines its type."""
+    two = "entity_types:\n- {name: berth, base: semantic}\n- {name: ferry, base: semantic}\nrelationships:\n  moors-at: {from: [ferry], to: [berth]}\n"
+    bench.ontology("harbor", NAMESPACES + two)
+    bench.record("heron", 2, entity=FERRY, links=[("moors-at", "/otter.md")])
+    bench.record("otter", 3, ontology="gone", entity=FERRY)
+    assert ("forbidden-target", "relationships[0]") in bench.codes()
 
 
 def test_a_namespace_can_have_a_number_as_its_name(bench):

@@ -128,8 +128,10 @@ bundle:
     folder holds the `*.ontology.yaml` files of that ontology and of all that it extends.
     An undeclared namespace or attribute is a warning, and an error with
     `--strict-ontologies`. An ontology file that cannot be used is an error. A concept that
-    names no ontology is not checked. Where a concept at one end of a relationship has no
-    entity type, `from` and `to` are not checked for that end.
+    names no ontology is not checked. `from` and `to` are not checked for an end of a
+    relationship whose concept has no entity type, or whose entity type may be defined in an
+    ontology that is not in the folder. A `$ref` in the definition of an attribute can only
+    lead to its own schema, because nothing is fetched.
 
 Run it with:
 

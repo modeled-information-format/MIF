@@ -13,17 +13,11 @@ from pathlib import Path
 
 import yaml
 
-from _ontology_check import with_underscore
+from _ontology_check import read, with_underscore
 from _ontology_files import ontology_files
 
 
 FRONTMATTER_PATTERN = re.compile(r"^---\n(.*?)\n---", re.DOTALL)
-
-
-def load_yaml(yaml_path: Path) -> dict:
-    """Load YAML file."""
-    with open(yaml_path, encoding="utf-8") as f:
-        return yaml.safe_load(f)
 
 
 def extract_frontmatter(memory_path: Path) -> dict | None:
@@ -60,7 +54,7 @@ def load_all_ontologies(ontology_dirs: list[Path]) -> dict[str, set[str]]:
 
     for ontology_file in ontology_files(ontology_dirs):
         try:
-            data = load_yaml(ontology_file)
+            data = read(ontology_file)
             ontology_id = data.get("ontology", {}).get("id", "")
             if ontology_id:
                 ontologies[ontology_id] = get_ontology_namespaces(data)

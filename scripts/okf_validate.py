@@ -715,8 +715,8 @@ def _ontology_problems(bundle: Path, ontologies: _ontology_check.Ontologies, str
     roots = [bundle.resolve()]
     linked = _linked_bundle_ids(bundle, config, roots)[0]
     holders = [_concept_ids(bundle), *(ids for _, ids in linked)]
-    for _, ids in linked:
-        concepts.update((path.resolve(), _read_concept(path)) for path in ids.values() if path.resolve() not in concepts)
+    for root in roots[1:]:
+        concepts.update((path.resolve(), _read_concept(path)) for path in mif_convert.iter_concepts(root) if path.resolve() not in concepts)
 
     def find(target: str, source: Path) -> dict | None:
         """The concept that a target names, {} for a target that is no concept, or None."""

@@ -8,16 +8,14 @@ from __future__ import annotations
 
 import json
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from functools import cache
 from pathlib import Path
 from typing import Callable, Iterator
-from urllib.parse import quote
 
 import jsonschema
 import yaml
 from jsonschema_specifications import REGISTRY
-from referencing.exceptions import Unresolvable
 from referencing.jsonschema import DRAFT202012
 
 import mif_convert
@@ -28,8 +26,6 @@ SCHEMA = json.loads((ROOT / "schema/ontology/ontology.schema.json").read_text(en
 Validator = jsonschema.Draft202012Validator
 FORMATS = jsonschema.FormatChecker()
 DATE_TIME = re.compile(r"(\d{4}-\d\d-\d\d[Tt](?:[01]\d|2[0-3]):\d\d:)(\d\d)((?:\.\d+)?(?:[Zz]|[+-](?:[01]\d|2[0-3]):[0-5]\d))", re.ASCII)
-DATA_KEYWORDS = frozenset({"default", "const", "enum", "examples"})
-NAMED_SCHEMAS = frozenset({"properties", "patternProperties", "$defs", "definitions", "dependentSchemas"})
 
 
 @FORMATS.checks("date-time", raises=(ValueError, OverflowError))
@@ -42,15 +38,16 @@ def _is_date_time(value: object) -> bool:
         return False
     if match[2] != "60":
         return bool(datetime.fromisoformat(value.upper()))
-    # A leap second is the last one of a day in UTC. Python has none.
-    moment = datetime.fromisoformat(f"{match[1]}59{match[3]}".upper()).astimezone(timezone.utc)
-    return (moment.hour, moment.minute) == (23, 59)
+    # A leap second is the last one of a month in UTC. Python has none.
+    after = datetime.fromisoformat(f"{match[1]}59{match[3]}".upper()).astimezone(timezone.utc) + timedelta(seconds=1)
+    return (after.day, after.hour, after.minute) == (1, 0, 0)
 
 
 @FORMATS.checks("time", raises=(ValueError, OverflowError))
 def _is_time(value: object) -> bool:
     """RFC 3339. jsonschema has an older form of this format, without a time zone."""
-    return not isinstance(value, str) or _is_date_time(f"2000-01-01T{value}")
+    # Two days, because a leap second can be on either side of midnight in another zone.
+    return not isinstance(value, str) or _is_date_time(f"1999-12-31T{value}") or _is_date_time(f"2000-01-01T{value}")
 
 
 CORE_RELATIONSHIPS = frozenset({  # SPECIFICATION.md 8.2
@@ -69,7 +66,7 @@ def severity(code: str, strict: bool) -> str:
     return "warning" if code == "missing-target" or (code in WARNINGS and not strict) else "error"
 
 
-def _read(path: Path) -> object:
+def read(path: Path) -> object:
     """The YAML of a file, with every key as text, as in JSON: a namespace can have the name
     2024. A key that is there twice raises ValueError."""
     loader = yaml.SafeLoader(path.read_text(encoding="utf-8"))
@@ -94,52 +91,40 @@ def _read(path: Path) -> object:
         loader.dispose()
 
 
-def _subschemas(schema: object) -> Iterator[dict]:
-    """A JSON Schema and each one inside it, without what is only data."""
-    if isinstance(schema, list):
-        for one in schema:
-            yield from _subschemas(one)
-    elif isinstance(schema, dict):
-        yield schema
-        for keyword, value in schema.items():
-            if keyword in NAMED_SCHEMAS and isinstance(value, dict):
-                yield from _subschemas(list(value.values()))
-            elif keyword not in DATA_KEYWORDS:
-                yield from _subschemas(value)
+def _subschemas(schema: object, resolver) -> Iterator[tuple[dict, object]]:
+    """A JSON Schema and each one inside it, with what resolves a $ref there."""
+    if isinstance(schema, dict):
+        yield schema, resolver
+        for one in DRAFT202012.subresources_of(schema):
+            yield from _subschemas(one, resolver.in_subresource(DRAFT202012.create_resource(one)))
 
 
-def _reference_errors(schema: dict) -> Iterator[str]:
-    """Each $ref that leads to no schema, or back to itself. Nothing is fetched."""
-    resolver = REGISTRY.resolver_with_root(DRAFT202012.create_resource(schema))
-    for one in _subschemas(schema):
-        for keyword in ("$ref", "$dynamicRef"):
-            seen: set[str] = set()
-            target: object = one
-            while isinstance(target, dict) and isinstance(target.get(keyword), str):
-                reference = target[keyword]
-                if reference in seen:
-                    yield f"the {keyword} '{reference}' leads back to itself"
-                    break
-                seen.add(reference)
-                try:
-                    target = resolver.lookup(reference).contents
-                except (Unresolvable, ValueError, TypeError, LookupError):
-                    target = None
-                if not isinstance(target, (dict, bool)):
-                    yield f"the {keyword} '{reference}' leads to no schema"
+def _schema_warnings(schema: dict) -> Iterator[str]:
+    """What the check of a value cannot do with a JSON Schema."""
+    for one, resolver in _subschemas(schema, REGISTRY.resolver_with_root(DRAFT202012.create_resource(schema))):
+        name = one.get("format")
+        if isinstance(name, str) and name not in FORMATS.checkers:
+            yield f"the format '{name}' is not checked, because this Python has no check for it"
+        if isinstance(one.get("$ref"), str):
+            try:
+                resolver.lookup(one["$ref"])
+            except Exception:  # the kind depends on what the path goes through
+                yield f"the $ref '{one['$ref']}' cannot be followed. It has to stay in its own schema"
 
 
-def _value_error(definition: tuple[dict, str], value: object) -> str | None:
+def _value_error(definition: tuple[dict, str | None], value: object) -> str | None:
     """Why the definition of an attribute does not allow a value. A definition is a schema
-    and the path in it, because a $ref can lead to another part of that schema."""
-    schema, path = definition
-    registry = REGISTRY.with_resource("urn:attribute", DRAFT202012.create_resource(schema))
-    validator = Validator({"$ref": f"urn:attribute#{path}"}, registry=registry, format_checker=FORMATS)
+    for the value, or one for the whole entity with the name of the attribute. Nothing is
+    fetched: the registry has only the schemas of JSON Schema itself."""
+    schema, name = definition
+    validator = Validator(schema, registry=REGISTRY, format_checker=FORMATS)
     try:
-        error = next(validator.iter_errors(value), None)
-    except (Unresolvable, RecursionError):
-        return "it cannot be checked, because its definition leads back to itself"
-    return error.message if error else None
+        for error in validator.iter_errors(value if name is None else {name: value}):
+            if name is None or (error.path and error.path[0] == name):
+                return error.message
+    except Exception as exc:  # jsonschema raises many kinds for a definition or a value that it cannot use
+        return f"it cannot be checked against its definition ({type(exc).__name__})"
+    return None
 
 
 def _schemas(data: dict) -> list[tuple[str, dict]]:
@@ -162,8 +147,6 @@ def _content_errors(data: dict) -> list[str]:
             Validator.check_schema(schema)
         except jsonschema.SchemaError as exc:
             errors.append(f"{place} is not a valid JSON Schema: {exc.json_path}: {exc.message}")
-        else:
-            errors += [f"{place}: {error}" for error in dict.fromkeys(_reference_errors(schema))]
     return errors
 
 
@@ -175,11 +158,11 @@ def load(folder: Path) -> tuple[Ontologies, list[str], list[str]]:
     errors = []
     for path in ontology_files([folder]):
         try:
-            data = _read(path)
+            data = read(path)
+            problems = [e.message for e in Validator(SCHEMA).iter_errors(data)] or _content_errors(data)
         except (OSError, ValueError, RecursionError, yaml.YAMLError) as exc:
             errors.append(f"{path}: cannot be read: {exc}")
             continue
-        problems = [e.message for e in Validator(SCHEMA).iter_errors(data)] or _content_errors(data)
         if problems:
             errors += [f"{path}: {p}" for p in problems]
             continue
@@ -191,8 +174,7 @@ def load(folder: Path) -> tuple[Ontologies, list[str], list[str]]:
     ontologies = Ontologies(found)
     errors += [f"{files[oid]}: '{oid}' extends itself, directly or through another ontology" for oid in ontologies.cycles()]
     errors += [f"{files[oid]}: the trait '{t}' extends itself, directly or through another trait" for oid in found for t in ontologies.trait_cycles(oid)]
-    formats = {one["format"] for data in found.values() for _, schema in _schemas(data) for one in _subschemas(schema) if isinstance(one.get("format"), str)}
-    warnings = [f"{folder}: the format '{f}' is not checked, because this Python has no check for it" for f in sorted(formats - FORMATS.checkers.keys())]
+    warnings = list(dict.fromkeys(f"{files[oid]}: {place}: {w}" for oid, data in found.items() for place, schema in _schemas(data) for w in _schema_warnings(schema)))
     warnings += [f"{files[oid]}: no ontology of the chain of '{oid}' defines the trait '{t}'" for oid in found for t in ontologies.unknown_traits(oid)]
     return ontologies, errors, warnings
 
@@ -311,12 +293,12 @@ class Ontologies:
             result[field] = {name: (schema, frozenset(below).union(*(o for _, o in below.values())))}
         return result
 
-    def type_fields(self, oid: str, entity_type: str) -> tuple[dict[str, tuple[dict, str]], frozenset[str]]:
+    def type_fields(self, oid: str, entity_type: str) -> tuple[dict[str, tuple[dict, str | None]], frozenset[str]]:
         """(definitions, conflicts) of the attributes of an entity type
         (SPECIFICATION.md 10.8.6)."""
         entry, traits = self.defined(oid, "entity_types")[entity_type], self.defined(oid, "traits")
         schema = entry.get("schema") or {}
-        own = {field: (schema, f"/properties/{_pointer(field)}") for field in schema.get("properties") or {}}
+        own = {field: (schema, field) for field in schema.get("properties") or {}}
         found: dict[str, dict[str, tuple[dict, frozenset]]] = {}
         for trait in entry.get("traits") or []:
             for field, definitions in self._trait_fields(traits, trait).items():
@@ -328,11 +310,11 @@ class Ontologies:
             overridden = frozenset().union(*(o for _, o in definitions.values()))
             left = [one for trait, (one, _) in definitions.items() if trait not in overridden]
             if not left:  # traits that extend each other; load() reports them
-                good[field] = ({}, "")
+                good[field] = ({}, None)
             elif any(one != left[0] for one in left):
                 conflicts.add(field)
             else:
-                good[field] = (left[0], "")
+                good[field] = (left[0], None)
         return good, frozenset(conflicts)
 
     def kinds(self, oid: str, entity_type: str) -> set[str]:
@@ -346,11 +328,12 @@ class Ontologies:
                 todo += (types.get(name) or {}).get("subtype_of") or []
         return found
 
-    def may_be_more(self, oid: str, entity_type: str) -> bool:
-        """Whether an ontology that is not there may say what the entity type is a subtype of."""
-        if oid not in self.by_id:
+    def can_judge(self, oid: str, own: str, entity_type: str) -> bool:
+        """Whether one of two chains says all about an entity type, or both are whole. An
+        ontology that is not there may say more."""
+        if any(one in self.by_id and self.kinds(one, entity_type) <= self.defined(one, "entity_types").keys() for one in (oid, own)):
             return True
-        return not self.is_whole(oid) and not self.kinds(oid, entity_type) <= self.defined(oid, "entity_types").keys()
+        return all(one in self.by_id and self.is_whole(one) for one in (oid, own))
 
     def problems(self, oid: str) -> Iterator[tuple[str, str, str]]:
         """(code, place, message) for each problem of the ontology itself. A conflict that one
@@ -454,7 +437,7 @@ class Ontologies:
             if not allowed or not isinstance(name, str):
                 return True
             own = ontology_id(end) or oid
-            if any(self.may_be_more(one, name) for one in (oid, own)):
+            if not self.can_judge(oid, own, name):
                 return True
             return not (self.kinds(oid, name) | self.kinds(own, name)).isdisjoint(allowed)
 
@@ -465,11 +448,6 @@ class Ontologies:
             yield "forbidden-source", f"'{kind}' cannot start from this entity type"
         if not fits(found, "to"):
             yield "forbidden-target", f"'{kind}' cannot lead to the entity type of {target}"
-
-
-def _pointer(name: str) -> str:
-    """A name as a part of a JSON pointer in an address."""
-    return quote(name.replace("~", "~0").replace("/", "~1"), safe="~")
 
 
 def _merge(into: dict[str, tuple[dict, frozenset]], more: dict[str, tuple[dict, frozenset]]) -> None:
