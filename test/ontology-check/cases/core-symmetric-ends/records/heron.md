@@ -13,6 +13,8 @@ entity:
 relationships:
 - type: conflicts-with
   target: urn:mif:00000000-0000-4000-8000-000000000001
+- type: relates-to
+  target: urn:mif:00000000-0000-4000-8000-000000000001
 ---
 
 Sea Heron is invented.
@@ -20,3 +22,4 @@ Sea Heron is invented.
 ## Relationships
 
 - conflicts-with [North Quay](urn:mif:00000000-0000-4000-8000-000000000001)
+- relates-to [North Quay](urn:mif:00000000-0000-4000-8000-000000000001)

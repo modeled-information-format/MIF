@@ -23,3 +23,6 @@ relationships:
   conflicts-with:
     from: [ferry]
     to: [berth]
+  relates-to:
+    from: [ferry]
+    to: [berth]

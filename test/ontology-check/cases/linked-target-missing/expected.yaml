@@ -1,0 +1,7 @@
+description: Neither the bundle nor the linked one has the target
+clean_case: linked-target
+problems:
+  - code: missing-target
+    record: 00000000-0000-4000-8000-000000000002
+    place: relationships[0]
+    severity: warning

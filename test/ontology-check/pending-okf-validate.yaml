@@ -1,12 +1,14 @@
 # Cases that okf_validate.py does not pass yet. Take a case off the list when it passes.
 - config-core-inverse
 - config-relationships
+- config-undeclared
 - core-beside-underscore
 - core-ends
 - core-ends-forbidden
 - core-inverse
 - core-relationships
 - core-symmetric-ends
+- end-without-entity-type
 - ends-absent
 - entity-field-holds
 - entity-id
@@ -15,6 +17,7 @@
 - forbidden-ends
 - linked-target
 - linked-target-forbidden
+- linked-target-missing
 - missing-attribute
 - missing-target
 - namespace-below-declared
@@ -26,6 +29,7 @@
 - ontology-not-found
 - ontology-not-named
 - parent-not-found
+- parent-not-found-above
 - parent-not-found-inherited
 - parent-order
 - parent-order-valid
@@ -39,7 +43,10 @@
 - relationship-descriptions
 - relationship-fields
 - relationship-fields-valid
+- relationship-nearest
+- relationship-nearest-valid
 - relationship-same-ends
+- relationship-same-ends-forbidden
 - several-problems
 - subtype-chain
 - subtype-ends
@@ -49,7 +56,9 @@
 - symmetric-ends-forbidden
 - symmetric-stated-once
 - trait-conflict
+- trait-conflict-by-replacement
 - trait-conflict-independent
+- trait-conflict-inherited
 - trait-conflict-settled
 - trait-override
 - trait-override-valid

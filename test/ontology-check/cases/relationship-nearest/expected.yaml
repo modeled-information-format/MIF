@@ -1,0 +1,7 @@
+description: The inherited statement does not hold beside a nearer one
+clean_case: relationship-nearest-valid
+problems:
+  - code: forbidden-target
+    record: 00000000-0000-4000-8000-000000000002
+    place: relationships[1]
+    severity: error

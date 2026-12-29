@@ -1,0 +1,16 @@
+ontology:
+  id: shore
+  version: "1.0.0"
+  extends: [coast]
+namespaces:
+  _semantic:
+    type_hint: semantic
+    children:
+      harbors: {}
+entity_types:
+  - name: berth
+    base: semantic
+    schema:
+      required: [name]
+      properties:
+        name: { type: string }

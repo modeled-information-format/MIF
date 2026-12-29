@@ -10,6 +10,13 @@ ontology:
 entity:
   name: Sea Heron
   entity_type: ferry
+relationships:
+- type: moors-at
+  target: urn:mif:00000000-0000-4000-8000-000000000001
 ---
 
 Sea Heron is invented.
+
+## Relationships
+
+- moors-at [the other record](urn:mif:00000000-0000-4000-8000-000000000001)

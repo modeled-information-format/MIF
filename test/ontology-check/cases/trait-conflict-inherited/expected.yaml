@@ -1,0 +1,7 @@
+description: A conflict between traits is reported once, for the ontology where it arises
+clean_case: trait-same-definitions
+problems:
+  - code: trait-conflict
+    ontology: coast
+    place: entity_types.ferry.side
+    severity: error

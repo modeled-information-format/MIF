@@ -17,6 +17,14 @@ entity_types:
       required: [name]
       properties:
         name: { type: string }
+  - name: buoy
+    base: semantic
+    schema:
+      required: [name, depth]
+      properties:
+        name: { type: string }
+        color: { type: string, enum: [red, green] }
+        depth: { type: number }
 relationships:
   next-to:
     from: [ferry]

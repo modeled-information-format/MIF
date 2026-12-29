@@ -13,6 +13,8 @@ entity:
 relationships:
 - type: conflicts-with
   target: urn:mif:00000000-0000-4000-8000-000000000002
+- type: relates-to
+  target: urn:mif:00000000-0000-4000-8000-000000000002
 ---
 
 North Quay is invented.
@@ -20,3 +22,4 @@ North Quay is invented.
 ## Relationships
 
 - conflicts-with [Sea Heron](urn:mif:00000000-0000-4000-8000-000000000002)
+- relates-to [Sea Heron](urn:mif:00000000-0000-4000-8000-000000000002)

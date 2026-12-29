@@ -1,4 +1,4 @@
-description: Two paths override one field differently
+description: Two paths override one field differently, so no value of it is judged
 clean_case: trait-conflict-settled
 problems:
   - code: trait-conflict

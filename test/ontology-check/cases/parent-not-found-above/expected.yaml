@@ -1,0 +1,7 @@
+description: An ontology further up the chain extends one that is not there, and the problem is that ontology's
+clean_case: namespace-inherited
+problems:
+  - code: ontology-not-found
+    ontology: shore
+    place: ontology.extends[0]
+    severity: error
