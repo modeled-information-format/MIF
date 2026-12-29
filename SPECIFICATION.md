@@ -438,6 +438,33 @@ loaded for that `id`:
 - `latest` is valid only in a reference. An ontology definition's own `version`
   is always a semantic version.
 
+#### Checking a Concept Against Its Ontology
+
+A tool that says it checks concepts against their ontologies reads the whole
+chain (§10.8.7) of the ontology that a concept names. It MUST report each of
+these problems, with this severity:
+
+| Problem | Severity |
+| --- | --- |
+| The ontology that the concept names, or one that an ontology of the chain extends, cannot be found | Error |
+| `ontology.version` is another version than the one loaded. `latest` fits every version | Error |
+| No ontology of the chain defines the entity type | Error |
+| The concept's `type` is not the `base` of its entity type | Error |
+| An attribute has a value that its definition does not allow | Error |
+| An attribute that the entity type requires, or a MIF field that one of its traits requires, is missing | Error |
+| The relationship type is not a core type (§8.2), and neither the chain nor `.mif/config.yaml` (§8.3) declares it | Error |
+| `from` or `to` of the relationship does not allow the concept at that end (§10.8.8) | Error |
+| The definitions of a trait field (§10.8.6) or of a relationship field (§10.8.7) are in conflict | Error |
+| No ontology of the chain declares the concept's namespace | Warning, or an error in strict mode |
+| Neither the entity type nor one of its traits defines an attribute | Warning, or an error in strict mode |
+| The target of a relationship cannot be found, also not in a linked bundle | Warning, also in strict mode. The concept stays valid (§5.3.1) |
+
+Strict mode is an option of the tool, and not its default. A tool that finds no
+concepts, or no ontologies, MUST NOT report success.
+
+The folder `test/ontology-check/` of the MIF repository has an example of each
+problem, and of similar concepts without it, for use by any tool.
+
 `latest` is a statement about the definition a consumer holds. It does not name
 the `/ontologies/latest/` serving alias (ADR-018), and a consumer need not
 fetch anything to honor it.
@@ -465,7 +492,8 @@ the type.
 > **Note on namespace form.** Base-type roots use the underscore-prefixed form
 > (`_semantic`, `_episodic`, `_procedural`); these are reserved base-type
 > prefixes (see 10.2), distinct from the visibility prefixes (`_public`,
-> `_shared`, `_local`, `_system`) defined alongside them. Where an ontology is
+> `_shared`, `_local`, `_system`) defined alongside them. The same three roots
+> without the underscore mean the same (see 10.2). Where an ontology is
 > referenced, follow the namespace hierarchy it declares; the examples below
 > omit ontology binding for clarity.
 
@@ -1807,6 +1835,16 @@ implementations. Each base-type prefix corresponds to a base knowledge `type`
 a concept with `type: semantic` belongs under `_semantic`, not under `_episodic`. A
 base-type prefix says nothing about visibility.
 
+The roots `semantic`, `episodic`, and `procedural` mean the same as `_semantic`,
+`_episodic`, and `_procedural`. A tool that compares two namespaces MUST treat the
+two forms of a root as equal: `semantic/decisions` in an ontology declares
+`_semantic/decisions` in a concept, and the other way round. Writers SHOULD use the
+form with the underscore. An organization name therefore cannot be one of these
+three words.
+
+This holds for the first segment and for these three words only. In every other
+place, a name with an underscore and one without it are two names.
+
 #### Examples
 
 ```text
@@ -2061,11 +2099,16 @@ When multiple traits define the same field (e.g., both `auditable` and `lifecycl
 | Same field inherited via different paths | Use shared ancestor definition | Diamond inheritance resolved to common base |
 | Same field defined differently in multiple independent traits | Error at composition time | Ambiguous definition requires explicit resolution |
 | Field in trait overrides inherited field | Child definition wins | Explicit override is intentional |
+| Field overridden on one path, and inherited unchanged on another | The override wins | The unchanged path adds no definition of its own |
 | Field in entity overrides trait field | Entity definition wins | Most specific wins |
 
-Two identical definitions of a field are no conflict. This version does not decide two
-cases: a field that one path overrides and another path inherits unchanged, and a trait
-name that two ontologies of a chain (§10.8.7) both define.
+Two identical definitions of a field are no conflict. Two paths that override one
+inherited field differently are a conflict, as two independent traits are.
+
+§10.8.7 says which definition of a trait holds when two ontologies of a chain define it.
+
+A trait's `requires` lists MIF fields, such as `citations`. A concept whose entity type
+has the trait MUST have them.
 
 `scripts/validate-ontologies.py` does not check these rules.
 
@@ -2077,6 +2120,21 @@ entity_types:
   - name: document
     base: semantic
     traits: [auditable, lifecycle]  # No conflict: `created` from shared `timestamped`
+```
+
+##### Example - Override on One Path
+
+```yaml
+traits:
+  reviewed:
+    extends: [timestamped]
+    fields:
+      modified: { type: string, format: date }   # overrides `modified` of `timestamped`
+
+entity_types:
+  - name: report
+    base: semantic
+    traits: [auditable, reviewed]  # No conflict: `modified` is the one of `reviewed`
 ```
 
 ##### Example - Conflict Requiring Resolution
@@ -2127,8 +2185,8 @@ ontology:
   extends: [shared-universe]
 ```
 
-An ontology inherits the entity types, traits and relationships of every
-ontology it extends, directly or through another. `harbor-story` MAY use an
+An ontology inherits the namespaces, entity types, traits and relationships of
+every ontology it extends, directly or through another. `harbor-story` MAY use an
 entity type that `shared-universe` declares without declaring it again.
 
 The chain is read parents first:
@@ -2139,15 +2197,87 @@ The chain is read parents first:
    place.
 3. The extending ontology is read last.
 
+When two ontologies of a chain define the same name:
+
+| Definition | Which one holds |
+| --- | --- |
+| Entity type | The one read later, as a whole |
+| Trait | The one read later, as a whole |
+| Relationship | For each field, the one in the nearest ontology that states the field |
+| Namespace | A path is declared when at least one ontology of the chain declares it |
+
+##### Entity Types
+
 An entity type read later replaces an entity type of the same name read
 earlier, as a whole; their fields are not merged. An ontology's own entity
 type therefore replaces an inherited one of the same name. After replacement,
 the entity types of the chain MUST still meet the `subtype_of` rules of
 §7.3.1.
 
-This replacement rule is for entity types. Fields of traits combine as
-§10.8.6 says. This version does not say how two definitions of one
-relationship in a chain combine.
+##### Traits
+
+A trait read later replaces a trait of the same name read earlier, as a whole:
+its `fields`, `extends` and `requires`. Nothing of the earlier one is kept. The
+replacement holds for the whole chain, so an inherited entity type or trait
+that names the trait gets the later definition too. The rules of §10.8.6 apply
+after replacement.
+
+```yaml
+# shared-universe
+traits:
+  dated:
+    fields:
+      decision_date: { type: string, format: date }
+      review_date: { type: string, format: date }
+
+# harbor-story, which extends shared-universe
+traits:
+  dated:
+    fields:
+      event_date: { type: string, format: date }
+```
+
+In `harbor-story`, `dated` has `event_date` only. To add a field and keep the
+inherited ones, define a trait with a new name that extends the inherited one.
+
+##### Relationships
+
+Each field of a relationship, such as `from`, `to` or `symmetric`, is resolved
+on its own:
+
+- A field is stated where it is written. A default is not a statement.
+- A statement in an ontology comes before a statement in an ontology that it
+  extends, directly or through another.
+- Where the statements that are left give the same value, that value holds.
+- Where they give different values, the field is in conflict. A tool SHOULD
+  report the conflict, and treats the field as not stated. The order of
+  `extends` does not decide it.
+
+```yaml
+# shared-universe
+relationships:
+  moors-at:
+    from: [ferry]
+    to: [berth]
+
+# harbor-story, which extends shared-universe
+relationships:
+  moors-at:
+    to: [berth, buoy]
+```
+
+In `harbor-story`, `moors-at` goes from `ferry` to `berth` or `buoy`. An
+ontology settles a conflict between two that it extends by stating the field
+itself.
+
+##### Namespaces
+
+An ontology declares each path that it, or an ontology of its chain, lists
+under `namespaces`. A path below a declared one is not declared by it: where
+`_semantic/harbors` is listed and has no children, `_semantic/harbors/north` is
+not declared.
+
+##### Using the Chain
 
 A chain MAY be any depth.
 
@@ -2157,8 +2287,10 @@ entity type of that ontology's chain.
 The `extends` graph MUST be acyclic. A tool MUST NOT loop on a cycle and
 SHOULD report it. A tool SHOULD report an id in `extends` that it cannot find.
 
-This section does not say whether namespaces and discovery patterns are
-inherited.
+The JSON-LD export of an ontology (§10.8.1) holds its own definitions, and names
+the ontologies it extends. A reader resolves the chain by the same rules.
+
+This section does not say whether discovery patterns are inherited.
 
 #### 10.8.8 Relationships
 
@@ -2179,6 +2311,9 @@ relationships:
 | `from` | No | Entity types that the relationship can start from |
 | `to` | No | Entity types that it can lead to |
 | `symmetric` | No | `true` when the relationship holds in both directions |
+
+A symmetric relationship may run against `from` and `to`: it may also start from
+a type that `to` names and lead to one that `from` names.
 
 A concept uses the name as its relationship `type` (§8.1.1), so a name SHOULD be in
 lowercase with hyphens, not underscores. `schema/ontology/ontology.schema.json` is the

@@ -161,6 +161,33 @@ loaded for that `id`:
 - `latest` is valid only in a reference. An ontology definition's own `version`
   is always a semantic version.
 
+#### Checking a Concept Against Its Ontology
+
+A tool that says it checks concepts against their ontologies reads the whole
+chain ([Extending an Ontology](/specification/namespace-model/#extending-an-ontology)) of the ontology that a concept names. It MUST report each of
+these problems, with this severity:
+
+| Problem | Severity |
+| --- | --- |
+| The ontology that the concept names, or one that an ontology of the chain extends, cannot be found | Error |
+| `ontology.version` is another version than the one loaded. `latest` fits every version | Error |
+| No ontology of the chain defines the entity type | Error |
+| The concept's `type` is not the `base` of its entity type | Error |
+| An attribute has a value that its definition does not allow | Error |
+| An attribute that the entity type requires, or a MIF field that one of its traits requires, is missing | Error |
+| The relationship type is not a core type ([Core Relationship Types (Recommended)](/specification/relationship-types/#core-relationship-types-recommended)), and neither the chain nor `.mif/config.yaml` ([Custom Relationship Types](/specification/relationship-types/#custom-relationship-types)) declares it | Error |
+| `from` or `to` of the relationship does not allow the concept at that end ([Relationships](/specification/namespace-model/#relationships-1)) | Error |
+| The definitions of a trait field ([Trait Inheritance and Conflict Resolution](/specification/namespace-model/#trait-inheritance-and-conflict-resolution)) or of a relationship field ([Extending an Ontology](/specification/namespace-model/#extending-an-ontology)) are in conflict | Error |
+| No ontology of the chain declares the concept's namespace | Warning, or an error in strict mode |
+| Neither the entity type nor one of its traits defines an attribute | Warning, or an error in strict mode |
+| The target of a relationship cannot be found, also not in a linked bundle | Warning, also in strict mode. The concept stays valid ([Links to Another Bundle](/specification/markdown-format/#links-to-another-bundle)) |
+
+Strict mode is an option of the tool, and not its default. A tool that finds no
+concepts, or no ontologies, MUST NOT report success.
+
+The folder `test/ontology-check/` of the MIF repository has an example of each
+problem, and of similar concepts without it, for use by any tool.
+
 `latest` is a statement about the definition a consumer holds. It does not name
 the `/ontologies/latest/` serving alias (ADR-018), and a consumer need not
 fetch anything to honor it.
@@ -188,7 +215,8 @@ the type.
 > **Note on namespace form.** Base-type roots use the underscore-prefixed form
 > (`_semantic`, `_episodic`, `_procedural`); these are reserved base-type
 > prefixes (see [Reserved Namespace Prefixes](/specification/namespace-model/#reserved-namespace-prefixes)), distinct from the visibility prefixes (`_public`,
-> `_shared`, `_local`, `_system`) defined alongside them. Where an ontology is
+> `_shared`, `_local`, `_system`) defined alongside them. The same three roots
+> without the underscore mean the same (see [Reserved Namespace Prefixes](/specification/namespace-model/#reserved-namespace-prefixes)). Where an ontology is
 > referenced, follow the namespace hierarchy it declares; the examples below
 > omit ontology binding for clarity.
 

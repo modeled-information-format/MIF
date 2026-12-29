@@ -15,6 +15,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   gives numbers a type itself. Change queries that ask for a type such as `xsd:dateTime`. By
   §14.2, the next release needs a new major version. The vocabulary is published before the
   release, and the contexts with it.
+- **What an ontology inherits is now fully stated** (§10.8.6, §10.8.7, ADR-030). Every
+  published ontology stays valid. For authors:
+  - **A trait defined again replaces the inherited one completely.** Inherited fields that it
+    does not repeat are gone, also for inherited entity types. To keep them, define a trait
+    with a new name that extends the inherited one. In the published ontologies, `research`
+    defines `dated`, `versioned` and `documented` again and drops `decision_date`,
+    `review_date`, `changelog` and `readme_path`. `agriculture` defines `dated` again and
+    drops `decision_date` and `review_date`. Types in 14 ontologies have fewer fields than
+    when both definitions are combined: `agriculture`, `cardiology`, `clinical-health-base`,
+    `cosmology`, `fitness`, `health`, `heliophysics`, `non-ionizing-radiation`,
+    `physical-science-base`, `plasma-physics`, `regenerative-agriculture`,
+    `regenerative-agriculture-research`, `research` and `scientific`.
+  - **A relationship defined again changes only the fields that it states.** Two ontologies
+    that do not extend each other and state a field differently are in conflict.
+  - **A trait field overridden on one path** wins over the unchanged field on another.
+  - **Namespaces are inherited.**
+  - **`semantic`, `episodic` and `procedural` as the root of a namespace** mean the same with
+    and without the underscore (§10.2). An organization cannot use these names as its root.
+- **The specification lists the problems that a check of a concept against its ontology
+  reports**, and how serious each is (§4.3).
 
 ### Added
 

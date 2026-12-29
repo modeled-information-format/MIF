@@ -9,7 +9,7 @@ tags:
   - filesystem
 status: accepted
 created: 2026-01-27
-updated: 2026-12-27
+updated: 2026-12-29
 author: MIF Maintainers
 project: MIF
 technologies:
@@ -21,13 +21,14 @@ related:
   - ADR-001-cognitive-triad-taxonomy.md
   - ADR-003-obsidian-compatibility.md
   - ADR-018-ontology-corpus-dedicated-repository-and-serving.md
+  - ADR-030-definitions-of-one-name-in-an-extends-chain.md
 ---
 
 # ADR-005: Underscore Namespace Prefix Convention
 
 ## Status
 
-Accepted (amended 2026-12: the prefix applies to the `namespace` value, not to folders; see Amendment section)
+Accepted (amended 2026-12: the prefix applies to the `namespace` value, not to folders; amended 2026-12-29: the three roots mean the same without it; see Amendment section)
 
 ## Context
 
@@ -262,6 +263,21 @@ burden:
 
 **Rationale for amendment:** someone who set up a bundle from this record would make other
 folders than the specification and the examples have.
+
+### 2026-12-29: the three roots mean the same without the prefix
+
+[ADR-030](ADR-030-definitions-of-one-name-in-an-extends-chain.md) decides that `semantic`,
+`episodic`, and `procedural` as the first segment of a `namespace` mean the same as
+`_semantic`, `_episodic`, and `_procedural`. The form with the underscore stays the one to
+write. Nothing else about the underscore changes: below the root, `land` and `_land` are two
+names.
+
+The question at the end of the amendment above has its answer too: a tool that checks a
+concept against its ontology reports an undeclared namespace as a warning, or as an error in
+strict mode (SPECIFICATION.md §4.3).
+
+**Rationale for amendment:** most published ontologies write the roots without the
+underscore, and concepts write them with it. Decided by the owner on 2026-12-29.
 
 ## Audit
 

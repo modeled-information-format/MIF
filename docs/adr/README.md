@@ -2,7 +2,7 @@
 id: reference-mif-adr-index
 type: semantic
 created: '2026-06-30T12:00:00Z'
-modified: '2026-12-27T12:00:00Z'
+modified: '2026-12-29T12:00:00Z'
 namespace: reference/adr
 title: Architecture Decision Records
 tags:
@@ -43,7 +43,7 @@ ADRs follow the **Structured MADR** format — an extension of [MADR](https://ad
 | [ADR-002](ADR-002-dual-format-design.md) | Dual-Format Design (Markdown + JSON-LD) | Accepted | Supports both Markdown and JSON-LD as first-class formats (refined by ADR-011: Markdown is canonical) |
 | [ADR-003](ADR-003-obsidian-compatibility.md) | Obsidian Compatibility | Superseded (by ADR-017) | Originally adopted Obsidian-specific conventions (wiki-links, `@[[]]`, block references); reverted by ADR-017 for vendor neutrality |
 | [ADR-004](ADR-004-three-tier-trait-inheritance.md) | Three-Tier Trait Inheritance | Accepted (amended → any depth) | Defines a three-level trait inheritance model: mif-base, shared-traits, domain ontologies; amended 2026-12 by ADR-029, so that a chain may be any depth |
-| [ADR-005](ADR-005-underscore-namespace-prefix.md) | Underscore Namespace Prefix Convention | Accepted (amended → not for folders) | Uses an underscore prefix for the base types in the `namespace` value, to distinguish them from domain content; folders have no prefix |
+| [ADR-005](ADR-005-underscore-namespace-prefix.md) | Underscore Namespace Prefix Convention | Accepted (amended → not for folders; optional for the roots) | Uses an underscore prefix for the base types in the `namespace` value, to distinguish them from domain content; folders have no prefix; amended 2026-12 by ADR-030, so that the three roots mean the same without it |
 | [ADR-006](ADR-006-entitydata-vs-entityreference.md) | EntityData vs EntityReference | Accepted | Distinguishes inline structured entity data from lightweight entity references |
 | [ADR-007](ADR-007-github-raw-urls-for-schema-ids.md) | GitHub Raw URLs for Schema IDs | Accepted (amended → mif-spec.dev) | Originally used GitHub raw URLs for schema $id values; amended to use mif-spec.dev |
 | [ADR-008](ADR-008-decay-model-rationale.md) | Decay Model Rationale | Accepted (amended → `0.5^(t/halfLife)`) | Implements configurable exponential decay with half-life for memory relevance ranking |
@@ -68,6 +68,7 @@ ADRs follow the **Structured MADR** format — an extension of [MADR](https://ad
 | [ADR-027](ADR-027-relationship-validity-window.md) | Validity of a Relationship, in its `metadata` | Proposed | A relationship may say when it holds: `validFrom` and `validUntil` in its `metadata`, with the values that a concept's keys take; the window is about the relationship alone |
 | [ADR-028](ADR-028-links-between-bundles.md) | Links Between Bundles: Declared Bundles and One Resolution Rule | Accepted | A bundle names the bundles it links to in `.mif/config.yaml` (`linked_bundles`); a `urn:mif:<uuid>` target resolves by concept `id` against the bundle itself, then those bundles in the order declared; a target that does not resolve is kept and reported, and never makes a concept invalid |
 | [ADR-029](ADR-029-ontology-extends-inherits-entity-types.md) | An Ontology Inherits Entity Types Through `extends` | Accepted | An ontology inherits the entity types, traits and relationships of every ontology in its `extends` chain; the chain is read parents first, and an entity type read later replaces one of the same name whole; a chain may be any depth, which amends ADR-004 |
+| [ADR-030](ADR-030-definitions-of-one-name-in-an-extends-chain.md) | Which Definition Holds When a Chain Defines a Name Again | Accepted | A trait defined again replaces the inherited one whole; a relationship is resolved field by field, the nearest ontology first, and unrelated ontologies that differ are a conflict; an override on one path wins over the unchanged field on another; namespaces are inherited; the three base-type roots mean the same with and without the underscore |
 
 ## Creating New ADRs
 
