@@ -124,6 +124,8 @@ def test_a_missing_target_is_reported_once(bench):
     ("entity_types: [", "cannot be read"),
     ("entity_types:\n- name: berth\n", "'base' is a required property"),
     ("entity_types:\n- {name: berth, base: semantic}\n- {name: berth, base: semantic}\n", "'berth' is there twice"),
+    ("traits:\n  a: {}\n  a: {}\n", "the key 'a' is there twice, again in line 6"),
+    ("entity_types:\n- {name: berth, base: semantic, schema: {properties: {depth: {$ref: '#/nope'}}}}\n", "the $ref '#/nope' leads nowhere"),
     ("traits:\n  deep:\n    fields:\n      depth: { type: string, pattern: '[' }\n", "traits.deep.depth is not a valid JSON Schema"),
 ])
 def test_an_unusable_ontology_is_an_error(bench, text, needle):
@@ -131,6 +133,18 @@ def test_an_unusable_ontology_is_an_error(bench, text, needle):
     ontologies, errors, _ = _ontology_check.load(bench.ontologies)
     assert any(needle in e for e in errors), errors
     assert "coast" not in ontologies.by_id
+
+
+def test_a_file_without_an_ontology_block_is_an_error(bench):
+    (bench.ontologies / "x.ontology.yaml").write_text("entity_types: []\n", encoding="utf-8")
+    bench.record()
+    code, seen = bench.run(str(bench.records), "--ontologies", str(bench.ontologies))
+    assert code == 1 and "there is no 'ontology' block" in seen
+
+
+def test_a_format_that_nothing_checks_is_a_warning(bench):
+    bench.ontology("coast", "traits:\n  deep: {fields: {depth: {type: array, items: {type: string, format: depth-in-feet}}}}\n")
+    assert "the format 'depth-in-feet' is not checked" in _ontology_check.load(bench.ontologies)[2][0]
 
 
 def test_one_id_in_two_files_is_an_error(bench):
@@ -156,9 +170,27 @@ def test_an_unknown_trait_is_a_warning(bench):
 # --- Attributes and traits --------------------------------------------------------------
 
 
-def test_a_format_is_checked(bench):
-    bench.record(entity="{name: Quay, entity_type: berth, depth: 4, opened: soon}")
-    assert bench.codes() == [("wrong-value", "entity.opened")]
+@pytest.mark.parametrize("form, value, right", [
+    ("date", "soon", False),
+    ("date-time", "soon", False),
+    ("date-time", "2026-01-01T10:00:00", False),
+    ("date-time", "2026-13-01T10:00:00Z", False),
+    ("date-time", "2026-01-01T10:00:00.5Z", True),
+    ("uri", "not an address", False),
+])
+def test_a_format_is_checked(bench, form, value, right):
+    bench.ontology("harbor", NAMESPACES + BERTH.replace("format: date ", f"format: {form} "))
+    bench.record(entity=f"{{name: Quay, entity_type: berth, depth: 4, opened: '{value}'}}")
+    assert bench.codes() == ([] if right else [("wrong-value", "entity.opened")])
+
+
+def test_a_namespace_can_have_a_number_as_its_name(bench):
+    bench.ontology("harbor", "namespaces:\n  _semantic: {children: {2024: {}}}\n" + BERTH)
+    bench.record()
+    assert bench.codes() == [("undeclared-namespace", "namespace")]
+    path = bench.records / "quay.md"
+    path.write_text(path.read_text(encoding="utf-8").replace("namespace: _semantic", "namespace: _semantic/2024"), encoding="utf-8")
+    assert bench.codes() == []
 
 
 def test_a_required_attribute_without_a_definition_is_declared(bench):
@@ -167,11 +199,17 @@ def test_a_required_attribute_without_a_definition_is_declared(bench):
     assert bench.codes() == []
 
 
-def test_traits_that_extend_each_other_end(bench):
-    traits = "traits:\n  a: {extends: [b], fields: {depth: {type: number}}}\n  b: {extends: [a]}\n"
-    bench.ontology("harbor", NAMESPACES + traits + "entity_types:\n- {name: berth, base: semantic, traits: [a]}\n")
-    bench.record()
-    assert bench.codes() == []
+@pytest.mark.parametrize("traits, cyclic", [
+    ("  a: {extends: [b], fields: {depth: {type: number}}}\n  b: {extends: [a], fields: {depth: {type: string}}}\n", ["a", "b"]),
+    ("  a: {extends: [a]}\n  b: {extends: [a]}\n", ["a"]),
+])
+def test_a_trait_that_extends_itself_is_an_error(bench, traits, cyclic):
+    bench.ontology("harbor", NAMESPACES + "traits:\n" + traits + "entity_types:\n- {name: berth, base: semantic, traits: [a, b]}\n")
+    bench.ontology("dock", extends="harbor")
+    errors = _ontology_check.load(bench.ontologies)[1]
+    assert [e.split("'")[1] for e in errors] == cyclic and "harbor.ontology.yaml" in errors[0]
+    bench.record(entity="{name: Quay, entity_type: berth}")
+    assert bench.codes() == []  # and it ends
 
 
 def test_a_conflict_that_a_replaced_trait_brings_belongs_to_the_ontology_that_replaces_it(bench):

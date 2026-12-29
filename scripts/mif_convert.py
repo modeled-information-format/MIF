@@ -227,9 +227,10 @@ def stringify_datetimes(obj: Any) -> Any:
     return obj
 
 
-def _refuse_repeated_keys(loader: yaml.SafeLoader, root: yaml.Node | None) -> None:
+def refuse_repeated_keys(loader: yaml.SafeLoader, root: yaml.Node | None, lines_before: int = 1) -> None:
     """Raise ValueError if a mapping has the same key twice. YAML does not allow it,
-    and PyYAML keeps the last value without a message."""
+    and PyYAML keeps the last value without a message. `lines_before` is the number of lines
+    of the file above the YAML: the "---" of a frontmatter."""
     todo, done = [root], set()
     while todo:
         node = todo.pop()
@@ -249,8 +250,8 @@ def _refuse_repeated_keys(loader: yaml.SafeLoader, root: yaml.Node | None) -> No
                 if not isinstance(key, Hashable):  # "!!seq x"; construct_document() reports it
                     continue
                 if key in seen:
-                    # The mark counts from 0, and "---" is the line before.
-                    raise ValueError(f"the key '{key_node.value}' is there twice, again in line {key_node.start_mark.line + 2}")
+                    # The mark counts from 0.
+                    raise ValueError(f"the key '{key_node.value}' is there twice, again in line {key_node.start_mark.line + 1 + lines_before}")
                 seen.add(key)
 
 
@@ -258,7 +259,7 @@ def _load_frontmatter(text: str) -> Any:
     loader = yaml.SafeLoader(text)
     try:
         root = loader.get_single_node()
-        _refuse_repeated_keys(loader, root)
+        refuse_repeated_keys(loader, root)
         return loader.construct_document(root) if root else None
     finally:
         loader.dispose()

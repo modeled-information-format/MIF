@@ -7,11 +7,15 @@ targets of their relationships. test/ontology-check/codes.yaml says what each co
 from __future__ import annotations
 
 import json
+import re
+from datetime import datetime
 from functools import cache
 from pathlib import Path
 from typing import Callable, Iterator
 
 import jsonschema
+import referencing.exceptions
+import referencing.jsonschema
 import yaml
 
 import mif_convert
@@ -20,6 +24,17 @@ from _ontology_files import ontology_files
 ROOT = Path(__file__).resolve().parent.parent
 SCHEMA = json.loads((ROOT / "schema/ontology/ontology.schema.json").read_text(encoding="utf-8"))
 Validator = jsonschema.Draft202012Validator
+FORMATS = jsonschema.FormatChecker()
+DATE_TIME = re.compile(r"\d{4}-\d\d-\d\d[Tt]\d\d:\d\d:\d\d(\.\d+)?([Zz]|[+-]\d\d:\d\d)", re.ASCII)
+
+
+@FORMATS.checks("date-time", raises=ValueError)
+def _is_date_time(value: object) -> bool:
+    """RFC 3339. jsonschema leaves this format out without the package rfc3339-validator."""
+    if not isinstance(value, str):
+        return True
+    return bool(DATE_TIME.fullmatch(value)) and bool(datetime.fromisoformat(value.upper()))
+
 
 CORE_RELATIONSHIPS = frozenset({  # SPECIFICATION.md 8.2
     "relates-to", "derived-from", "supersedes", "conflicts-with", "part-of", "implements",
@@ -35,21 +50,70 @@ def severity(code: str, strict: bool) -> str:
     return "warning" if code == "missing-target" or (code in WARNINGS and not strict) else "error"
 
 
-def _content_errors(data: dict) -> list[str]:
-    """What makes an ontology unusable for a check, although its form is right."""
-    errors = []
-    types = data.get("entity_types") or []
-    names = [t["name"] for t in types]
-    errors += [f"the entity type '{n}' is there twice" for n in sorted({n for n in names if names.count(n) > 1})]
-    fields = [
-        *((f"entity_types.{t['name']}.{k}", s) for t in types for k, s in ((t.get("schema") or {}).get("properties") or {}).items()),
+def _read(path: Path) -> object:
+    """The YAML of a file, with every key as text, as in JSON: a namespace can have the name
+    2024. A key that is there twice raises ValueError."""
+    loader = yaml.SafeLoader(path.read_text(encoding="utf-8"))
+    try:
+        root = loader.get_single_node()
+        todo, done = [root], set()
+        while todo:
+            node = todo.pop()
+            if id(node) in done:
+                continue
+            done.add(id(node))
+            if isinstance(node, yaml.MappingNode):
+                for key, value in node.value:
+                    if isinstance(key, yaml.ScalarNode) and key.tag != "tag:yaml.org,2002:merge":
+                        key.tag = "tag:yaml.org,2002:str"
+                    todo.append(value)
+            elif isinstance(node, yaml.SequenceNode):
+                todo += node.value
+        mif_convert.refuse_repeated_keys(loader, root, lines_before=0)  # it reads the tags
+        return mif_convert.stringify_datetimes(loader.construct_document(root)) if root else None
+    finally:
+        loader.dispose()
+
+
+def _keyword_values(schema: object, keyword: str) -> Iterator[str]:
+    """Each text that a JSON Schema has for a keyword, at any depth."""
+    if isinstance(schema, dict):
+        if isinstance(schema.get(keyword), str):
+            yield schema[keyword]
+        for value in schema.values():
+            yield from _keyword_values(value, keyword)
+    elif isinstance(schema, list):
+        for value in schema:
+            yield from _keyword_values(value, keyword)
+
+
+def _field_schemas(data: dict) -> list[tuple[str, dict]]:
+    """(place, definition) of each attribute of the entity types and the traits."""
+    return [
+        *((f"entity_types.{t['name']}.{k}", s) for t in data.get("entity_types") or [] for k, s in ((t.get("schema") or {}).get("properties") or {}).items()),
         *((f"traits.{n}.{k}", s) for n, t in (data.get("traits") or {}).items() for k, s in (t.get("fields") or {}).items()),
     ]
-    for place, schema in fields:
+
+
+def _content_errors(data: dict) -> list[str]:
+    """What makes an ontology unusable for a check, although its form is right."""
+    if "ontology" not in data:  # the schema does not ask for it
+        return ["there is no 'ontology' block"]
+    errors = []
+    names = [t["name"] for t in data.get("entity_types") or []]
+    errors += [f"the entity type '{n}' is there twice" for n in sorted({n for n in names if names.count(n) > 1})]
+    for place, schema in _field_schemas(data):
         try:
             Validator.check_schema(schema)
         except jsonschema.SchemaError as exc:
             errors.append(f"{place} is not a valid JSON Schema: {exc.message}")
+            continue
+        root = referencing.jsonschema.DRAFT202012.create_resource(schema)
+        for reference in _keyword_values(schema, "$ref"):
+            try:
+                referencing.Registry().resolver_with_root(root).lookup(reference)
+            except referencing.exceptions.Unresolvable:
+                errors.append(f"{place}: the $ref '{reference}' leads nowhere")
     return errors
 
 
@@ -61,7 +125,7 @@ def load(folder: Path) -> tuple[Ontologies, list[str], list[str]]:
     errors = []
     for path in ontology_files([folder]):
         try:
-            data = mif_convert.stringify_datetimes(yaml.safe_load(path.read_text(encoding="utf-8")))
+            data = _read(path)
         except (OSError, ValueError, yaml.YAMLError) as exc:
             errors.append(f"{path}: cannot be read: {exc}")
             continue
@@ -76,7 +140,10 @@ def load(folder: Path) -> tuple[Ontologies, list[str], list[str]]:
         found[oid], files[oid] = data, path
     ontologies = Ontologies(found)
     errors += [f"{files[oid]}: '{oid}' extends itself, directly or through another ontology" for oid in ontologies.cycles()]
-    warnings = [f"{files[oid]}: no ontology of the chain of '{oid}' defines the trait '{t}'" for oid in found for t in ontologies.unknown_traits(oid)]
+    errors += [f"{files[oid]}: the trait '{t}' extends itself, directly or through another trait" for oid in found for t in ontologies.trait_cycles(oid)]
+    formats = {f for data in found.values() for _, schema in _field_schemas(data) for f in _keyword_values(schema, "format")}
+    warnings = [f"{folder}: the format '{f}' is not checked, because this Python has no check for it" for f in sorted(formats - FORMATS.checkers.keys())]
+    warnings += [f"{files[oid]}: no ontology of the chain of '{oid}' defines the trait '{t}'" for oid in found for t in ontologies.unknown_traits(oid)]
     return ontologies, errors, warnings
 
 
@@ -122,6 +189,26 @@ class Ontologies:
     def cycles(self) -> list[str]:
         return [o for o in self.by_id if any(p in self.by_id and o in self.chain(p) for p in self.parents(o))]
 
+    def trait_cycles(self, oid: str) -> list[str]:
+        """The traits of the chain that extend themselves. One that a parent has already is
+        the parent's."""
+        def cyclic(one: str) -> set[str]:
+            traits = self.defined(one, "traits")
+
+            def above(name: str) -> set[str]:
+                found: set[str] = set()
+                todo = list(traits[name].get("extends") or [])
+                while todo:
+                    parent = todo.pop()
+                    if parent not in found:
+                        found.add(parent)
+                        todo += (traits.get(parent) or {}).get("extends") or []
+                return found
+
+            return {name for name in traits if name in above(name)}
+
+        return sorted(cyclic(oid).difference(*(cyclic(p) for p in self.parents(oid) if p in self.by_id)))
+
     def unknown_traits(self, oid: str) -> list[str]:
         """The traits that the ontology itself names, and that its chain does not define. With
         a parent that is not there, nobody can tell."""
@@ -151,6 +238,8 @@ class Ontologies:
         stating = [one for one in self.chain(oid) if field in entry(one)]
         nearest = [one for one in stating if not any(one != by and one in self.chain(by) for by in stating)]
         values = [entry(one)[field] for one in nearest]
+        if field in ("from", "to"):  # the order has no meaning
+            values = [sorted(set(value)) for value in values]
         if any(value != values[0] for value in values):
             return None, True
         return (values[0] if values else None), False
@@ -183,6 +272,8 @@ class Ontologies:
                 continue
             overridden = frozenset().union(*(o for _, o in definitions.values()))
             left = [schema for trait, (schema, _) in definitions.items() if trait not in overridden]
+            if not left:  # traits that extend each other; load() reports them
+                continue
             if any(schema != left[0] for schema in left):
                 conflicts.add(field)
             else:
@@ -266,7 +357,7 @@ class Ontologies:
             yield "missing-attribute", field, f"a trait of the entity type '{name}' requires it"
         for key, value in entity.items():
             if key in fields:
-                error = next(Validator(fields[key], format_checker=Validator.FORMAT_CHECKER).iter_errors(value), None)
+                error = next(Validator(fields[key], format_checker=FORMATS).iter_errors(value), None)
                 if error:
                     yield "wrong-value", f"entity.{key}", error.message
             elif key not in ENTITY_KEYS | conflicts | required:
