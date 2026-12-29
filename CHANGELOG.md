@@ -22,7 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     with a new name that extends the inherited one. In the published ontologies, `research`
     defines `dated`, `versioned` and `documented` again and drops `decision_date`,
     `review_date`, `changelog` and `readme_path`. `agriculture` defines `dated` again and
-    drops `decision_date` and `review_date`. Types in 14 ontologies have fewer fields than
+    drops `decision_date` and `review_date`. In `regenerative-agriculture-research`, `dated` is
+    the one of `engineering-base`, without `event_date` and `observed_date`. Types in 14 ontologies have fewer fields than
     when both definitions are combined: `agriculture`, `cardiology`, `clinical-health-base`,
     `cosmology`, `fitness`, `health`, `heliophysics`, `non-ionizing-radiation`,
     `physical-science-base`, `plasma-physics`, `regenerative-agriculture`,
@@ -175,7 +176,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and checks dates. SCHEMA-REFERENCE has the missing schemas and fields.
 - The site's introduction no longer calls MIF a format for AI memory (Invariant 6).
 - **Decision records:** dated amendments to ADR-004, 005, 007, 009, 010, 012, 013, 015 to
-  019, 021, 023, and 029. ADR-005: the underscore belongs to the `namespace` value, not to folders.
+  019, 021, and 029. The proposed ADR-023 refers to ADR-030. ADR-005: the underscore belongs to the `namespace` value, not to folders.
   ADR-019: the `ontologies` repository serves its files, with the same check of the
   attestation. ADR-026: the formula is accepted, the rest stays proposed.
 - **`docs/okf-conformance.md` was compared with OKF 0.1.** It leaves out one criterion, the

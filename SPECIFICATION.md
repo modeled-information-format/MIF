@@ -2289,7 +2289,8 @@ relationships:
 
 In `harbor-story`, `moors-at` goes from `ferry` to `berth` or `buoy`. An
 ontology settles a conflict between two that it extends by stating the field
-itself.
+itself. A conflict that arises in one of its parents has to be settled in that parent.
+Stating the field further down gives it a value there, and the parent stays in conflict.
 
 ##### Namespaces
 
