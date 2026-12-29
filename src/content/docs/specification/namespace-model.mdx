@@ -331,8 +331,12 @@ field in conflict is judged.
 [Extending an Ontology](#extending-an-ontology) says which definition of a trait holds when two ontologies of a chain define it.
 
 A trait's `requires` lists MIF fields, such as `citations`. A concept whose entity type
-has the trait MUST have them. An empty list is a value, and `null` is not. This version does
-not say whether a trait that extends another one also takes over its `requires`.
+has the trait MUST have them. An empty list is a value, and `null` is not.
+
+A trait takes over the `requires` of every trait that it extends, directly or through
+another. Its own `requires` adds to them. Where a later ontology of a chain defines a trait
+again ([Extending an Ontology](#extending-an-ontology)), the `requires` and `extends` of the earlier definition no longer count. The
+later definition has its own `requires`, and takes over those of the traits that it extends.
 
 `scripts/validate-ontologies.py` does not check these rules. `scripts/okf_validate.py
 --ontologies` does, for each ontology that a concept of the bundle uses.

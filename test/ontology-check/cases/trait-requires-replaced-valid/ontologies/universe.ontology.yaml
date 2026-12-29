@@ -1,0 +1,19 @@
+ontology:
+  id: universe
+  version: "1.0.0"
+namespaces:
+  _semantic:
+    type_hint: semantic
+    children:
+      harbors: {}
+traits:
+  cited:
+    requires: [citations]
+entity_types:
+  - name: berth
+    base: semantic
+    traits: [cited]
+    schema:
+      required: [name]
+      properties:
+        name: { type: string }

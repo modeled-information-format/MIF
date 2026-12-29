@@ -31,6 +31,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **A relationship defined again changes only the fields that it states.** Two ontologies
     that do not extend each other and state a field differently are in conflict.
   - **A trait field overridden on one path** wins over the unchanged field on another.
+  - **A trait takes over the `requires` of every trait that it extends.** A concept needs
+    those MIF fields too. No published ontology has a trait that extends another one, so
+    nothing changes for them.
   - **Namespaces are inherited.**
   - **`semantic`, `episodic` and `procedural` as the root of a namespace** mean the same with
     and without the underscore (§10.2). An organization cannot use these names as its root.

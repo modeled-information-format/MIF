@@ -193,17 +193,7 @@ class Ontologies:
         def cyclic(one: str) -> set[str]:
             traits = self.defined(one, "traits")
 
-            def above(name: str) -> set[str]:
-                found: set[str] = set()
-                todo = list(traits[name].get("extends") or [])
-                while todo:
-                    parent = todo.pop()
-                    if parent not in found:
-                        found.add(parent)
-                        todo += (traits.get(parent) or {}).get("extends") or []
-                return found
-
-            return {name for name in traits if name in above(name)}
+            return {name for name in traits if name in _with_extended(traits, traits[name].get("extends"))}
 
         return sorted(cyclic(oid).difference(*(cyclic(p) for p in self.parents(oid) if p in self.by_id)))
 
@@ -374,7 +364,7 @@ class Ontologies:
         for key in sorted(required - entity.keys()):
             yield "missing-attribute", f"entity.{key}", f"the entity type '{name}' requires it"
         traits = self.defined(oid, "traits")
-        needed = {field for trait in entry.get("traits") or [] for field in (traits.get(trait) or {}).get("requires") or []}
+        needed = {field for trait in _with_extended(traits, entry.get("traits")) for field in (traits.get(trait) or {}).get("requires") or []}
         for field in sorted(needed - {k for k, v in concept.items() if v is not None}):
             yield "missing-attribute", field, f"a trait of the entity type '{name}' requires it"
         for key, value in entity.items():
@@ -418,6 +408,17 @@ class Ontologies:
             yield "forbidden-source", f"'{kind}' cannot start from this entity type"
         if not fits(found, "to"):
             yield "forbidden-target", f"'{kind}' cannot lead to the entity type of {target}"
+
+
+def _with_extended(traits: dict[str, dict], names: list[str] | None) -> set[str]:
+    """The traits with these names, and all that they extend."""
+    found, todo = set(), list(names or [])
+    while todo:
+        name = todo.pop()
+        if name not in found:
+            found.add(name)
+            todo += (traits.get(name) or {}).get("extends") or []
+    return found
 
 
 def _merge(into: dict[str, tuple[dict, frozenset]], more: dict[str, tuple[dict, frozenset]]) -> None:

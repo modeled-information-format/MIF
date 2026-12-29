@@ -32,7 +32,7 @@ related:
 
 ## Status
 
-Accepted
+Accepted (amended 2026-12-29: `requires` of an extended trait; see Amendment section)
 
 ## Context
 
@@ -276,6 +276,27 @@ Implemented with this record:
 
 - **Date:** 2026-12-29
 - **Related ADRs:** ADR-004, ADR-005, ADR-023, ADR-028, ADR-029.
+
+## Amendment
+
+### 2026-12-29: `requires` of an extended trait
+
+This record left open whether a trait takes over the `requires` of a trait that it extends
+(Neutral 3). It does:
+
+- A trait takes over the `requires` of every trait that it extends, directly or through
+  another. Its own `requires` adds to them.
+- Where a trait is defined again in a chain, the `requires` and `extends` of the earlier
+  definition no longer count. The later definition has its own `requires`, and those of the
+  traits that it extends.
+
+The rest of this record stays as it is, and the text above is kept as written.
+
+**Effect:** none on the 30 published ontologies, where no trait extends another one.
+
+**Rationale for amendment:** a trait already takes over the fields of a trait that it
+extends, and two tools could judge one concept differently. Decided by the owner on
+2026-12-29.
 
 ## Audit
 

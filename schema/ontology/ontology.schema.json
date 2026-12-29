@@ -225,7 +225,7 @@
         },
         "extends": {
           "type": "array",
-          "description": "List of trait names this trait extends (inherits fields from)",
+          "description": "List of trait names this trait extends. It inherits their `fields` and `requires`",
           "items": {
             "type": "string"
           }

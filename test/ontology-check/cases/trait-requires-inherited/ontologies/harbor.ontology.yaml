@@ -1,0 +1,23 @@
+ontology:
+  id: harbor
+  version: "1.0.0"
+namespaces:
+  _semantic:
+    type_hint: semantic
+    children:
+      harbors: {}
+traits:
+  cited:
+    requires: [citations]
+  sourced:
+    extends: [cited]
+  quoted:
+    extends: [sourced]
+entity_types:
+  - name: berth
+    base: semantic
+    traits: [quoted]
+    schema:
+      required: [name]
+      properties:
+        name: { type: string }

@@ -1,0 +1,2 @@
+description: A trait defined again requires only what the trait that it extends requires, and the record has that
+problems: []

@@ -1,0 +1,7 @@
+description: A trait extends another one through a third, and the record lacks the MIF field that the last one requires
+clean_case: trait-requires-inherited-valid
+problems:
+  - code: missing-attribute
+    record: 00000000-0000-4000-8000-000000000001
+    place: citations
+    severity: error
