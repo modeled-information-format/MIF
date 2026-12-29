@@ -2128,7 +2128,8 @@ A trait's `requires` lists MIF fields, such as `citations`. A concept whose enti
 has the trait MUST have them. An empty list is a value, and `null` is not. This version does
 not say whether a trait that extends another one also takes over its `requires`.
 
-`scripts/validate-ontologies.py` does not check these rules.
+`scripts/validate-ontologies.py` does not check these rules. `scripts/okf_validate.py
+--ontologies` does, for each ontology that a concept of the bundle uses.
 
 ##### Example - Diamond Inheritance
 

@@ -126,6 +126,11 @@ bundle:
     an ontology is checked against it: version, namespace, entity type, attributes, and
     relationships (SPECIFICATION.md §4.3 lists each problem and how serious it is). The
     folder holds the `*.ontology.yaml` files of that ontology and of all that it extends.
+    Each problem ends with its code in brackets, which
+    [`codes.yaml`](../test/ontology-check/codes.yaml) explains. A conflict between
+    definitions, or a parent that is missing, is reported only for an ontology that a concept
+    names and for those that it extends. The target of each relationship is looked for as in
+    (9), also without `--resolve-links`, and a missing one is a warning.
     An undeclared namespace or attribute is a warning, and an error with
     `--strict-ontologies`. An ontology file that cannot be used is an error. A concept that
     names no ontology is not checked. `from` and `to` are not checked for an end of a
