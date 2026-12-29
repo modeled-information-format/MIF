@@ -196,6 +196,8 @@ declare it in `.mif/config.yaml`.
 A conflict is reported once, for the ontology where it arises. JSON Schema leaves it to a
 tool whether `format` limits a value, and so does this section.
 
+A concept without an `ontology` reference is not checked for these problems.
+
 Strict mode is an option of the tool, and not its default. A tool that finds no
 concepts, or no ontologies, MUST NOT report success. It then has no other problem to report.
 

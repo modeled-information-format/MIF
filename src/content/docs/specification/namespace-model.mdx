@@ -542,7 +542,8 @@ relationships:
 | `symmetric` | No | `true` when the relationship holds in both directions |
 
 A symmetric relationship may run against `from` and `to`: it may also start from
-a type that `to` names and lead to one that `from` names. A core type that [Core Relationship Types (Recommended)](/specification/relationship-types/#core-relationship-types-recommended) lists as
+a type that `to` names and lead to one that `from` names. Where it fits in neither
+direction, a tool judges its ends as if it were not symmetric. A core type that [Core Relationship Types (Recommended)](/specification/relationship-types/#core-relationship-types-recommended) lists as
 symmetric is symmetric, also where an ontology defines it without `symmetric`.
 
 An absent `from` or `to` sets no limit. This version does not say what an empty list means.

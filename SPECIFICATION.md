@@ -473,6 +473,8 @@ declare it in `.mif/config.yaml`.
 A conflict is reported once, for the ontology where it arises. JSON Schema leaves it to a
 tool whether `format` limits a value, and so does this section.
 
+A concept without an `ontology` reference is not checked for these problems.
+
 Strict mode is an option of the tool, and not its default. A tool that finds no
 concepts, or no ontologies, MUST NOT report success. It then has no other problem to report.
 
@@ -2330,7 +2332,8 @@ relationships:
 | `symmetric` | No | `true` when the relationship holds in both directions |
 
 A symmetric relationship may run against `from` and `to`: it may also start from
-a type that `to` names and lead to one that `from` names. A core type that §8.2 lists as
+a type that `to` names and lead to one that `from` names. Where it fits in neither
+direction, a tool judges its ends as if it were not symmetric. A core type that §8.2 lists as
 symmetric is symmetric, also where an ontology defines it without `symmetric`.
 
 An absent `from` or `to` sets no limit. This version does not say what an empty list means.
