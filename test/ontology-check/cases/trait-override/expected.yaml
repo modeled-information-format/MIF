@@ -1,0 +1,7 @@
+description: One path overrides a field and another inherits it unchanged, so the override holds
+clean_case: trait-override-valid
+problems:
+  - code: wrong-value
+    record: 00000000-0000-4000-8000-000000000002
+    place: entity.side
+    severity: error

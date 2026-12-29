@@ -1,0 +1,17 @@
+ontology:
+  id: harbor
+  version: "1.0.0"
+namespaces:
+  _semantic:
+    type_hint: semantic
+    children:
+      harbors: {}
+entity_types:
+  - name: berth
+    base: semantic
+    schema:
+      required: [name, depth]
+      properties:
+        name: { type: string }
+        depth: { type: number }
+        status: { type: string, enum: [free, taken] }

@@ -1,0 +1,11 @@
+description: A link that runs the wrong way
+clean_case: subtype-ends
+problems:
+  - code: forbidden-source
+    record: 00000000-0000-4000-8000-000000000001
+    place: relationships[0]
+    severity: error
+  - code: forbidden-target
+    record: 00000000-0000-4000-8000-000000000001
+    place: relationships[0]
+    severity: error

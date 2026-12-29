@@ -1,0 +1,7 @@
+description: An ontology extends one that is not there
+clean_case: valid-record
+problems:
+  - code: ontology-not-found
+    ontology: harbor
+    place: ontology.extends[0]
+    severity: error

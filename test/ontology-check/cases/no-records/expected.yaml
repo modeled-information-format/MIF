@@ -1,0 +1,7 @@
+description: A folder without records is not a pass
+clean_case: valid-record
+empty: records
+problems:
+  - code: no-records
+    place: records
+    severity: error

@@ -1,0 +1,7 @@
+description: An attribute that the type requires is not there
+clean_case: valid-record
+problems:
+  - code: missing-attribute
+    record: 00000000-0000-4000-8000-000000000001
+    place: entity.depth
+    severity: error

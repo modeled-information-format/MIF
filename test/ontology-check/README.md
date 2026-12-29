@@ -1,0 +1,53 @@
+# Shared cases for the ontology check
+
+Each folder in `cases/` is one case for a tool that checks MIF records against their
+ontologies. The cases are data only, so that a tool in any language can use them.
+All content is invented.
+
+| Path in a case | Content |
+| --- | --- |
+| `ontologies/` | The ontologies, one file each |
+| `records/` | The bundle to check, with its `.mif/config.yaml` if it has one |
+| `linked/` | In one case, a bundle that `records/` links to. It is not checked itself |
+| `expected.yaml` | The problems that a tool must report, and no others |
+
+## What `expected.yaml` holds
+
+| Key | Meaning |
+| --- | --- |
+| `description` | What the case shows |
+| `problems` | The expected problems, in any order. An empty list means that there are none |
+| `clean_case` | For a case with problems: a similar case that has none |
+| `empty` | `records` or `ontologies`, where that folder is empty on purpose. It holds only `.gitkeep` |
+
+Each problem has these keys:
+
+| Key | Meaning |
+| --- | --- |
+| `code` | A code from [`codes.yaml`](codes.yaml), the one list of codes |
+| `record` or `ontology` | The `id` of the record or the ontology with the problem. An empty folder has neither |
+| `place` | Where it is |
+| `severity` | `error` or `warning` |
+| `strict` | The severity in strict mode, where it differs |
+
+A place is a path of keys, such as `entity.depth` or `relationships[0]`. In an ontology, an
+entity type is named by its name: `entity_types.ferry.side`. A missing MIF field that a trait
+requires is named by itself, such as `citations`. The place of an empty folder is
+the folder's name. The text of a message is each tool's own, so no case states it.
+
+## Use the cases in another tool
+
+1. Copy this folder, and note the commit that you copied.
+2. Run your tool on every case, once by default and once in strict mode.
+3. Compare the code, the record or ontology, the place, and the severity. A problem that is
+   missing, or one too many, is a failure.
+
+## In this repository
+
+`scripts/test_ontology_check_cases.py` checks the cases themselves and runs
+`okf_validate.py` on them. The cases that it does not pass yet are listed in
+`pending-okf-validate.yaml`. A listed case that passes fails the test until it is taken off
+the list.
+
+To add a case, add its folder. If it has problems, name a `clean_case`. A new kind of
+problem also needs a code in `codes.yaml`.

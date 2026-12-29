@@ -1,0 +1,7 @@
+description: A record whose type is not the base of its entity type
+clean_case: valid-record
+problems:
+  - code: wrong-base-type
+    record: 00000000-0000-4000-8000-000000000001
+    place: type
+    severity: error

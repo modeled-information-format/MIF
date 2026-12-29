@@ -1,0 +1,4 @@
+relationship_types:
+- name: SailsPast
+  namespace: tide
+  inverse: PassedBy
