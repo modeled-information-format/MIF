@@ -1,0 +1,7 @@
+description: A trait defined again no longer requires what the earlier definition required. What it extends now still counts
+clean_case: trait-requires-replaced-valid
+problems:
+  - code: missing-attribute
+    record: 00000000-0000-4000-8000-000000000001
+    place: tags
+    severity: error

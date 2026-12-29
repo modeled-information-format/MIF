@@ -417,6 +417,18 @@ def test_a_required_attribute_without_a_definition_is_declared(bench):
     assert bench.codes() == []
 
 
+@pytest.mark.parametrize("traits, codes", [
+    ("cited: {requires: [citations], extends: [noted]}, noted: {requires: [tags]}", ["citations", "tags"]),
+    ("cited: {extends: [left, right]}, left: {extends: [top]}, right: {extends: [top]}, top: {requires: [tags]}", ["tags"]),
+    ("cited: {extends: [gone]}", []),
+    ("cited: {extends: [noted]}, noted: {requires: [tags], extends: [cited]}", ["tags"]),
+])
+def test_a_trait_takes_over_what_the_traits_that_it_extends_require(bench, traits, codes):
+    bench.ontology("harbor", NAMESPACES + f"traits: {{{traits}}}\nentity_types:\n- {{name: berth, base: semantic, traits: [cited]}}\n")
+    bench.record(entity="{name: Quay, entity_type: berth}")
+    assert bench.codes() == [("missing-attribute", place) for place in codes]
+
+
 def test_the_body_is_the_content_that_a_trait_requires(bench):
     bench.ontology("harbor", NAMESPACES + "traits:\n  told: {requires: [content]}\nentity_types:\n- {name: berth, base: semantic, traits: [told]}\n")
     bench.record(entity="{name: Quay, entity_type: berth}")

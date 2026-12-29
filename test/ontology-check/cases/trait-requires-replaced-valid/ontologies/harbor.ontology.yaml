@@ -1,0 +1,9 @@
+ontology:
+  id: harbor
+  version: "1.0.0"
+  extends: [universe]
+traits:
+  tagged:
+    requires: [tags]
+  cited:
+    extends: [tagged]

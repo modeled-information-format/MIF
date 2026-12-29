@@ -484,7 +484,7 @@ discovery:
 | Field | Description |
 |-------|-------------|
 | `description` | Trait description |
-| `extends` | Array of traits whose fields this trait inherits |
+| `extends` | Array of traits whose `fields` and `requires` this trait inherits |
 | `fields` | Field definitions (JSON Schema) |
 | `requires` | Required MIF fields |
 
