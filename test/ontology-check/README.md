@@ -40,6 +40,9 @@ Some rules hold for all cases:
 - A record can have several problems, and a tool reports each of them.
 - A conflict is reported once, for the ontology where it arises. An ontology that extends
   that one does not get it again.
+- If a symmetric relationship fits in neither direction, its ends are judged as if it were
+  not symmetric.
+- A record that names no ontology has none of these problems.
 - If there is no ontology or no record at all, that is the only problem.
 
 The cases leave two things out. A cycle in `extends` makes the ontologies themselves

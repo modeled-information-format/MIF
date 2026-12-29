@@ -17,6 +17,8 @@ relationships:
   target: ../quay.md
 - type: moors-at
   target: urn:mif:00000000-0000-4000-8000-00000000000A
+- type: moors-at
+  target: urn:mif:00000000-0000-4000-8000-00000000000b
 ---
 
 Sea Heron is invented.
@@ -26,3 +28,4 @@ Sea Heron is invented.
 - moors-at [the other record](/quay.md)
 - moors-at [the other record](../quay.md)
 - moors-at [the other record](urn:mif:00000000-0000-4000-8000-00000000000A)
+- moors-at [the other record](urn:mif:00000000-0000-4000-8000-00000000000b)

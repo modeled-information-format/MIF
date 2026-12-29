@@ -10,6 +10,13 @@ ontology:
 entity:
   name: North Quay
   entity_type: berth
+relationships:
+- type: next-to
+  target: urn:mif:00000000-0000-4000-8000-000000000002
 ---
 
 North Quay is invented.
+
+## Relationships
+
+- next-to [the other record](urn:mif:00000000-0000-4000-8000-000000000002)

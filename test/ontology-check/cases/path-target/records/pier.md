@@ -1,5 +1,5 @@
 ---
-id: 00000000-0000-4000-8000-000000000003
+id: 00000000-0000-4000-8000-00000000000B
 type: semantic
 created: '2026-01-01T00:00:00Z'
 title: West Pier
@@ -9,7 +9,7 @@ ontology:
   version: 1.0.0
 entity:
   name: West Pier
-  entity_type: lighthouse
+  entity_type: berth
 ---
 
 West Pier is invented.
