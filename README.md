@@ -218,6 +218,10 @@ the OKF rules. The required MIF fields, such as `id`, are checked by the JSON Sc
 # OKF conformance + relationship sync + lossless round-trip
 python scripts/okf_validate.py
 
+# The same for your own bundle, and each concept against its ontology. The folder holds the
+# *.ontology.yaml files, for example a checkout of the ontologies repository
+python scripts/okf_validate.py <bundle> --ontologies <folder>
+
 # Lossless markdown -> json-ld -> markdown round trip
 python scripts/mif_convert.py roundtrip examples profiles/ai-memory/examples
 
@@ -230,7 +234,8 @@ npx ajv validate -s schema/mif.schema.json -r "schema/definitions/*.schema.json"
 ```
 
 See [docs/okf-conformance.md](./docs/okf-conformance.md) for the pinned OKF v0.1
-criteria and the MIF → OKF mapping.
+criteria and the MIF → OKF mapping. Its [section 4](./docs/okf-conformance.md#4-the-check-against-an-ontology)
+explains what `--ontologies` reports.
 
 ## Examples
 
@@ -240,7 +245,9 @@ examples live under [profiles/ai-memory/examples/](./profiles/ai-memory/examples
 concepts of three domains under [docs/examples/memories/](./docs/examples/memories/).
 Most links in those two folders lead to files that are not there, because they show single
 concepts. A broken link is allowed, so `okf_validate.py` warns about each one and passes. Of
-the three domains, `k12-educational-publishing` has no published ontology.
+the three domains, `k12-educational-publishing` has no published ontology, and the examples of
+the other two were written for earlier versions of theirs. With `--ontologies` and the published
+ontologies, that folder therefore fails.
 The one exception is [examples/container/](./examples/container/): worked
 `*.corpus.json` Container Profile transport envelopes (ADR-021) —
 not part of the bundle's concept graph (they are invisible to the `*.md`

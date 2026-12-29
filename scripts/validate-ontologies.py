@@ -15,14 +15,7 @@ from pathlib import Path
 import yaml
 
 from _ajv_common import ajv_validate
-from _ontology_files import ontology_files
-from mif_convert import stringify_datetimes
-
-
-def load_yaml(yaml_path: Path) -> dict:
-    """Load YAML file, with dates as text, because JSON has no dates."""
-    with open(yaml_path, encoding="utf-8") as f:
-        return stringify_datetimes(yaml.safe_load(f))
+from _ontology_files import ontology_files, read
 
 
 def _ajv_validate(data: dict, schema_path: Path) -> list[str]:
@@ -57,7 +50,7 @@ def repeated_ids(files: list[Path]) -> dict[Path, str]:
     by_id: dict[str, list[Path]] = {}
     for f in files:
         try:
-            data = load_yaml(f)
+            data = read(f)
         except Exception:
             continue  # validate_ontology reports it
         ob = data.get("ontology") if isinstance(data, dict) else None
@@ -97,7 +90,7 @@ def load_ontology_corpus(ontology_dirs: list[Path]) -> dict[str, dict]:
     corpus: dict[str, dict] = {}
     for f in ontology_files(ontology_dirs):
         try:
-            data = load_yaml(f)
+            data = read(f)
         except Exception:
             continue
         if not isinstance(data, dict):
@@ -284,7 +277,7 @@ def validate_ontology(ontology_path: Path, schema_path: Path, corpus: dict[str, 
     """Validate a single ontology file against the schema (ajv) and subsumption integrity."""
     errors = []
     try:
-        ontology = load_yaml(ontology_path)
+        ontology = read(ontology_path)
         errors.extend(_ajv_validate(ontology, schema_path))
         errors.extend(repeated_names(ontology))
         ob = ontology.get("ontology") if isinstance(ontology, dict) else None

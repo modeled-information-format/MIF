@@ -36,12 +36,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     and without the underscore (§10.2). An organization cannot use these names as its root.
 - **The specification lists the problems that a check of a concept against its ontology
   reports**, and how serious each is (§4.3).
+- **`validate-ontologies.py` and `yaml2jsonld.py` refuse an ontology that has a key twice**, and
+  `validate-namespaces.py` leaves it out with a warning. YAML does not allow it, and one of the two values was lost without a
+  message. The names of namespaces, such as `2024` and `no`, now stay as they are written.
 
 ### Added
 
+- **`okf_validate.py --ontologies <folder>`** checks each concept against the ontology that it
+  names: version, namespace, entity type, attributes, and relationships (§4.3).
+  `--strict-ontologies` makes an undeclared namespace or attribute an error. Without the
+  option, nothing changes
+  ([#424](https://github.com/modeled-information-format/MIF/issues/424)).
 - **Shared cases for checking records against their ontologies**, in `test/ontology-check/`:
   small bundles, each with the problems that a tool must report. They are data only, so
-  that a tool in any language can use them. No tool in this repository passes them yet
+  that a tool in any language can use them. `okf_validate.py` passes them all
   ([#424](https://github.com/modeled-information-format/MIF/issues/424)).
 - **[Docs]**: the AI Memory profile maps MemPalace to MIF (§6.6; needs a Level 3
   implementation), with three examples in `profiles/ai-memory/examples/`.

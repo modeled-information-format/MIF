@@ -17,10 +17,12 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Dict, Optional
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 try:
-    import yaml
-except ImportError:
-    print("Error: PyYAML required. Install with: pip install pyyaml", file=sys.stderr)
+    from _ontology_files import read  # noqa: E402  (local module, path set above)
+except ImportError as exc:
+    advice = "Install PyYAML with: pip install pyyaml" if exc.name == "yaml" else "The other files of scripts/ have to be beside it"
+    print(f"Error: {exc}. {advice}", file=sys.stderr)
     sys.exit(1)
 
 
@@ -273,8 +275,7 @@ def convert_file(input_path: Path, output_path: Optional[Path] = None) -> Path:
         output_path = input_path.with_suffix(".jsonld")
 
     # Load YAML
-    with open(input_path, encoding="utf-8") as f:
-        yaml_data = yaml.safe_load(f)
+    yaml_data = read(Path(input_path))
 
     if not yaml_data:
         raise ValueError(f"Empty or invalid YAML file: {input_path}")

@@ -49,12 +49,21 @@ concept the validator enforces:
    one that cannot be examined or listed.
 10. no two concepts of the bundle have the same ``id``. Reported as a warning:
    a link to that ``id`` leads to only one of them.
+11. with ``--ontologies <folder>``, every concept that names an ontology fits it
+   (SPECIFICATION.md 4.3): its version, namespace, entity type, attributes and
+   relationships. The folder holds the ``*.ontology.yaml`` files of that ontology
+   and of all that it extends. An undeclared namespace or attribute is a warning,
+   and an error with ``--strict-ontologies``. A missing target is always a
+   warning. ``test/ontology-check/codes.yaml`` lists the problems. A concept that
+   names no ontology is not checked, and neither is the end of a relationship
+   whose concept has no entity type.
 
 Exit code 0 means every concept in every bundle conforms.
 
 Usage::
 
     python okf_validate.py <bundle-dir> [bundle-dir ...] [--strict-temporal] [--resolve-links]
+    python okf_validate.py <bundle-dir> --ontologies <folder> [--strict-ontologies]
     python okf_validate.py            # defaults to examples/ + profiles/*/examples/
 """
 
@@ -73,7 +82,8 @@ from urllib.parse import unquote
 import jsonschema
 import yaml  # PyYAML; parse_markdown's safe_load can raise yaml.YAMLError
 
-import mif_convert  # local module (same scripts/ directory)
+import _ontology_check  # local modules (same scripts/ directory)
+import mif_convert
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -157,16 +167,23 @@ def _relationships_section(body: str) -> list[tuple[str, str]]:
 
 def _frontmatter_relationships(frontmatter: dict) -> list[tuple[str, str]]:
     """Extract (kebab-type, target) pairs from frontmatter relationships array."""
-    pairs: list[tuple[str, str]] = []
-    for rel in frontmatter.get("relationships", []) or []:
+    return [(rel_type, target) for _, rel_type, target in _numbered_relationships(frontmatter)]
+
+
+def _numbered_relationships(frontmatter: dict) -> list[tuple[int, str, str]]:
+    """(index, kebab-type, target) of each entry of the relationships array that is a
+    mapping. The index is its place in the array."""
+    entries: list[tuple[int, str, str]] = []
+    relationships = frontmatter.get("relationships")
+    for i, rel in enumerate(relationships if isinstance(relationships, list) else []):
         if not isinstance(rel, dict):
             continue
         rel_type = rel.get("type") or rel.get("relationshipType") or ""
         target = rel.get("target", "")
         if isinstance(target, dict):  # tolerate {"@id": ...}/{"path": ...}
             target = target.get("path") or target.get("@id", "")
-        pairs.append((_kebab(str(rel_type)), str(target)))
-    return pairs
+        entries.append((i, _kebab(str(rel_type)), str(target)))
+    return entries
 
 
 RELATIONSHIP_TYPES_CONFIG_SCHEMA = json.loads(
@@ -211,7 +228,7 @@ def _load_relationship_types_config(bundle: Path) -> tuple[dict | None, list[str
         return None, [f"{config_path}: could not be read: {exc}"]
     try:
         config = yaml.safe_load(text)
-    except (yaml.YAMLError, ValueError) as exc:  # ValueError: an impossible date
+    except (yaml.YAMLError, ValueError, RecursionError) as exc:  # ValueError: an impossible date
         return None, [f"{config_path}: invalid YAML: {exc}"]
     if config is None:  # empty, or only comments
         config = {}
@@ -452,11 +469,12 @@ def _concept_ids(bundle: Path, unread: list[Path] | None = None) -> dict[str, Pa
 
 
 def _linked_bundle_ids(
-    bundle: Path, config: dict | None
+    bundle: Path, config: dict | None, roots: list[Path] | None = None
 ) -> tuple[list[tuple[str, dict[str, Path]]], list[str]]:
     """Read each declared linked bundle. Returns ([(name, ids)], warnings), in
     the order declared. A bundle that cannot be read is in the list with no
-    ids, so the order of the others does not change."""
+    ids, so the order of the others does not change. Adds the folder of each one
+    that was read to ``roots``."""
     linked: list[tuple[str, dict[str, Path]]] = []
     warnings: list[str] = []
     seen: set[str] = set()
@@ -515,6 +533,8 @@ def _linked_bundle_ids(
             linked.append((name, {}))
             continue
         linked.append((name, ids))
+        if roots is not None:
+            roots.append(resolved_root)
     return linked, warnings
 
 
@@ -645,8 +665,120 @@ def _temporal_findings(
     return findings
 
 
+def _read_concept(path: Path) -> dict:
+    """The MIF fields of a concept file: its frontmatter, and its body as `content`. None of
+    them if the file cannot be read."""
+    try:
+        frontmatter, body = mif_convert.parse_markdown(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return {**frontmatter, "content": body} if body.strip() else frontmatter
+
+
+def ontology_problems(records: Path, ontologies: Path, strict: bool = False) -> list[dict]:
+    """Check each concept of a bundle against the ontology that it names (SPECIFICATION.md
+    4.3). `ontologies` is the folder of the ontology files. Each problem has the keys of
+    test/ontology-check/README.md, with a message and the file of a concept. A value that could
+    not be checked is left out; validate_bundle gives a warning for it."""
+    return [p for p in _ontology_problems(records, _ontology_check.load(ontologies)[0], strict) if p["code"]]
+
+
+def _declared_types(config: dict) -> set[str]:
+    """Each type that .mif/config.yaml declares, and its inverse, as a concept writes them
+    (SPECIFICATION.md 8.1.1). An entry without a namespace has no prefix."""
+    names = {
+        (entry.get("namespace"), entry[key])
+        for entry in config.get("relationship_types", []) for key in ("name", "inverse") if entry.get(key)
+    }
+    return {f"{prefix}:{_kebab(name)}" if prefix else _kebab(name) for prefix, name in names}
+
+
+def _unchecked_fields(concept: dict) -> list[str]:
+    """What a check against the ontology passes over, because its form is wrong."""
+    found = []
+    entity = concept.get("entity")
+    if entity is not None and not isinstance(entity, dict):
+        found.append("'entity' is not a mapping, so it was not checked")
+    elif entity and not isinstance(entity.get("entity_type"), str) and entity.keys() - {"name", "entity_id"}:
+        found.append("'entity' has no usable entity_type, so its attributes were not checked")
+    return found
+
+
+def _ontology_problems(bundle: Path, ontologies: _ontology_check.Ontologies, strict: bool) -> list[dict]:
+    """The problems, and the values that were not checked, which have no code."""
+    problems: list[dict] = []
+
+    def add(code: str | None, place: str, message: str, **where: object) -> None:
+        severity = _ontology_check.severity(code, strict)
+        problems.append({"code": code, "place": place, "severity": severity, "message": message, **where})
+
+    # A concept can be a symbolic link: its own path is for its links and the report, and the
+    # resolved one is for finding it.
+    paths = {path: path.resolve() for path in mif_convert.iter_concepts(bundle)}
+    concepts = {resolved: _read_concept(path) for path, resolved in paths.items()}
+    if not ontologies.by_id:
+        add("no-ontologies", "ontologies", "there is no ontology to check against")
+        return problems
+    if not paths:
+        add("no-records", "records", "there is no concept to check")
+        return problems
+
+    config, config_errors = _load_relationship_types_config(bundle)
+    declared = None if config_errors else _declared_types(config or {})
+    roots = [bundle.resolve()]
+    linked = _linked_bundle_ids(bundle, config, roots)[0]
+    holders = [_concept_ids(bundle), *(ids for _, ids in linked)]
+    for root in roots[1:]:
+        concepts.update((path.resolve(), _read_concept(path)) for path in mif_convert.iter_concepts(root) if path.resolve() not in concepts)
+
+    def find(target: str, source: Path) -> dict | None:
+        """The concept that a target names, {} for a target that is no concept, or None."""
+        if target.startswith("urn:mif:") and not target.startswith(RESERVED_URN_PREFIXES):
+            match = CONCEPT_URN_RE.match(target)
+            path = next((ids[match[1].lower()] for ids in holders if match[1].lower() in ids), None) if match else None
+            # Without a usable config, nobody can tell what the linked bundles hold.
+            return concepts[path.resolve()] if path else ({} if match and config_errors else None)
+        path = None if URI_SCHEME_RE.match(target) else _resolve(target, source, bundle)
+        if path is None:  # a web address, or another URN
+            return {}
+        if not _exists(path):
+            return None
+        path = path.resolve()
+        # A file outside the bundle and its linked bundles is not read, and is no target.
+        # Without a usable config, nobody can tell what the linked bundles are.
+        return concepts.get(path, {} if config_errors or any(path.is_relative_to(root) for root in roots) else None)
+
+    used: set[str] = set()
+    for path, resolved in paths.items():
+        concept = concepts[resolved]
+        oid = _ontology_check.ontology_id(concept)
+        if oid is None:
+            continue
+        used.update(ontologies.chain(oid))
+        for code, place, message in ontologies.concept_problems(
+            concept, _numbered_relationships(concept), declared, lambda target: find(target, path)
+        ):
+            add(code, place, message, record=concept.get("id"), file=path)
+    for oid in sorted(used):
+        for code, place, message in ontologies.problems(oid):
+            add(code, place, message, ontology=oid)
+    return problems
+
+
+def _shown(path: Path) -> object:
+    """The path as a report names it: from the repository, if it is in there."""
+    try:
+        return path.resolve().relative_to(REPO_ROOT)
+    except ValueError:
+        return path
+
+
 def validate_bundle(
-    bundle: Path, strict_temporal: bool = False, resolve_links: bool = False
+    bundle: Path,
+    strict_temporal: bool = False,
+    resolve_links: bool = False,
+    ontologies: _ontology_check.Ontologies | None = None,
+    strict_ontologies: bool = False,
 ) -> tuple[list[str], list[str], int]:
     """Validate one bundle. Returns (errors, warnings, concept_count).
 
@@ -657,6 +789,9 @@ def validate_bundle(
     ``resolve_links`` resolves each ``urn:mif:<uuid>`` relationship target
     through the bundle and its declared ``linked_bundles`` (SPECIFICATION.md
     5.3.1), and reports what does not resolve as warnings.
+
+    ``ontologies`` are the loaded ontologies to check the concepts against, and
+    ``strict_ontologies`` makes an undeclared namespace or attribute an error.
     """
     errors: list[str] = []
     warnings: list[str] = []
@@ -688,23 +823,29 @@ def validate_bundle(
         )
     own_ids: dict[str, Path] = {}
     linked: list[tuple[str, dict[str, Path]]] = []
-    if resolve_links:
+    if resolve_links or ontologies is not None:
         own_ids = _concept_ids(bundle)
         linked, linked_warnings = _linked_bundle_ids(bundle, rel_types_config)
         warnings.extend(linked_warnings)
 
     first_with_id: dict[str, object] = {}
+    names_ontology = False
+    undeclared: set[str] = set()  # what (7) reports, in the words of (11)
     for md_path in mif_convert.iter_concepts(bundle):
         count += 1
-        try:
-            rel_name = md_path.resolve().relative_to(REPO_ROOT)
-        except ValueError:
-            rel_name = md_path
+        rel_name = _shown(md_path)
         try:
             frontmatter, body = mif_convert.parse_markdown(md_path.read_text(encoding="utf-8"))
         except (OSError, ValueError) as exc:
             errors.append(f"{rel_name}: {exc}")
             continue
+
+        if ontologies is not None:
+            if _ontology_check.ontology_id(frontmatter) is not None:
+                names_ontology = True
+                warnings.extend(f"{rel_name}: {w}" for w in _unchecked_fields(frontmatter))
+            elif "ontology" in frontmatter:
+                warnings.append(f"{rel_name}: 'ontology' has no usable id, so the concept was not checked against one")
 
         # (1) frontmatter must carry a type field.
         if not frontmatter.get("type"):
@@ -759,6 +900,7 @@ def validate_bundle(
                     continue
                 entry = custom_type_registry.get(rel_type)
                 if entry is None:
+                    undeclared.add(f"{rel_name}: nothing declares the relationship type '{rel_type}'")
                     errors.append(
                         f"{rel_name}: relationship type '{rel_type}' is not declared in "
                         f".mif/config.yaml's relationship_types (bundle has opted in to "
@@ -787,6 +929,24 @@ def validate_bundle(
         if resolve_links:
             warnings.extend(_urn_target_findings(frontmatter, rel_name, own_ids, linked))
 
+    # (11) the ontology of each concept (SPECIFICATION.md 4.3).
+    if ontologies is not None:
+        if count and not names_ontology:
+            warnings.append(f"{_shown(bundle)}: no concept names an ontology, so none was checked against one")
+        for problem in _ontology_problems(bundle, ontologies, strict_ontologies):
+            if problem["code"] == "no-records":
+                continue  # main() reports it, with the name of the bundle
+            if "file" in problem:
+                where = f"{_shown(problem['file'])}: "
+            else:
+                where = f"ontology {problem['ontology']}: " if "ontology" in problem else ""
+            if any(f"{w} ".startswith(f"{where}{problem['message']} ") for w in warnings):
+                continue  # (4) or (9) reports the same missing target
+            if f"{where}{problem['message']}" in undeclared:
+                continue  # (7) reports the same type
+            line = f"{where}{problem['place']}: {problem['message']}" + (f" [{problem['code']}]" if problem["code"] else "")
+            (errors if problem["severity"] == "error" else warnings).append(line)
+
     # (2) reserved-filename misuse is structural; rglob to catch any.
     for reserved in mif_convert.RESERVED_FILENAMES:
         for hit in bundle.rglob(reserved):
@@ -812,12 +972,22 @@ def main() -> None:
     args = sys.argv[1:]
     strict_temporal = False
     resolve_links = False
+    strict_ontologies = False
+    folder: str | None = None
     positional: list[str] = []
-    for arg in args:
+    rest = iter(args)
+    for arg in rest:
         if arg in ("--strict-temporal", "--temporal-strict"):
             strict_temporal = True
         elif arg == "--resolve-links":
             resolve_links = True
+        elif arg == "--strict-ontologies":
+            strict_ontologies = True
+        elif arg == "--ontologies" or arg.startswith("--ontologies="):
+            folder = arg.partition("=")[2] if "=" in arg else next(rest, "")
+            if not Path(folder or "-").is_dir():
+                print(f"--ontologies needs a folder, and '{folder}' is not one.", file=sys.stderr)
+                sys.exit(1)
         else:
             positional.append(arg)
     bundles = [Path(a) for a in positional] if positional else default_bundles()
@@ -825,8 +995,17 @@ def main() -> None:
         print("No bundles found to validate.", file=sys.stderr)
         sys.exit(1)
 
+    if strict_ontologies and folder is None:
+        print("--strict-ontologies needs --ontologies <folder>.", file=sys.stderr)
+        sys.exit(1)
+
     all_errors: list[str] = []
     all_warnings: list[str] = []
+    ontologies = None
+    if folder is not None:
+        ontologies, ontology_errors, ontology_warnings = _ontology_check.load(Path(folder))
+        all_errors.extend(ontology_errors)
+        all_warnings.extend(ontology_warnings)
     total = 0
     for bundle in bundles:
         bundle = bundle.resolve()
@@ -834,7 +1013,11 @@ def main() -> None:
             all_errors.append(f"{bundle}: bundle directory not found")
             continue
         errors, warnings, count = validate_bundle(
-            bundle, strict_temporal=strict_temporal, resolve_links=resolve_links
+            bundle,
+            strict_temporal=strict_temporal,
+            resolve_links=resolve_links,
+            ontologies=ontologies,
+            strict_ontologies=strict_ontologies,
         )
         if not count:
             all_errors.append(f"{bundle}: no concept was found, so nothing was checked")
@@ -847,6 +1030,9 @@ def main() -> None:
             label = bundle
         print(f"  {label}: {count} concept(s)")
 
+    # Two bundles can use one ontology, and it has its problems once.
+    about_ontologies = ("ontology ", "ontologies: ")
+    all_errors = [e for i, e in enumerate(all_errors) if not (e.startswith(about_ontologies) and e in all_errors[:i])]
     for warning in all_warnings:
         print(f"WARN  {warning}")
 

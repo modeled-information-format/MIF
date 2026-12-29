@@ -76,6 +76,7 @@ python scripts/yaml2jsonld.py --all
 
 - Python 3.12+
 - PyYAML (`pip install pyyaml`)
+- The other files of `scripts/`: run it in a checkout of the repository
 
 ---
 

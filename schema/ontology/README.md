@@ -55,6 +55,9 @@ JSON-LD context for semantic web compatibility. Maps ontology concepts to:
 
 ### Validating an ontology file
 
+Both commands check the form only. They do not see a key that is there twice, which
+`yaml2jsonld.py` refuses. `scripts/validate-ontologies.py --path <folder>` reports it.
+
 ```bash
 # Python validation (handles YAML natively - recommended)
 python3 -c "

@@ -94,13 +94,16 @@ bash "$SKILL_DIR/scripts/validate_ontology.sh" my.ontology.yaml
 bash "$SKILL_DIR/scripts/validate_ontology.sh" my.ontology.yaml \
   schema/ontology/ontology.schema.json
 
-# Every check, with the parent ontologies in the same folder. Run both in a MIF checkout
+# More checks, with the parent ontologies in the same folder. Run both in a MIF checkout
 npm ci && export PATH="$PWD/node_modules/.bin:$PATH"   # once: the script looks for ajv on the PATH
 python scripts/validate-ontologies.py --path <folder>
 ```
 
 Always pass the schema, because the basic validation checks only a part of the rules. When an
 ontology extends another, `validate_ontology.sh` does not check its trait references.
+No command here reports traits or relationships in conflict. In a MIF checkout,
+`scripts/okf_validate.py <bundle> --ontologies <folder>` does, for the ontologies that the
+bundle uses.
 `validate-ontologies.py` checks `subtype_of` and `extends` across all files in the folder. It
 needs `pip install pyyaml`, and reads files named `*.ontology.yaml`.
 

@@ -136,12 +136,14 @@ discovery:
 ## Full Validation
 
 ```bash
-# Every check, with the parent ontologies in the same folder. Run both in a MIF checkout
+# More checks, with the parent ontologies in the same folder. Run both in a MIF checkout
 npm ci && export PATH="$PWD/node_modules/.bin:$PATH"   # once: the script looks for ajv on the PATH
 python scripts/validate-ontologies.py --path <folder>
 ```
 
-This is the only tool here that checks `subtype_of` and `extends` across files.
+This is the only tool here that checks `subtype_of` across files. `scripts/okf_validate.py
+<bundle> --ontologies <folder>` also checks `extends`, and reports traits and relationships
+in conflict, for the ontologies that the bundle uses.
 
 ## Validation Rules Summary
 

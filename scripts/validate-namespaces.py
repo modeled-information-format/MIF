@@ -2,9 +2,8 @@
 """List the namespaces that memories use, next to their declared ontologies.
 
 This script reports no errors today: every finding is accepted, and it always exits
-with 0, so do not use this script as a check. It does not follow `extends`.
-A memory's `_semantic` matches an ontology's `semantic`, and not the other way round
-(SPECIFICATION.md 4.3, 10.2 and 10.8.7).
+with 0, so do not use this script as a check. It does not follow `extends`
+(SPECIFICATION.md 10.8.7). `okf_validate.py --ontologies` is the check.
 """
 
 import argparse
@@ -14,16 +13,11 @@ from pathlib import Path
 
 import yaml
 
-from _ontology_files import ontology_files
+from _ontology_check import with_underscore
+from _ontology_files import ontology_files, read
 
 
 FRONTMATTER_PATTERN = re.compile(r"^---\n(.*?)\n---", re.DOTALL)
-
-
-def load_yaml(yaml_path: Path) -> dict:
-    """Load YAML file."""
-    with open(yaml_path, encoding="utf-8") as f:
-        return yaml.safe_load(f)
 
 
 def extract_frontmatter(memory_path: Path) -> dict | None:
@@ -44,7 +38,7 @@ def get_ontology_namespaces(ontology: dict) -> set[str]:
 
     def traverse_namespaces(ns_dict: dict, prefix: str = ""):
         for name, config in ns_dict.items():
-            path = f"{prefix}{name}" if prefix else name
+            path = f"{prefix}{name}"
             namespaces.add(path)
             if isinstance(config, dict):
                 traverse_namespaces(config.get("children") or {}, f"{path}/")
@@ -60,7 +54,7 @@ def load_all_ontologies(ontology_dirs: list[Path]) -> dict[str, set[str]]:
 
     for ontology_file in ontology_files(ontology_dirs):
         try:
-            data = load_yaml(ontology_file)
+            data = read(ontology_file)
             ontology_id = data.get("ontology", {}).get("id", "")
             if ontology_id:
                 ontologies[ontology_id] = get_ontology_namespaces(data)
@@ -122,7 +116,7 @@ def main():
         print("Pass --path <dir> to check memory namespaces against a real corpus.")
         return
 
-    declared = set().union(*ontologies.values())
+    declared = {with_underscore(path) for paths in ontologies.values() for path in paths}
     undeclared: dict[str, list[str]] = {}
     count = 0
     for memory_dir in memory_dirs:
@@ -133,8 +127,7 @@ def main():
             if not namespace:
                 continue
             count += 1
-            # Some ontologies declare a name without its underscore.
-            if namespace not in declared and namespace.lstrip("_") not in declared:
+            if with_underscore(namespace) not in declared:
                 undeclared.setdefault(namespace, []).append(str(memory_file.relative_to(repo_root)))
 
     print(f"Read {count} memories with a namespace, and {len(ontologies)} ontologies.")
