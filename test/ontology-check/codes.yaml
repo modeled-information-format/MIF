@@ -1,5 +1,7 @@
 # The problems that a check of records against their ontologies reports. `severity` holds by
 # default, and `strict` in strict mode, where it differs. README.md says what a place is.
+# A record is what SPECIFICATION.md calls a concept. The chain is the ontology that the record
+# names, with all that it extends (10.8.7).
 wrong-value:
   meaning: The value of an attribute does not fit the schema of the entity type or of its trait
   severity: error
