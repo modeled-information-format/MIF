@@ -1,6 +1,7 @@
 # Cases that okf_validate.py does not pass yet. Take a case off the list when it passes.
 - config-relationships
 - core-relationships
+- core-symmetric-ends
 - forbidden-ends
 - linked-target
 - missing-attribute
@@ -16,6 +17,7 @@
 - relationship-conflict-settled
 - relationship-fields
 - relationship-fields-valid
+- relationship-same-ends
 - subtype-ends
 - symmetric-ends
 - trait-conflict

@@ -19,7 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **Shared cases for checking records against their ontologies**, in `test/ontology-check/`:
-  40 small bundles, each with the problems that a tool must report. They are data only, so
+  42 small bundles, each with the problems that a tool must report. They are data only, so
   that a tool in any language can use them. No tool in this repository passes them yet
   ([#424](https://github.com/modeled-information-format/MIF/issues/424)).
 - **[Docs]**: the AI Memory profile maps MemPalace to MIF (§6.6; needs a Level 3
