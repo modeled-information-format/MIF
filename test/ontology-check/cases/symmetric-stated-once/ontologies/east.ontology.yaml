@@ -1,0 +1,9 @@
+ontology:
+  id: east
+  version: "1.0.0"
+  extends: [coast]
+relationships:
+  next-to:
+    from: [ferry]
+    to: [berth]
+    symmetric: true

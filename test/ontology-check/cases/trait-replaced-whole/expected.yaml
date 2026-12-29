@@ -1,0 +1,13 @@
+description: A trait defined again does not keep the traits that the inherited one extends
+clean_case: trait-replaced-whole-valid
+problems:
+  - code: undeclared-attribute
+    record: 00000000-0000-4000-8000-000000000001
+    place: entity.signed_by
+    severity: warning
+    strict: error
+  - code: undeclared-attribute
+    record: 00000000-0000-4000-8000-000000000002
+    place: entity.signed_by
+    severity: warning
+    strict: error

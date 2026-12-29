@@ -8,7 +8,7 @@ All content is invented.
 | --- | --- |
 | `ontologies/` | The ontologies, one file each |
 | `records/` | The bundle to check, with its `.mif/config.yaml` if it has one |
-| `linked/` | In one case, a bundle that `records/` links to. It is not checked itself |
+| `linked/` | In some cases, a bundle that `records/` links to. It is not checked itself |
 | `expected.yaml` | The problems that a tool must report, and no others |
 
 ## What `expected.yaml` holds
@@ -34,6 +34,18 @@ A place is a path of keys, such as `entity.depth` or `relationships[0]`. In an o
 entity type is named by its name: `entity_types.ferry.side`. A missing MIF field that a trait
 requires is named by itself, such as `citations`. The place of an empty folder is
 the folder's name. The text of a message is each tool's own, so no case states it.
+
+Some rules hold for all cases:
+
+- A record can have several problems, and a tool reports each of them.
+- A conflict is reported once, for the ontology where it arises. An ontology that extends
+  that one does not get it again.
+- If there is no ontology or no record at all, that is the only problem.
+
+The cases leave two things out. A cycle in `extends` makes the ontologies themselves
+unusable, as a file that is not valid does; a tool must still not run without end on one.
+And no value depends on a `format`, such as `date`, because JSON Schema leaves it to each
+tool whether to check it.
 
 ## Use the cases in another tool
 

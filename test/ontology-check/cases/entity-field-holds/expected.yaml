@@ -1,0 +1,7 @@
+description: The definition in the entity type holds, and not the one in a trait
+clean_case: trait-conflict-settled
+problems:
+  - code: wrong-value
+    record: 00000000-0000-4000-8000-000000000002
+    place: entity.side
+    severity: error

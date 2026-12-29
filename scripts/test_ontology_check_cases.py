@@ -124,10 +124,10 @@ def case_faults(suite: Path, name: str) -> list[str]:
         faults.append("expected.yaml has no description")
     faults += [f"{f.name} does not belong in a case" for f in case.iterdir() if f.name not in (*FOLDERS, "linked", "expected.yaml")]
     for folder, pattern in zip(FOLDERS, ("*.ontology.yaml", "*.md")):
-        found = any((case / folder).glob(pattern))
+        found = any((case / folder).rglob(pattern))
         if found == (expected.get("empty") == folder):
             faults.append(f"{folder} is {'not ' if found else ''}empty, and expected.yaml does not say so")
-        others = [f.name for f in (case / folder).glob("*") if not f.match(pattern) and f.name not in (".mif", ".gitkeep")]
+        others = [f.name for f in (case / folder).glob("*") if f.is_file() and not f.match(pattern) and f.name not in (".mif", ".gitkeep")]
         faults += [f"{folder}/{f} does not belong in a case" for f in others]
     ids: dict[str, set[str]] = {"ontology": set(), "record": set()}
     missing = {

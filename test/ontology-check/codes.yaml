@@ -9,7 +9,9 @@ missing-attribute:
     it requires, is not there
   severity: error
 undeclared-attribute:
-  meaning: Neither the entity type nor a trait of it defines the attribute
+  meaning: >-
+    Neither the entity type nor a trait of it defines the attribute, which is not `name`,
+    `entity_type` or `entity_id`
   severity: warning
   strict: error
 unknown-type:
@@ -27,8 +29,8 @@ version-mismatch:
   severity: error
 undeclared-relationship:
   meaning: >-
-    The relationship type is no core type, and neither the chain nor .mif/config.yaml
-    declares it
+    The relationship type is none of the nine core types, and neither the chain nor
+    .mif/config.yaml declares it
   severity: error
 forbidden-source:
   meaning: The relationship may not start from a record of this entity type

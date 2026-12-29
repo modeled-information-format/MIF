@@ -1,0 +1,23 @@
+description: One problem of a record does not hide another
+clean_case: valid-record
+problems:
+  - code: version-mismatch
+    record: 00000000-0000-4000-8000-000000000001
+    place: ontology.version
+    severity: error
+  - code: wrong-value
+    record: 00000000-0000-4000-8000-000000000001
+    place: entity.status
+    severity: error
+  - code: missing-target
+    record: 00000000-0000-4000-8000-000000000001
+    place: relationships[0]
+    severity: warning
+  - code: ontology-not-found
+    record: 00000000-0000-4000-8000-000000000002
+    place: ontology.id
+    severity: error
+  - code: missing-target
+    record: 00000000-0000-4000-8000-000000000002
+    place: relationships[0]
+    severity: warning

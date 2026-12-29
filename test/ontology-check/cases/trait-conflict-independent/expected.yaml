@@ -1,0 +1,7 @@
+description: Two traits that share no ancestor define a field differently
+clean_case: trait-same-definitions
+problems:
+  - code: trait-conflict
+    ontology: harbor
+    place: entity_types.ferry.side
+    severity: error

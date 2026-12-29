@@ -1,0 +1,7 @@
+description: A path leads to no record
+clean_case: path-target
+problems:
+  - code: missing-target
+    record: 00000000-0000-4000-8000-000000000002
+    place: relationships[0]
+    severity: warning

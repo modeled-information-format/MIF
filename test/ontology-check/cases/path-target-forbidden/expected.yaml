@@ -1,0 +1,7 @@
+description: The entity type behind a path is judged too
+clean_case: path-target
+problems:
+  - code: forbidden-target
+    record: 00000000-0000-4000-8000-000000000002
+    place: relationships[0]
+    severity: error

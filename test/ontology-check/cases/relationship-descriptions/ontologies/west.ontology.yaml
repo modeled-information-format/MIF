@@ -6,4 +6,4 @@ relationships:
   moors-at:
     description: The place that a ferry uses
     from: [ferry]
-    to: [lighthouse, berth]
+    to: [berth, lighthouse]

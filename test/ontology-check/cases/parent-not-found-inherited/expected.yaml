@@ -1,4 +1,4 @@
-description: What the ontology that is not there may define is not reported as unknown or undeclared
+description: What the ontology that is not there may define is not reported as unknown, undeclared or forbidden
 clean_case: namespace-inherited
 problems:
   - code: ontology-not-found

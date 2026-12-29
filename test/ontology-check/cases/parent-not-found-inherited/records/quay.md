@@ -10,8 +10,7 @@ ontology:
 entity:
   name: North Quay
   entity_type: berth
-  depth: 4.5
-  status: free
+  depth: 4
 ---
 
 North Quay is invented.

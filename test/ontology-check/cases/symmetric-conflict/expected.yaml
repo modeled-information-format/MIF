@@ -1,0 +1,7 @@
+description: Two unrelated parents state `symmetric` differently
+clean_case: symmetric-stated-once
+problems:
+  - code: relationship-conflict
+    ontology: harbor
+    place: relationships.next-to.symmetric
+    severity: error

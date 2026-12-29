@@ -1,0 +1,14 @@
+---
+id: 00000000-0000-4000-8000-000000000001
+type: semantic
+created: '2026-01-01T00:00:00Z'
+title: North Quay
+namespace: _semantic/harbors
+ontology:
+  id: harbor
+entity:
+  name: North Quay
+  entity_type: berth
+---
+
+North Quay is invented.

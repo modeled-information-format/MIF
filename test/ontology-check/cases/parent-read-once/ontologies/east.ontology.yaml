@@ -1,0 +1,12 @@
+ontology:
+  id: east
+  version: "1.0.0"
+  extends: [coast]
+entity_types:
+  - name: berth
+    base: semantic
+    schema:
+      required: [name]
+      properties:
+        name: { type: string }
+        side: { type: string, enum: [east] }

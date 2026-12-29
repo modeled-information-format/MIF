@@ -1,0 +1,8 @@
+description: An entity type defined again keeps no attribute of the inherited one
+clean_case: entity-type-replaced-valid
+problems:
+  - code: undeclared-attribute
+    record: 00000000-0000-4000-8000-000000000001
+    place: entity.depth
+    severity: warning
+    strict: error

@@ -10,7 +10,7 @@ ontology:
 entity:
   name: Sea Heron
   entity_type: ferry
-  side: buoy
+  side: port
 ---
 
 Sea Heron is invented.

@@ -1,0 +1,7 @@
+description: The entity type of the parent listed first does not hold
+clean_case: parent-order-valid
+problems:
+  - code: wrong-value
+    record: 00000000-0000-4000-8000-000000000001
+    place: entity.side
+    severity: error
