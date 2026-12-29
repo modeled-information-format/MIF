@@ -129,8 +129,8 @@ The `ontology.id` MUST match the `ontology.id` field in the referenced ontology 
 - Discovery pattern matching for entity type suggestions
 - Schema validation for entity-specific fields
 
-A tool MAY make these checks. The reference validator in this repository does not:
-it checks a concept against the MIF schema, not against the concept's ontology.
+A tool MAY make these checks. The reference validator in this repository makes them
+when it is given the ontologies: `scripts/okf_validate.py <bundle> --ontologies <folder>`.
 
 #### The `version` of a reference
 

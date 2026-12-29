@@ -256,10 +256,7 @@ Implemented with this record:
 - `schema/ontology/ontology.schema.json`: the description of `ontology.extends`. Released
   copies are not edited
 - ADR-005, ADR-023 and ADR-029, amended
-
-Not implemented yet: `scripts/okf_validate.py` does not check a concept against its
-ontology. `test/ontology-check/pending-okf-validate.yaml` lists the cases that it does not
-pass.
+- `scripts/okf_validate.py --ontologies`: the reference check. It passes every shared case
 
 ## Related Decisions
 

@@ -406,8 +406,8 @@ The `ontology.id` MUST match the `ontology.id` field in the referenced ontology 
 - Discovery pattern matching for entity type suggestions
 - Schema validation for entity-specific fields
 
-A tool MAY make these checks. The reference validator in this repository does not:
-it checks a concept against the MIF schema, not against the concept's ontology.
+A tool MAY make these checks. The reference validator in this repository makes them
+when it is given the ontologies: `scripts/okf_validate.py <bundle> --ontologies <folder>`.
 
 #### The `version` of a reference
 
@@ -2568,7 +2568,8 @@ place of `relates-to`, the key `relationshipType`, or a `target` that is an obje
 second check does, against `schema/mif.schema.json`; it also refuses a MIF field whose
 DateTime has no time zone. The first check refuses a top-level key that is not a MIF field, because the
 round trip loses it (§15), and a type with a prefix that the bundle should have declared
-(§8.3). Neither check compares a
+(§8.3). With `--ontologies <folder>`, it also checks each concept against the ontology that
+the concept names (§4.3). Neither check compares a
 `## Citations` section with the frontmatter (§5.4.5). Run them in a checkout of the MIF
 repository.
 

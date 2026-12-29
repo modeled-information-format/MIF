@@ -218,6 +218,10 @@ the OKF rules. The required MIF fields, such as `id`, are checked by the JSON Sc
 # OKF conformance + relationship sync + lossless round-trip
 python scripts/okf_validate.py
 
+# The same for your own bundle, and each concept against its ontology. The folder holds the
+# *.ontology.yaml files, for example a checkout of the ontologies repository
+python scripts/okf_validate.py <bundle> --ontologies <folder>
+
 # Lossless markdown -> json-ld -> markdown round trip
 python scripts/mif_convert.py roundtrip examples profiles/ai-memory/examples
 

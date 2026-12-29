@@ -39,9 +39,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`okf_validate.py --ontologies <folder>`** checks each concept against the ontology that it
+  names: version, namespace, entity type, attributes, and relationships (§4.3).
+  `--strict-ontologies` makes an undeclared namespace or attribute an error. Without the
+  option, nothing changes
+  ([#424](https://github.com/modeled-information-format/MIF/issues/424)).
 - **Shared cases for checking records against their ontologies**, in `test/ontology-check/`:
   small bundles, each with the problems that a tool must report. They are data only, so
-  that a tool in any language can use them. No tool in this repository passes them yet
+  that a tool in any language can use them. `okf_validate.py` passes them all
   ([#424](https://github.com/modeled-information-format/MIF/issues/424)).
 - **[Docs]**: the AI Memory profile maps MemPalace to MIF (§6.6; needs a Level 3
   implementation), with three examples in `profiles/ai-memory/examples/`.

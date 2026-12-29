@@ -1,0 +1,245 @@
+#!/usr/bin/env python3
+"""okf_validate.py --ontologies, beyond the shared cases in test/ontology-check/: the options,
+the report, files that cannot be used, and chains that no shared case has."""
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import _ontology_check  # noqa: E402  (local module, path set above)
+import okf_validate  # noqa: E402  (local module, path set above)
+
+HEAD = 'ontology:\n  id: {id}\n  version: "1.0.0"\n'
+NAMESPACES = "namespaces:\n  _semantic: {}\n"
+BERTH = "entity_types:\n- name: berth\n  base: semantic\n  schema:\n    required: [name, depth]\n    properties:\n      depth: { type: number }\n      opened: { type: string, format: date }\n"
+ID = "00000000-0000-4000-8000-0000000000%02d"
+
+
+class Bench:
+    """A folder of ontologies and a bundle to check against them."""
+
+    def __init__(self, folder: Path):
+        self.ontologies, self.records = folder / "ontologies", folder / "records"
+        self.ontologies.mkdir()
+        self.records.mkdir()
+
+    def ontology(self, oid: str, text: str = "", extends: str = "", file: str = ""):
+        head = HEAD.format(id=oid) + (f"  extends: [{extends}]\n" if extends else "")
+        (self.ontologies / f"{file or oid}.ontology.yaml").write_text(head + text, encoding="utf-8")
+
+    def record(self, name: str = "quay", number: int = 1, ontology: str = "harbor", entity: str = "{name: Quay, entity_type: berth, depth: 4}", links=()):
+        front = [f"id: {ID % number}", "type: semantic", "created: '2026-01-01T00:00:00Z'", f"title: {name}", "namespace: _semantic"]
+        front += [f"ontology: {{id: {ontology}}}"] if ontology else []
+        front += [f"entity: {entity}"] if entity else []
+        front += ["relationships:", *(f"- {{type: {t}, target: '{to}'}}" for t, to in links)] if links else []
+        body = ["", f"{name} is invented."]
+        body += ["", "## Relationships", "", *(f"- {t} [{to}]({to})" for t, to in links)] if links else []
+        (self.records / f"{name}.md").write_text("\n".join(["---", *front, "---", *body, ""]), encoding="utf-8")
+
+    def codes(self, strict=False) -> list[tuple[str, str]]:
+        return sorted((p["code"], p["place"]) for p in okf_validate.ontology_problems(self.records, self.ontologies, strict))
+
+    def run(self, *args: str) -> tuple[int, str]:
+        done = subprocess.run([sys.executable, str(ROOT / "scripts/okf_validate.py"), *args], capture_output=True, text=True, encoding="utf-8")
+        return done.returncode, done.stdout + done.stderr
+
+
+@pytest.fixture
+def bench(tmp_path):
+    b = Bench(tmp_path)
+    b.ontology("harbor", NAMESPACES + BERTH)
+    return b
+
+
+# --- The options and the report ---------------------------------------------------------
+
+
+def test_a_bundle_that_fits_passes(bench):
+    bench.record()
+    code, seen = bench.run(str(bench.records), "--ontologies", str(bench.ontologies))
+    assert code == 0 and "WARN" not in seen, seen
+    assert bench.run(str(bench.records), f"--ontologies={bench.ontologies}")[0] == 0
+
+
+def test_an_error_names_the_file_the_place_and_the_code(bench):
+    bench.record(entity="{name: Quay, entity_type: berth, depth: deep}")
+    code, seen = bench.run(str(bench.records), "--ontologies", str(bench.ontologies))
+    assert code == 1 and "quay.md: entity.depth: 'deep' is not of type 'number' [wrong-value]" in seen
+    assert bench.run(str(bench.records))[0] == 0  # without the option, nothing is checked
+
+
+def test_strict_mode_makes_an_undeclared_attribute_an_error(bench):
+    bench.record(entity="{name: Quay, entity_type: berth, depth: 4, colour: red}")
+    args = (str(bench.records), "--ontologies", str(bench.ontologies))
+    code, seen = bench.run(*args)
+    assert code == 0 and "[undeclared-attribute]" in seen
+    assert bench.run(*args, "--strict-ontologies")[0] == 1
+
+
+@pytest.mark.parametrize("args, needle", [
+    (["--ontologies"], "needs a folder"),
+    (["--ontologies", "not-there"], "needs a folder"),
+    (["--strict-ontologies"], "needs --ontologies"),
+])
+def test_a_wrong_option_is_refused(bench, args, needle):
+    bench.record()
+    code, seen = bench.run(str(bench.records), *args)
+    assert code == 1 and needle in seen
+
+
+def test_a_problem_of_an_ontology_names_it(bench):
+    bench.ontology("harbor", NAMESPACES + BERTH, extends="gone")
+    bench.record()
+    code, seen = bench.run(str(bench.records), "--ontologies", str(bench.ontologies))
+    assert code == 1 and "ontology harbor: ontology.extends[0]: the ontology 'gone' is not there" in seen
+
+
+def test_an_empty_folder_of_ontologies_is_no_pass(bench):
+    (bench.ontologies / "harbor.ontology.yaml").unlink()
+    bench.record()
+    code, seen = bench.run(str(bench.records), "--ontologies", str(bench.ontologies))
+    assert code == 1 and "[no-ontologies]" in seen
+
+
+def test_a_bundle_where_no_concept_names_an_ontology_gives_a_warning(bench):
+    bench.record(ontology="")
+    code, seen = bench.run(str(bench.records), "--ontologies", str(bench.ontologies))
+    assert code == 0 and "no concept names an ontology" in seen
+
+
+def test_a_missing_target_is_reported_once(bench):
+    bench.record(links=[("relates-to", "/gone.md"), ("relates-to", f"urn:mif:{ID % 9}")])
+    code, seen = bench.run(str(bench.records), "--ontologies", str(bench.ontologies), "--resolve-links", "--strict-ontologies")
+    assert code == 0 and seen.count("-> /gone.md") == 1 and seen.count(f"-> urn:mif:{ID % 9}") == 1, seen
+
+
+# --- Ontology files that cannot be used -------------------------------------------------
+
+
+@pytest.mark.parametrize("text, needle", [
+    ("entity_types: [", "cannot be read"),
+    ("entity_types:\n- name: berth\n", "'base' is a required property"),
+    ("entity_types:\n- {name: berth, base: semantic}\n- {name: berth, base: semantic}\n", "'berth' is there twice"),
+    ("traits:\n  deep:\n    fields:\n      depth: { type: string, pattern: '[' }\n", "traits.deep.depth is not a valid JSON Schema"),
+])
+def test_an_unusable_ontology_is_an_error(bench, text, needle):
+    bench.ontology("coast", text)
+    ontologies, errors, _ = _ontology_check.load(bench.ontologies)
+    assert any(needle in e for e in errors), errors
+    assert "coast" not in ontologies.by_id
+
+
+def test_one_id_in_two_files_is_an_error(bench):
+    bench.ontology("harbor", file="second")
+    assert "is also in" in _ontology_check.load(bench.ontologies)[1][0]
+
+
+def test_a_cycle_of_extends_is_an_error_and_ends(bench):
+    bench.ontology("harbor", NAMESPACES + BERTH, extends="coast")
+    bench.ontology("coast", extends="harbor")
+    bench.record()
+    assert len([e for e in _ontology_check.load(bench.ontologies)[1] if "extends itself" in e]) == 2
+    assert bench.codes() == []
+
+
+def test_an_unknown_trait_is_a_warning(bench):
+    bench.ontology("coast", "entity_types:\n- {name: buoy, base: semantic, traits: [lit]}\n")
+    assert "defines the trait 'lit'" in _ontology_check.load(bench.ontologies)[2][0]
+    bench.ontology("coast", "entity_types:\n- {name: buoy, base: semantic, traits: [lit]}\n", extends="gone")
+    assert _ontology_check.load(bench.ontologies)[2] == []
+
+
+# --- Attributes and traits --------------------------------------------------------------
+
+
+def test_a_format_is_checked(bench):
+    bench.record(entity="{name: Quay, entity_type: berth, depth: 4, opened: soon}")
+    assert bench.codes() == [("wrong-value", "entity.opened")]
+
+
+def test_a_required_attribute_without_a_definition_is_declared(bench):
+    bench.ontology("harbor", NAMESPACES + "entity_types:\n- name: berth\n  base: semantic\n  schema: {required: [depth]}\n")
+    bench.record()
+    assert bench.codes() == []
+
+
+def test_traits_that_extend_each_other_end(bench):
+    traits = "traits:\n  a: {extends: [b], fields: {depth: {type: number}}}\n  b: {extends: [a]}\n"
+    bench.ontology("harbor", NAMESPACES + traits + "entity_types:\n- {name: berth, base: semantic, traits: [a]}\n")
+    bench.record()
+    assert bench.codes() == []
+
+
+def test_a_conflict_that_a_replaced_trait_brings_belongs_to_the_ontology_that_replaces_it(bench):
+    traits = "traits:\n  a: {fields: {depth: {type: number}}}\n  b: {fields: {depth: {type: number}}}\n"
+    bench.ontology("coast", NAMESPACES + traits + "entity_types:\n- {name: berth, base: semantic, traits: [a, b]}\n")
+    bench.ontology("harbor", "traits:\n  b: {fields: {depth: {type: string}}}\n", extends="coast")
+    bench.ontology("dock", extends="harbor")
+    bench.record(ontology="dock")
+    problems = okf_validate.ontology_problems(bench.records, bench.ontologies)
+    assert [(p["code"], p["ontology"]) for p in problems] == [("trait-conflict", "harbor")]
+
+
+# --- Relationships ----------------------------------------------------------------------
+
+
+MOORS = NAMESPACES + "entity_types:\n- {name: berth, base: semantic}\n- {name: ferry, base: semantic}\nrelationships:\n  moors-at: {from: [ferry], to: [berth]}\n"
+FERRY = "{name: Heron, entity_type: ferry}"
+
+
+@pytest.mark.parametrize("target, expected", [
+    ("/quay.md", []),
+    ("quay.md", []),
+    (f"urn:mif:{ID % 1}", []),
+    ("https://example.org/quay", []),
+    ("urn:mif:entity:berth:quay", []),
+    ("urn:mif:quay", ["missing-target"]),
+    ("/gone.md", ["missing-target"]),
+    ("/heron.md", ["forbidden-target"]),
+])
+def test_each_form_of_a_target(bench, target, expected):
+    bench.ontology("harbor", MOORS)
+    bench.record(entity="{name: Quay, entity_type: berth}")
+    bench.record("heron", 2, entity=FERRY, links=[("moors-at", target)])
+    assert [c for c, _ in bench.codes()] == expected
+
+
+def test_an_end_without_an_entity_type_is_not_judged(bench):
+    bench.ontology("harbor", MOORS)
+    bench.record(entity="")
+    bench.record("heron", 2, entity=FERRY, links=[("moors-at", "/quay.md")])
+    assert bench.codes() == []
+
+
+def test_a_target_can_have_a_subtype_that_only_its_own_ontology_defines(bench):
+    bench.ontology("harbor", MOORS)
+    bench.ontology("dock", "entity_types:\n- {name: jetty, base: semantic, subtype_of: [berth]}\n", extends="harbor")
+    bench.record(ontology="dock", entity="{name: Quay, entity_type: jetty}")
+    bench.record("heron", 2, entity=FERRY, links=[("moors-at", "/quay.md")])
+    assert bench.codes() == []
+
+
+def test_a_conflict_of_a_parent_is_not_reported_again(bench):
+    bench.ontology("east", MOORS)
+    bench.ontology("west", MOORS.replace("to: [berth]", "to: [ferry]"))
+    bench.ontology("harbor", extends="east, west")
+    bench.ontology("dock", extends="harbor")
+    bench.record(ontology="dock", entity=FERRY)
+    problems = okf_validate.ontology_problems(bench.records, bench.ontologies)
+    assert [(p["code"], p.get("ontology")) for p in problems] == [("relationship-conflict", "harbor")]
+
+
+def test_a_missing_target_is_found_without_the_ontology(bench):
+    bench.record(ontology="gone", links=[("relates-to", "/quay.md"), ("relates-to", "/gone.md")])
+    assert bench.codes() == [("missing-target", "relationships[1]"), ("ontology-not-found", "ontology.id")]
+
+
+def test_the_place_counts_every_entry_of_the_list(bench):
+    bench.record(links=[("relates-to", "/quay.md"), ("sails-to", "/quay.md")])
+    path = bench.records / "quay.md"
+    path.write_text(path.read_text(encoding="utf-8").replace("relationships:\n", "relationships:\n- text\n"), encoding="utf-8")
+    assert bench.codes() == [("undeclared-relationship", "relationships[2]")]

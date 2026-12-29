@@ -218,8 +218,7 @@ def test_case_is_sound(name):
 
 
 def test_okf_validate_passes_all_but_the_pending_cases():
-    # okf_validate.py has no such function yet, so every case is pending.
-    assert pending_faults(SUITE, getattr(okf_validate, "ontology_problems", None)) == []
+    assert pending_faults(SUITE, okf_validate.ontology_problems) == []
 
 
 # --- Does this file notice a fault? -----------------------------------------------------

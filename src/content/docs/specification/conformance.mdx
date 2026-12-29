@@ -60,7 +60,8 @@ place of `relates-to`, the key `relationshipType`, or a `target` that is an obje
 second check does, against `schema/mif.schema.json`; it also refuses a MIF field whose
 DateTime has no time zone. The first check refuses a top-level key that is not a MIF field, because the
 round trip loses it ([Conversion Rules](/specification/conversion/)), and a type with a prefix that the bundle should have declared
-([Custom Relationship Types](/specification/relationship-types/#custom-relationship-types)). Neither check compares a
+([Custom Relationship Types](/specification/relationship-types/#custom-relationship-types)). With `--ontologies <folder>`, it also checks each concept against the ontology that
+the concept names ([Ontology Reference](/specification/data-model/#ontology-reference)). Neither check compares a
 `## Citations` section with the frontmatter ([Body Section Syntax](/specification/markdown-format/#body-section-syntax)). Run them in a checkout of the MIF
 repository.
 

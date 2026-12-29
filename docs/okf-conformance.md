@@ -122,6 +122,14 @@ bundle:
    same way.
 10. **One `id`, one concept (warning).** Two concepts of a bundle with the same
     `id` are reported, because a link to that `id` leads to only one of them.
+11. **The ontology of a concept (with `--ontologies <folder>`).** Every concept that names
+    an ontology is checked against it: version, namespace, entity type, attributes, and
+    relationships (SPECIFICATION.md §4.3 lists each problem and how serious it is). The
+    folder holds the `*.ontology.yaml` files of that ontology and of all that it extends.
+    An undeclared namespace or attribute is a warning, and an error with
+    `--strict-ontologies`. An ontology file that cannot be used is an error. A concept that
+    names no ontology is not checked. Where a concept at one end of a relationship has no
+    entity type, `from` and `to` are not checked for that end.
 
 Run it with:
 
@@ -129,6 +137,7 @@ Run it with:
 python scripts/okf_validate.py            # examples/ + profiles/*/examples/
 python scripts/okf_validate.py <bundle>   # a specific bundle
 python scripts/okf_validate.py <bundle> --resolve-links   # also resolve urn:mif: targets
+python scripts/okf_validate.py <bundle> --ontologies <folder>   # also check each concept against its ontology
 python scripts/mif_convert.py roundtrip <bundle> [<bundle> ...]
 ```
 
