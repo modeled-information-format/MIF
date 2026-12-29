@@ -161,6 +161,10 @@ loaded for that `id`:
 - `latest` is valid only in a reference. An ontology definition's own `version`
   is always a semantic version.
 
+`latest` is a statement about the definition a consumer holds. It does not name
+the `/ontologies/latest/` serving alias (ADR-018), and a consumer need not
+fetch anything to honor it.
+
 #### Checking a Concept Against Its Ontology
 
 A tool that says it checks concepts against their ontologies reads the whole
@@ -187,10 +191,6 @@ concepts, or no ontologies, MUST NOT report success.
 
 The folder `test/ontology-check/` of the MIF repository has an example of each
 problem, and of similar concepts without it, for use by any tool.
-
-`latest` is a statement about the definition a consumer holds. It does not name
-the `/ontologies/latest/` serving alias (ADR-018), and a consumer need not
-fetch anything to honor it.
 
 ### Categorizing Concepts (Fact, Event, and Beyond)
 

@@ -438,6 +438,10 @@ loaded for that `id`:
 - `latest` is valid only in a reference. An ontology definition's own `version`
   is always a semantic version.
 
+`latest` is a statement about the definition a consumer holds. It does not name
+the `/ontologies/latest/` serving alias (ADR-018), and a consumer need not
+fetch anything to honor it.
+
 #### Checking a Concept Against Its Ontology
 
 A tool that says it checks concepts against their ontologies reads the whole
@@ -464,10 +468,6 @@ concepts, or no ontologies, MUST NOT report success.
 
 The folder `test/ontology-check/` of the MIF repository has an example of each
 problem, and of similar concepts without it, for use by any tool.
-
-`latest` is a statement about the definition a consumer holds. It does not name
-the `/ontologies/latest/` serving alias (ADR-018), and a consumer need not
-fetch anything to honor it.
 
 ### 4.4 Categorizing Concepts (Fact, Event, and Beyond)
 
@@ -2108,7 +2108,8 @@ inherited field differently are a conflict, as two independent traits are.
 §10.8.7 says which definition of a trait holds when two ontologies of a chain define it.
 
 A trait's `requires` lists MIF fields, such as `citations`. A concept whose entity type
-has the trait MUST have them.
+has the trait MUST have them. This version does not say whether a trait that extends
+another one also takes over its `requires`.
 
 `scripts/validate-ontologies.py` does not check these rules.
 
@@ -2248,7 +2249,9 @@ on its own:
 - A field is stated where it is written. A default is not a statement.
 - A statement in an ontology comes before a statement in an ontology that it
   extends, directly or through another.
-- Where the statements that are left give the same value, that value holds.
+- Where the statements that are left give the same value, that value holds. The
+  order of the entity types in `from` and `to` has no meaning, so two lists with
+  the same types are the same value.
 - Where they give different values, the field is in conflict. A tool SHOULD
   report the conflict, and treats the field as not stated. The order of
   `extends` does not decide it.
@@ -2313,7 +2316,10 @@ relationships:
 | `symmetric` | No | `true` when the relationship holds in both directions |
 
 A symmetric relationship may run against `from` and `to`: it may also start from
-a type that `to` names and lead to one that `from` names.
+a type that `to` names and lead to one that `from` names. A core type that §8.2 lists as
+symmetric is symmetric, also where an ontology defines it without `symmetric`.
+
+An absent `from` or `to` sets no limit. This version does not say what an empty list means.
 
 A concept uses the name as its relationship `type` (§8.1.1), so a name SHOULD be in
 lowercase with hyphens, not underscores. `schema/ontology/ontology.schema.json` is the

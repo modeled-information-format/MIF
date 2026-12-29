@@ -151,7 +151,7 @@ Not chosen.
 - **Relationships.** Each field is resolved on its own. A statement in an ontology comes
   before one in an ontology that it extends. Where those that are left differ, the field is
   in conflict: a tool reports it and treats the field as not stated. The order of `extends`
-  does not decide it.
+  does not decide it, and the order of the entity types in `from` and `to` has no meaning.
 - **Namespaces.** They are inherited. A path is declared when an ontology of the chain
   lists it. A path below a declared one is not declared by it.
 - **The underscore.** `semantic`, `episodic` and `procedural` as the first segment of a
@@ -239,8 +239,10 @@ names the others:
 
 1. Every published ontology stays valid. No published chain defines a relationship twice.
 2. No conformance level changes. Checking a concept against its ontology stays optional.
-3. Not decided here: whether discovery patterns are inherited, and which `description` or
-   `type_hint` holds when two ontologies of a chain declare one namespace path.
+3. Not decided here: whether discovery patterns are inherited, which `description` or
+   `type_hint` holds when two ontologies of a chain declare one namespace path, and whether
+   a trait takes over the `requires` of a trait that it extends. ADR-024, which is proposed,
+   decides what an empty `from` or `to` means.
 
 ## Decision Outcome
 
