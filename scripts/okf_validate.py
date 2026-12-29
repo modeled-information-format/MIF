@@ -663,11 +663,13 @@ def _temporal_findings(
 
 
 def _read_concept(path: Path) -> dict:
-    """The frontmatter of a concept file, or an empty one if it cannot be read."""
+    """The MIF fields of a concept file: its frontmatter, and its body as `content`. None of
+    them if the file cannot be read."""
     try:
-        return mif_convert.parse_markdown(path.read_text(encoding="utf-8"))[0]
+        frontmatter, body = mif_convert.parse_markdown(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
+    return {**frontmatter, "content": body} if body.strip() else frontmatter
 
 
 def ontology_problems(records: Path, ontologies: Path, strict: bool = False) -> list[dict]:
@@ -684,37 +686,44 @@ def _ontology_problems(bundle: Path, ontologies: _ontology_check.Ontologies, str
         severity = _ontology_check.severity(code, strict)
         problems.append({"code": code, "place": place, "severity": severity, "message": message, **where})
 
-    concepts = {path.resolve(): _read_concept(path) for path in mif_convert.iter_concepts(bundle)}
+    # A concept can be a symbolic link: its own path is for its links and the report, and the
+    # resolved one is for finding it.
+    paths = {path: path.resolve() for path in mif_convert.iter_concepts(bundle)}
+    concepts = {resolved: _read_concept(path) for path, resolved in paths.items()}
     if not ontologies.by_id:
         add("no-ontologies", "ontologies", "there is no ontology to check against")
         return problems
-    if not concepts:
+    if not paths:
         add("no-records", "records", "there is no concept to check")
         return problems
 
-    config = _load_relationship_types_config(bundle)[0]
-    declared = set(_custom_relationship_type_registry(config)[0]) if config else set()
-    holders = [_concept_ids(bundle), *(ids for _, ids in _linked_bundle_ids(bundle, config)[0])]
+    config, config_errors = _load_relationship_types_config(bundle)
+    declared = None if config_errors else set(_custom_relationship_type_registry(config or {})[0])
+    linked = [ids for _, ids in _linked_bundle_ids(bundle, config)[0]]
+    holders = [_concept_ids(bundle), *linked]
+    for ids in linked:
+        concepts.update((path.resolve(), _read_concept(path)) for path in ids.values() if path.resolve() not in concepts)
+    root = bundle.resolve()
 
     def find(target: str, source: Path) -> dict | None:
         """The concept that a target names, {} for a target that is no concept, or None."""
         if target.startswith("urn:mif:") and not target.startswith(RESERVED_URN_PREFIXES):
             match = CONCEPT_URN_RE.match(target)
             path = next((ids[match[1].lower()] for ids in holders if match[1].lower() in ids), None) if match else None
-        else:
-            path = _resolve(target, source, bundle)
-            if path is None:  # a web address, or another URN
-                return {}
-        if path is None or not _exists(path):
+            # Without a usable config, nobody can tell what the linked bundles hold.
+            return concepts[path.resolve()] if path else ({} if match and config_errors else None)
+        path = None if URI_SCHEME_RE.match(target) else _resolve(target, source, bundle)
+        if path is None:  # a web address, or another URN
+            return {}
+        if not _exists(path):
             return None
         path = path.resolve()
-        if path not in concepts:
-            is_concept = path.suffix == ".md" and path.name not in mif_convert.RESERVED_FILENAMES
-            concepts[path] = _read_concept(path) if is_concept else {}
-        return concepts[path]
+        # A file outside the bundle and its linked bundles is not read, and is no target.
+        return concepts.get(path, {} if path.is_relative_to(root) else None)
 
     used: set[str] = set()
-    for path, concept in list(concepts.items()):
+    for path, resolved in paths.items():
+        concept = concepts[resolved]
         oid = _ontology_check.ontology_id(concept)
         if oid is None:
             continue
@@ -937,7 +946,7 @@ def main() -> None:
         elif arg == "--strict-ontologies":
             strict_ontologies = True
         elif arg == "--ontologies" or arg.startswith("--ontologies="):
-            folder = arg.partition("=")[2] or next(rest, "")
+            folder = arg.partition("=")[2] if "=" in arg else next(rest, "")
             if not Path(folder or "-").is_dir():
                 print(f"--ontologies needs a folder, and '{folder}' is not one.", file=sys.stderr)
                 sys.exit(1)
@@ -983,6 +992,8 @@ def main() -> None:
             label = bundle
         print(f"  {label}: {count} concept(s)")
 
+    # Two bundles can use one ontology, and it has its problems once.
+    all_errors, all_warnings = list(dict.fromkeys(all_errors)), list(dict.fromkeys(all_warnings))
     for warning in all_warnings:
         print(f"WARN  {warning}")
 

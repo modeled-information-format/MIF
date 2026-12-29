@@ -40,6 +40,7 @@ CORE_RELATIONSHIPS = frozenset({  # SPECIFICATION.md 8.2
     "relates-to", "derived-from", "supersedes", "conflicts-with", "part-of", "implements",
     "uses", "created", "mentioned-in",
 })
+SYMMETRIC_CORE = frozenset({"relates-to", "conflicts-with"})
 BASE_ROOTS = ("semantic", "episodic", "procedural")
 ENTITY_KEYS = frozenset({"name", "entity_type", "entity_id"})  # SPECIFICATION.md 7.6
 WARNINGS = frozenset({"undeclared-attribute", "undeclared-namespace", "missing-target"})
@@ -312,13 +313,13 @@ class Ontologies:
         self,
         concept: dict,
         relationships: list[tuple[int, str, str]],
-        declared: set[str],
+        declared: set[str] | None,
         find: Callable[[str], dict | None],
     ) -> Iterator[tuple[str, str, str]]:
         """(code, place, message) for each problem of a concept that names an ontology.
 
-        `relationships` has the index, the type and the target of each one. `declared` holds
-        the types that .mif/config.yaml declares. `find` gives the concept that a target
+        The body of the concept is its `content`. `relationships` has the index, the type and the target of each one. `declared` holds
+        the types that .mif/config.yaml declares, or None if that file cannot be used. `find` gives the concept that a target
         names, an empty one for a target that is no concept, and None for a missing one."""
         oid = ontology_id(concept)
         if oid not in self.by_id:
@@ -367,9 +368,14 @@ class Ontologies:
         found = find(target)
         if found is None:
             yield "missing-target", _missing(target)
-        if kind not in self.defined(oid, "relationships"):
-            if kind not in CORE_RELATIONSHIPS and kind not in declared:
-                yield "undeclared-relationship", f"nothing declares the relationship type '{kind}'"
+        names = self.defined(oid, "relationships")
+        if kind not in names:
+            unusable = next((n for n in names if "_" in n and n.replace("_", "-") == kind), None)
+            if unusable:
+                yield "undeclared-relationship", f"the ontology's name '{unusable}' has an underscore, and the type of a relationship cannot have one"
+            elif kind not in CORE_RELATIONSHIPS and (declared is None or kind not in declared):
+                if declared is not None or ":" not in kind:
+                    yield "undeclared-relationship", f"nothing declares the relationship type '{kind}'"
             return
 
         def fits(end: dict | None, field: str) -> bool:
@@ -381,7 +387,8 @@ class Ontologies:
             own = ontology_id(end) or oid
             return not (self.kinds(oid, name) | self.kinds(own, name)).isdisjoint(allowed)
 
-        if self.statement(oid, kind, "symmetric")[0] and fits(concept, "to") and fits(found, "from"):
+        symmetric = kind in SYMMETRIC_CORE or self.statement(oid, kind, "symmetric")[0]
+        if symmetric and fits(concept, "to") and fits(found, "from"):
             return
         if not fits(concept, "from"):
             yield "forbidden-source", f"'{kind}' cannot start from this entity type"

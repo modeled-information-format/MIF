@@ -244,7 +244,9 @@ examples live under [profiles/ai-memory/examples/](./profiles/ai-memory/examples
 concepts of three domains under [docs/examples/memories/](./docs/examples/memories/).
 Most links in those two folders lead to files that are not there, because they show single
 concepts. A broken link is allowed, so `okf_validate.py` warns about each one and passes. Of
-the three domains, `k12-educational-publishing` has no published ontology.
+the three domains, `k12-educational-publishing` has no published ontology, and the examples of
+the other two were written for earlier versions of theirs. With `--ontologies` and the published
+ontologies, that folder therefore fails.
 The one exception is [examples/container/](./examples/container/): worked
 `*.corpus.json` Container Profile transport envelopes (ADR-021) —
 not part of the bundle's concept graph (they are invisible to the `*.md`

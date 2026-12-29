@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """okf_validate.py --ontologies, beyond the shared cases in test/ontology-check/: the options,
 the report, files that cannot be used, and chains that no shared case has."""
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -83,6 +84,7 @@ def test_strict_mode_makes_an_undeclared_attribute_an_error(bench):
 @pytest.mark.parametrize("args, needle", [
     (["--ontologies"], "needs a folder"),
     (["--ontologies", "not-there"], "needs a folder"),
+    (["--ontologies=", "."], "needs a folder"),
     (["--strict-ontologies"], "needs --ontologies"),
 ])
 def test_a_wrong_option_is_refused(bench, args, needle):
@@ -96,6 +98,14 @@ def test_a_problem_of_an_ontology_names_it(bench):
     bench.record()
     code, seen = bench.run(str(bench.records), "--ontologies", str(bench.ontologies))
     assert code == 1 and "ontology harbor: ontology.extends[0]: the ontology 'gone' is not there" in seen
+
+
+def test_a_problem_of_an_ontology_is_reported_once_for_two_bundles(bench, tmp_path):
+    bench.ontology("harbor", NAMESPACES + BERTH, extends="gone")
+    bench.record()
+    shutil.copytree(bench.records, tmp_path / "second")
+    _, seen = bench.run(str(bench.records), str(tmp_path / "second"), "--ontologies", str(bench.ontologies))
+    assert seen.count("ontology harbor:") == 1 and "FAILED with 1 error(s)" in seen
 
 
 def test_an_empty_folder_of_ontologies_is_no_pass(bench):
@@ -187,16 +197,26 @@ def test_a_format_is_checked(bench, form, value, right):
 def test_a_namespace_can_have_a_number_as_its_name(bench):
     bench.ontology("harbor", "namespaces:\n  _semantic: {children: {2024: {}}}\n" + BERTH)
     bench.record()
-    assert bench.codes() == [("undeclared-namespace", "namespace")]
     path = bench.records / "quay.md"
-    path.write_text(path.read_text(encoding="utf-8").replace("namespace: _semantic", "namespace: _semantic/2024"), encoding="utf-8")
-    assert bench.codes() == []
+    text = path.read_text(encoding="utf-8")
+    for year, expected in (("2024", []), ("2025", [("undeclared-namespace", "namespace")])):
+        path.write_text(text.replace("namespace: _semantic", f"namespace: _semantic/{year}"), encoding="utf-8")
+        assert bench.codes() == expected
 
 
 def test_a_required_attribute_without_a_definition_is_declared(bench):
     bench.ontology("harbor", NAMESPACES + "entity_types:\n- name: berth\n  base: semantic\n  schema: {required: [depth]}\n")
     bench.record()
     assert bench.codes() == []
+
+
+def test_the_body_is_the_content_that_a_trait_requires(bench):
+    bench.ontology("harbor", NAMESPACES + "traits:\n  told: {requires: [content]}\nentity_types:\n- {name: berth, base: semantic, traits: [told]}\n")
+    bench.record(entity="{name: Quay, entity_type: berth}")
+    assert bench.codes() == []
+    path = bench.records / "quay.md"
+    path.write_text(path.read_text(encoding="utf-8").replace("quay is invented.", ""), encoding="utf-8")
+    assert bench.codes() == [("missing-attribute", "content")]
 
 
 @pytest.mark.parametrize("traits, cyclic", [
@@ -234,6 +254,10 @@ FERRY = "{name: Heron, entity_type: ferry}"
     ("quay.md", []),
     (f"urn:mif:{ID % 1}", []),
     ("https://example.org/quay", []),
+    ("HTTPS://example.org/quay", []),
+    ("ftp://example.org/quay", []),
+    ("../outside.md", ["missing-target"]),
+    ("/index.md", []),
     ("urn:mif:entity:berth:quay", []),
     ("urn:mif:quay", ["missing-target"]),
     ("/gone.md", ["missing-target"]),
@@ -243,7 +267,44 @@ def test_each_form_of_a_target(bench, target, expected):
     bench.ontology("harbor", MOORS)
     bench.record(entity="{name: Quay, entity_type: berth}")
     bench.record("heron", 2, entity=FERRY, links=[("moors-at", target)])
+    shutil.copy(bench.records / "heron.md", bench.records.parent / "outside.md")
+    (bench.records / "index.md").write_text("# Index\n", encoding="utf-8")
     assert [c for c, _ in bench.codes()] == expected
+
+
+def test_a_linked_bundle_can_be_named_by_a_path(bench):
+    bench.ontology("harbor", MOORS)
+    linked = Bench.__new__(Bench)
+    linked.records = bench.records.parent / "pier"
+    linked.records.mkdir()
+    linked.record("quay", 1, entity=FERRY)
+    (bench.records / ".mif").mkdir()
+    (bench.records / ".mif/config.yaml").write_text("linked_bundles:\n- {name: pier, location: ../pier}\n", encoding="utf-8")
+    bench.record("heron", 2, entity=FERRY, links=[("moors-at", "../pier/quay.md")])
+    assert bench.codes() == [("forbidden-target", "relationships[0]")]
+
+
+def test_a_concept_that_is_a_symbolic_link_has_its_links_where_it_is(bench):
+    bench.ontology("harbor", MOORS)
+    bench.record(entity="{name: Quay, entity_type: berth}")
+    bench.record("heron", 2, entity=FERRY, links=[("moors-at", "quay.md")])
+    (bench.records / "heron.md").rename(bench.records.parent / "stored.md")
+    (bench.records / "heron.md").symlink_to(bench.records.parent / "stored.md")
+    assert bench.codes() == []
+
+
+def test_a_config_that_cannot_be_used_brings_no_other_errors(bench):
+    (bench.records / ".mif").mkdir()
+    (bench.records / ".mif/config.yaml").write_text("relationship_types: 5\n", encoding="utf-8")
+    bench.record(links=[("farm:breeds-with", "/quay.md"), ("relates-to", f"urn:mif:{ID % 9}"), ("sails-to", "/quay.md")])
+    assert bench.codes() == [("undeclared-relationship", "relationships[2]")]
+
+
+def test_a_name_with_an_underscore_is_named_in_the_message(bench):
+    bench.ontology("harbor", MOORS.replace("moors-at", "moors_at"))
+    bench.record("heron", 2, entity=FERRY, links=[("moors_at", "/heron.md")])
+    problems = okf_validate.ontology_problems(bench.records, bench.ontologies)
+    assert [p["code"] for p in problems] == ["undeclared-relationship"] and "'moors_at' has an underscore" in problems[0]["message"]
 
 
 def test_an_end_without_an_entity_type_is_not_judged(bench):
