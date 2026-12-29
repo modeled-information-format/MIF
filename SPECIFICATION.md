@@ -446,7 +446,7 @@ fetch anything to honor it.
 
 A tool that says it checks concepts against their ontologies reads the whole
 chain (§10.8.7) of the ontology that a concept names. It MUST report each of
-these problems, with this severity:
+these problems, with this severity. An attribute is a field of the `entity` block (§7.6):
 
 | Problem | Severity |
 | --- | --- |
