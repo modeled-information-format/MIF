@@ -17,6 +17,7 @@ import jsonschema
 import yaml
 from jsonschema_specifications import REGISTRY
 
+from _ontology_addresses import CORE_RELATIONSHIPS
 from _ontology_files import ontology_files, read
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -51,10 +52,6 @@ def _is_time(value: object) -> bool:
     return not isinstance(value, str) or _is_date_time(f"1999-12-31T{value}") or _is_date_time(f"2000-01-01T{value}")
 
 
-CORE_RELATIONSHIPS = frozenset({  # SPECIFICATION.md 8.2
-    "relates-to", "derived-from", "supersedes", "conflicts-with", "part-of", "implements",
-    "uses", "created", "mentioned-in",
-})
 RELATIONSHIP_NAME = re.compile("([a-z0-9][a-z0-9-]*:)?[a-z0-9][a-z0-9-]*")
 SYMMETRIC_CORE = frozenset({"relates-to", "conflicts-with"})
 BASE_ROOTS = ("semantic", "episodic", "procedural")

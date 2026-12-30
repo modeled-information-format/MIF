@@ -9,6 +9,14 @@ from typing import Iterator
 from urllib.parse import quote
 
 MIF = "https://mif-spec.dev/ns/"
+# The core relationships (SPECIFICATION.md 8.2) and their addresses, such as mif:RelatesTo.
+CORE_RELATIONSHIPS = {
+    name: MIF + name.title().replace("-", "")
+    for name in (
+        "relates-to", "derived-from", "supersedes", "conflicts-with", "part-of", "implements",
+        "uses", "created", "mentioned-in",
+    )
+}
 # The fields that every entity can have (SPECIFICATION.md 7.6) keep their MIF terms.
 ENTITY_TERMS = {
     "name": "https://schema.org/name",
@@ -25,6 +33,11 @@ def own_attributes(data: dict) -> Iterator[tuple[str, dict]]:
         yield from (((entry or {}).get("schema") or {}).get("properties") or {}).items()
     for trait in (data.get("traits") or {}).values():
         yield from ((trait or {}).get("fields") or {}).items()
+
+
+def base_of(data: dict, oid: str) -> str:
+    """The address under which an ontology has its relationships and attributes."""
+    return (data.get("ontology", data) or {}).get("base_uri") or f"{MIF}ontology/{oid}/"
 
 
 class Addresses:
@@ -54,7 +67,12 @@ class Addresses:
         return [one for one in self._above(oid) if one not in self.by_id]
 
     def base(self, oid: str) -> str:
-        return f"{MIF}ontology/{oid}/"
+        return base_of(self.by_id[oid], oid)
+
+    def relationships(self, oid: str) -> dict[str, str]:
+        """The address of each relationship of the chain, by name."""
+        owners = self._owner_of_each(oid, "relationship")
+        return {name: CORE_RELATIONSHIPS.get(name) or self._address(owner, "relationship", name) for name, owner in owners.items()}
 
     def attributes(self, oid: str) -> dict[str, str]:
         """The address of each attribute of the chain, by name."""
@@ -65,6 +83,8 @@ class Addresses:
         return f"{self.base(oid)}{kind}/{quote(name, safe='')}"
 
     def _own_names(self, oid: str, kind: str) -> list[str]:
+        if kind == "relationship":
+            return list(self.by_id[oid].get("relationships") or {})
         return [name for name, _ in own_attributes(self.by_id[oid])]
 
     def _owner_of_each(self, oid: str, kind: str) -> dict[str, str]:

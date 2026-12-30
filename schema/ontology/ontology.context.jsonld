@@ -22,6 +22,11 @@
       "@type": "@id"
     },
 
+    "base_uri": {
+      "@id": "mif:baseUri",
+      "@type": "@id"
+    },
+
     "extends": {
       "@id": "mif:extends",
       "@type": "@id",

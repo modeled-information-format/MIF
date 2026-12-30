@@ -1563,8 +1563,8 @@ of §8.2 have published `mif:` IRIs; the tokens of their inverses, such as
 An ontology file defines relationships of its own (§10.8.8). Such a relationship
 is written as the ontology names it, in lowercase with hyphens and without a prefix:
 `uses-claim`, `located-on`. The concept's `ontology` reference (§4.3) gives the name
-its meaning, and the name has no published `mif:` IRI. A name with an underscore
-does not match the token pattern above, so a concept cannot use it.
+its meaning. A name with an underscore does not match the token pattern above, so a concept
+cannot use it.
 
 In RDF, such a name becomes an address in the MIF namespace, for example
 `https://mif-spec.dev/ns/located-on`. The MIF vocabulary does not define that address,
@@ -2511,16 +2511,38 @@ ontologies that map one relationship differently are not in conflict.
 
 ##### Addresses
 
-An attribute has the address `https://mif-spec.dev/ns/ontology/<id>/attribute/<name>`, where
-`<id>` is the id of the ontology. In `<name>`, a character that an address cannot hold is
-percent-encoded. The fields `name`, `entity_type`, and `entity_id` (§7.6) keep their MIF terms.
+The relationships and attributes of an ontology have addresses of their own in RDF, so that two
+ontologies can use one name for different things:
 
-- One name has one address in an ontology, also if several entity types and traits define it.
-  The matches of all these definitions hold for it.
-- An inherited name keeps the address that it has in the parent, also if the child defines it
-  again.
-- Where parents give a name different addresses, the name has an address of the ontology that
-  extends them.
+| What | Address |
+| --- | --- |
+| A relationship | `https://mif-spec.dev/ns/ontology/<id>/relationship/<name>` |
+| An attribute | `https://mif-spec.dev/ns/ontology/<id>/attribute/<name>` |
+
+`<id>` is the id of the ontology. In `<name>`, a character that an address cannot hold is
+percent-encoded. The nine core relationships (§8.2) keep their `mif:` addresses, also where an
+ontology defines them. The fields `name`, `entity_type`, and `entity_id` (§7.6) keep their MIF
+terms.
+
+An ontology that is published elsewhere MAY state an address of its own in
+`ontology.base_uri`. It ends with a slash, and takes the place of
+`https://mif-spec.dev/ns/ontology/<id>/`:
+
+```yaml
+ontology:
+  id: harbor
+  version: "1.0.0"
+  base_uri: https://example.org/harbor/     # …/harbor/relationship/tends
+```
+
+A name keeps one address through a chain (§10.8.7):
+
+- A name that a parent has, from its own file or inherited, keeps the address that it has
+  there, also if the child defines it again.
+- Where parents that do not extend each other give a name different addresses, the name has an
+  address of the ontology that extends them.
+- One attribute name has one address in an ontology, also if several entity types and traits
+  define it. The matches of all these definitions hold for it.
 
 A tool that makes the export needs the whole chain to know these addresses. It MUST say so
 when an ontology of the chain is missing.

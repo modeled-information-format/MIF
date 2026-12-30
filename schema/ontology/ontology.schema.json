@@ -29,6 +29,11 @@
           "description": "URL to external schema definition",
           "format": "uri"
         },
+        "base_uri": {
+          "type": "string",
+          "description": "Address under which the relationships and attributes of this ontology have theirs in RDF. It ends with a slash. Default: https://mif-spec.dev/ns/ontology/<id>/ (SPECIFICATION.md 10.8.9)",
+          "pattern": "^https?://[^\\s<>\"{}|\\\\^`?#]+/$"
+        },
         "extends": {
           "type": "array",
           "description": "List of ontology IDs this ontology extends. It inherits their namespaces, entity types, traits, relationships and discovery patterns, across the whole chain. An entity type or a trait defined again replaces the inherited one completely; a relationship defined again changes only the fields it states (SPECIFICATION.md 10.8.7)",

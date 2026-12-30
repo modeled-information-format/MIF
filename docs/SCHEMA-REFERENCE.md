@@ -454,6 +454,7 @@ discovery:
 | `version` | Yes | Semantic version |
 | `description` | No | Human description |
 | `schema_url` | No | External schema URL |
+| `base_uri` | No | Address, with a slash at its end, under which the relationships and attributes have theirs in RDF. Default: `https://mif-spec.dev/ns/ontology/<id>/` |
 | `extends` | No | Array of the ids of the ontologies that this one builds on. It inherits their namespaces, entity types, traits, relationships, and discovery patterns. [SPECIFICATION.md §10.8.7](../SPECIFICATION.md#1087-extending-an-ontology) says which definition holds when a name is defined again |
 
 ### Namespace Definition

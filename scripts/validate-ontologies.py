@@ -15,6 +15,7 @@ from pathlib import Path
 import yaml
 
 from _ajv_common import ajv_validate
+from _ontology_addresses import base_of
 from _ontology_files import ontology_files, read
 
 
@@ -46,8 +47,10 @@ def repeated_names(ontology: dict) -> list[str]:
 
 
 def repeated_ids(files: list[Path]) -> dict[Path, str]:
-    """{file: error} for each file whose ontology id another file has too."""
+    """{file: error} for each file whose ontology id another file has too, or whose `base_uri`
+    would give two ontologies the same addresses."""
     by_id: dict[str, list[Path]] = {}
+    by_base: dict[str, list[Path]] = {}
     for f in files:
         try:
             data = read(f)
@@ -57,9 +60,11 @@ def repeated_ids(files: list[Path]) -> dict[Path, str]:
         oid = ob.get("id") if isinstance(ob, dict) else None
         if isinstance(oid, str) and oid:
             by_id.setdefault(oid, []).append(f)
+            by_base.setdefault(str(base_of(data, oid)), []).append(f)
     return {
-        f: f"  - ontology.id '{oid}' is also in {', '.join(str(o) for o in same if o != f)}"
-        for oid, same in by_id.items() if len(same) > 1 for f in same
+        f: f"  - {what} '{value}' is also in {', '.join(str(o) for o in same if o != f)}"
+        for what, found in (("the address", by_base), ("ontology.id", by_id))
+        for value, same in found.items() if len(same) > 1 for f in same
     }
 
 

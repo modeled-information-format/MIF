@@ -282,3 +282,20 @@ def _schema_errors(mappings) -> list[str]:
 ])
 def test_a_match_has_a_skos_property_and_a_full_address(mappings, valid):
     assert (_schema_errors(mappings) == []) is valid
+
+
+def test_the_nine_core_relationships_have_the_addresses_of_the_context():
+    context = json.loads((ROOT / "schema/context.jsonld").read_text())["@context"]
+    core = context["relationships"]["@context"]["type"]["@context"]
+    from _ontology_addresses import CORE_RELATIONSHIPS  # beside yaml2jsonld.py, which is loaded above
+
+    assert CORE_RELATIONSHIPS == {name: iri.replace("mif:", NS) for name, iri in core.items()}
+
+
+@pytest.mark.parametrize("base, valid", [
+    ("https://example.org/harbor/", True), ("https://example.org/harbor", False), ("https://example.org/harbor#", False), ("harbor/", False),
+])
+def test_an_address_of_its_own_ends_with_a_slash(base, valid):
+    schema = json.loads((ROOT / "schema/ontology/ontology.schema.json").read_text())
+    ontology = {"ontology": {"id": "a", "version": "1.0.0", "base_uri": base}}
+    assert jsonschema.Draft202012Validator(schema).is_valid(ontology) is valid

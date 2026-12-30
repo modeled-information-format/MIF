@@ -269,3 +269,12 @@ def test_a_general_message_is_no_error_of_a_valid_record(monkeypatch):
     assert any("wrong" in line for line in seen["bad"]) and "npm warn something" in seen["bad"]
     for name in ("cut", "silent"):
         assert any("without an error or a valid result" in line for line in seen[name])
+
+
+def test_two_ontologies_with_one_address_are_an_error(tmp_path):
+    for name in ("east", "west"):
+        (tmp_path / f"{name}.ontology.yaml").write_text(
+            f"ontology: {{ id: {name}, version: 1.0.0, base_uri: 'https://example.org/harbor/' }}\n"
+        )
+    code, seen = run("validate-ontologies.py", "--path", tmp_path)
+    assert code == 1 and seen.count("the address 'https://example.org/harbor/' is also in") == 2

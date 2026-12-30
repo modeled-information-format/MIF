@@ -224,12 +224,12 @@ trait_jsonld = transform_trait("versioned", {
 })
 
 # Transform a relationship
-rel_jsonld = transform_relationship("implements", {
-    "description": "Realizes a concept",
-    "from": ["component"],
-    "to": ["concept"],
+rel_jsonld = transform_relationship("moors-at", {
+    "description": "The ship lies at this berth",
+    "from": ["ship"],
+    "to": ["berth"],
     "symmetric": False
-})
+}, address="https://mif-spec.dev/ns/ontology/harbor/relationship/moors-at")
 
 # Transform a discovery pattern
 pattern_jsonld = transform_discovery_pattern({
