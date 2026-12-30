@@ -626,7 +626,7 @@
         },
         "entity_id": {
           "type": "string",
-          "description": "Identifier of the entity: urn:mif:entity:<type>:<id>, or only its <id> beside an entity_type"
+          "description": "Unique identifier for this entity instance"
         }
       },
       "additionalProperties": true
