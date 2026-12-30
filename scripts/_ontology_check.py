@@ -218,8 +218,12 @@ class Ontologies:
         return frozenset(path for one in self.chain(oid) for path in self.own_namespaces(one))
 
     def own_namespaces(self, oid: str) -> dict[str, dict]:
-        """The namespaces that the ontology itself declares, by path."""
-        return {with_underscore(path): entry for path, entry in _paths(self.by_id[oid].get("namespaces"))}
+        """The namespaces that the ontology itself declares, by path. The two forms of a
+        base-type root are one path, and what either form states counts."""
+        found: dict[str, dict] = {}
+        for path, entry in _paths(self.by_id[oid].get("namespaces")):
+            found.setdefault(with_underscore(path), {}).update(entry)
+        return found
 
     def statement(self, oid: str, relationship: str, field: str) -> tuple[object, bool]:
         """(value, conflict) of one field of a relationship."""

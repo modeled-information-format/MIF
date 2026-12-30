@@ -101,7 +101,8 @@ python scripts/validate-ontologies.py --path <folder>
 
 Always pass the schema, because the basic validation checks only a part of the rules. When an
 ontology extends another, `validate_ontology.sh` does not check its trait references.
-No command here reports traits or relationships in conflict. In a MIF checkout,
+No command here reports conflicts between traits, relationships, or the `type_hint` of a
+namespace. In a MIF checkout,
 `scripts/okf_validate.py <bundle> --ontologies <folder>` does, for the ontologies that the
 bundle uses.
 `validate-ontologies.py` checks `subtype_of` and `extends` across all files in the folder. It

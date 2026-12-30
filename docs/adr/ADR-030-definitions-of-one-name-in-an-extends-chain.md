@@ -24,6 +24,7 @@ related:
   - ADR-004-three-tier-trait-inheritance.md
   - ADR-005-underscore-namespace-prefix.md
   - ADR-023-relationship-inverse-and-weight.md
+  - ADR-024-ontology-discovery-strategies.md
   - ADR-028-links-between-bundles.md
   - ADR-029-ontology-extends-inherits-entity-types.md
 ---
@@ -330,7 +331,8 @@ chains declare 5 paths again with another `description`, and none with another `
 
 **Rationale for amendment:** `mif-base` already uses an empty list for "any entity type", and
 the published ontologies already count on inherited patterns. An ontology that only
-serves as a base can switch its own patterns off, and those that extend it still use them.
+serves as a base can switch its own patterns off, and one that extends it and sets
+`enabled: true` still uses them.
 Decided by the owner on 2026-12-29. This replaces the owner's decision of 2026-12-18 to refuse
 an empty list, and ADR-024, which is proposed, now says the same.
 

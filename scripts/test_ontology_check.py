@@ -572,6 +572,7 @@ def test_a_conflict_of_a_parent_is_not_reported_again(bench):
 @pytest.mark.parametrize("west, codes", [
     ("semantic", []),  # the same root, without the underscore
     ("episodic", [("namespace-conflict", "harbor")]),
+    ("episodic}, _semantic: {description: Facts", [("namespace-conflict", "harbor")]),  # both forms
 ])
 def test_a_type_hint_is_compared_for_both_forms_of_a_root(bench, west, codes):
     bench.ontology("east", "namespaces: {_semantic: {type_hint: semantic}}\n" + BERTH)
