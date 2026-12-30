@@ -9,6 +9,11 @@ Usage:
     python yaml2jsonld.py <input.yaml> [output.jsonld]
     python yaml2jsonld.py --all  # Convert all ontologies in ontologies/
 
+    python yaml2jsonld.py --context <input.yaml> [output.context.jsonld]
+
+--context makes the JSON-LD context of the ontology instead, which its concepts name
+(mif_convert.py --ontologies).
+
 A key that the JSON-LD has no place for is dropped, with a warning on standard error that
 names it. With --strict such a file is an error, and is not written.
 """
@@ -24,6 +29,7 @@ from typing import Any, Dict, Iterable, Optional
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 try:
     from _ontology_addresses import ENTITY_TERMS, Addresses, own_attributes  # noqa: E402  (local modules, path set above)
+    from _ontology_context import Contexts  # noqa: E402
     from _ontology_files import ontology_files, read  # noqa: E402
 except ImportError as exc:
     advice = "Install PyYAML with: pip install pyyaml" if exc.name == "yaml" else "The other files of scripts/ have to be beside it"
@@ -394,19 +400,25 @@ def _others(files: Iterable[Path]) -> Dict[str, Dict[str, Any]]:
 def convert_file(
     input_path: Path, output_path: Optional[Path] = None, strict: bool = False,
     ontologies: Path | Iterable[Path] | None = None,
+    context: bool = False,
 ) -> Path:
     """Convert a single YAML file to JSON-LD. A key that would be lost gives a warning on
     standard error, and so does an ontology that it extends and that is not there. With `strict`
     they raise ValueError, and nothing is written.
 
     The ontologies that it extends are looked for beside the file, and in the folder or folders
-    `ontologies` with their subfolders."""
+    `ontologies` with their subfolders.
+
+    With `context`, the file is the context of the ontology. It loses no key, but a name that
+    JSON-LD cannot use has no term in it, which is reported in the same way."""
     if not input_path.exists():
         raise FileNotFoundError(f"Input file not found: {input_path}")
 
     # Default output path
     if output_path is None:
         output_path = input_path.with_suffix(".jsonld")
+        if context:
+            output_path = input_path.with_name(f"{input_path.stem.removesuffix('.ontology')}.context.jsonld")
 
     # Load YAML
     yaml_data = read(Path(input_path))
@@ -414,12 +426,16 @@ def convert_file(
     if not yaml_data:
         raise ValueError(f"Empty or invalid YAML file: {input_path}")
 
-    lost = _lost_messages(lost_keys(yaml_data))
+    lost = [] if context else _lost_messages(lost_keys(yaml_data))
     # Beside the file last, so that a version folder uses its own version of the others.
     folders = [ontologies] if isinstance(ontologies, Path) else list(ontologies or [])
     others = _others([*(path for folder in folders for path in ontology_files([folder])), *sorted(input_path.parent.glob("*.ontology.yaml"))])
     meta = yaml_data.get("ontology", yaml_data)
-    absent = Addresses({**others, str(meta.get("id", "unknown")): yaml_data}).missing(str(meta.get("id", "unknown")))
+    oid = str(meta.get("id", "unknown"))
+    contexts = Contexts({**others, oid: yaml_data})
+    absent = contexts.addresses.missing(oid)
+    if context:
+        lost = [f"the name of the {what}" for what in contexts.unusable(oid)]
     if (lost or absent) and strict:
         raise ValueError("; ".join([
             *([f"JSON-LD has no place for {', '.join(lost)}"] if lost else []),
@@ -427,7 +443,7 @@ def convert_file(
         ]))
 
     # Convert to JSON-LD
-    jsonld_data = yaml_to_jsonld(yaml_data, others)
+    jsonld_data = contexts.context(oid) if context else yaml_to_jsonld(yaml_data, others)
 
     # Make the whole text first: a failure must not leave half a file.
     text = json.dumps(jsonld_data, indent=2, allow_nan=False, default=_date_text)
@@ -453,7 +469,8 @@ def convert_all_ontologies(ontologies_dir: Path | None = None) -> list:
 
 
 def _convert_all(
-    ontologies_dir: Path | None = None, strict: bool = False, ontologies: Path | None = None
+    ontologies_dir: Path | None = None, strict: bool = False, ontologies: Path | None = None,
+    context: bool = False,
 ) -> tuple[list, int]:
     """(written files, number of failures). A missing folder counts as a failure. Parents are
     looked for in the folder itself, and in `ontologies`."""
@@ -472,7 +489,7 @@ def _convert_all(
     # Find all .ontology.yaml files
     for yaml_file in ontologies_dir.rglob("*.ontology.yaml"):
         try:
-            output_path = convert_file(yaml_file, strict=strict, ontologies=folders)
+            output_path = convert_file(yaml_file, strict=strict, ontologies=folders, context=context)
             print(f"Converted: {yaml_file.name} -> {output_path.name}")
             converted.append(output_path)
         except Exception as e:
@@ -509,6 +526,11 @@ def main():
     )
 
     parser.add_argument(
+        "--context",
+        action="store_true",
+        help="Make the JSON-LD context of the ontology, which its concepts name, in place of the ontology itself"
+    )
+    parser.add_argument(
         "--ontologies",
         type=Path,
         default=None,
@@ -523,7 +545,7 @@ def main():
     args = parser.parse_args()
 
     if args.all:
-        converted, failed = _convert_all(args.path, args.strict, args.ontologies)
+        converted, failed = _convert_all(args.path, args.strict, args.ontologies, args.context)
         print(f"\nConverted {len(converted)} files")
         sys.exit(1 if failed or not converted else 0)
 
@@ -535,7 +557,7 @@ def main():
     output_path = Path(args.output) if args.output else None
 
     try:
-        result = convert_file(input_path, output_path, args.strict, args.ontologies)
+        result = convert_file(input_path, output_path, args.strict, args.ontologies, args.context)
         print(f"Created: {result}")
     except Exception as e:
         print(f"Error: {e}", file=sys.stderr)

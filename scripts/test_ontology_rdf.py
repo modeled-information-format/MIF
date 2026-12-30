@@ -17,6 +17,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import mif_convert  # noqa: E402  (local modules, path set above)
 import test_ontology_check_cases as check_cases  # noqa: E402
 import yaml2jsonld  # noqa: E402
+from _ontology_context import Contexts  # noqa: E402
 from _ontology_files import read  # noqa: E402
 
 SUITE = ROOT / "test" / "ontology-rdf"
@@ -100,8 +101,9 @@ class Graph:
         return found
 
 
-def contexts() -> dict[str, dict]:
-    return {mif_convert.CONTEXT_URL: json.loads((ROOT / "schema/context.jsonld").read_text(encoding="utf-8"))}
+def contexts(made: Contexts) -> dict[str, dict]:
+    """What a program finds at the addresses that a record names."""
+    return {**{made.url(oid): made.context(oid) for oid in made.by_id}, mif_convert.CONTEXT_URL: json.loads((ROOT / "schema/context.jsonld").read_text(encoding="utf-8"))}
 
 
 def result(case: Path) -> tuple[Graph, list[dict]]:
@@ -115,9 +117,12 @@ def result(case: Path) -> tuple[Graph, list[dict]]:
             {"ontology": ontology["ontology"]["id"], "key": ".".join(filter(None, place))}
             for place in yaml2jsonld.lost_keys(ontology)
         ]
+    made = Contexts(by_id)
     for path in sorted((case / "records").glob("*.md")):
         frontmatter, body = mif_convert.parse_markdown(path.read_text(encoding="utf-8"))
-        graph.add(mif_convert.md_to_jsonld(frontmatter, body), contexts(), path.name)
+        url, places = made.for_concept(frontmatter)
+        lost += [{"record": frontmatter["id"], "key": place} for place, _ in places]
+        graph.add(mif_convert.md_to_jsonld(frontmatter, body, None, url), contexts(made), path.name)
     return graph, lost
 
 

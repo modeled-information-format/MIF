@@ -19,7 +19,11 @@ Usage::
     python mif_convert.py to-jsonld <concept.md> [out.jsonld]
     python mif_convert.py to-markdown <concept.jsonld> [out.md]
     python mif_convert.py roundtrip <bundle-dir> [bundle-dir ...]
-    python mif_convert.py emit-jsonld <bundle-dir> --out-dir jsonld
+    python mif_convert.py emit-jsonld <bundle-dir> --out-dir jsonld [--ontologies <folder>]
+
+With ``--ontologies``, a concept also names the JSON-LD context of its ontology, so that its
+attributes and relationships reach RDF. ``yaml2jsonld.py --context`` makes that file. An
+attribute that the ontology does not define gives a warning, or an error with ``--strict``.
 
 A top-level key that is not a MIF field is not carried into the output.
 ``to-jsonld``, ``to-markdown`` and ``emit-jsonld`` print a warning on standard
@@ -159,14 +163,21 @@ def report_lost(src: Path, lost: list[tuple[str, str]], strict: bool) -> bool:
     return strict and bool(lost)
 
 
-def lost_jsonld_values(jsonld: dict) -> list[tuple[str, str]]:
+def lost_jsonld_values(jsonld: dict, contexts: Any = None) -> list[tuple[str, str]]:
     """Values of the JSON-LD keys that jsonld_to_md() reads past, and that Markdown
-    cannot hold, as (what, advice) pairs."""
+    cannot hold, as (what, advice) pairs. The context of the ontology that the concept names is
+    not lost, because the converter writes it again. `contexts` says where it is for an ontology
+    with an address of its own."""
     lost: list[tuple[str, str]] = []
     types = jsonld.get("@type", [])
     for name in types if isinstance(types, list) else [types]:
         if name not in ("Concept", "Memory"):
             lost.append((f"the class {name!r} in @type", "put it under 'extensions' to keep it"))
+    reference = jsonld.get("ontology")
+    oid = reference.get("id") if isinstance(reference, dict) else None
+    own = {f"https://mif-spec.dev/ontologies/{oid}.context.jsonld"} if oid else set()
+    if contexts and oid in contexts.by_id:
+        own.add(contexts.url(oid))
     context = jsonld.get("@context", [])
     for entry in context if isinstance(context, list) else [context]:
         if isinstance(entry, dict):
@@ -175,7 +186,7 @@ def lost_jsonld_values(jsonld: dict) -> list[tuple[str, str]]:
                     f"the entry '{prefix}' in @context",
                     "to keep a prefix, declare it under 'namespaces' in the bundle's .mif/config.yaml",
                 ))
-        elif not (isinstance(entry, str) and MIF_CONTEXT_RE.match(entry)):
+        elif not (isinstance(entry, str) and (entry in own or MIF_CONTEXT_RE.match(entry))):
             lost.append((f"the context {entry!r}", "Markdown has no place for it"))
     mirrors = {
         "description": ("summary", jsonld.get("summary")),
@@ -322,7 +333,29 @@ def serialize_markdown(frontmatter: dict, body: str) -> str:
     return f"---\n{yaml_text}\n---\n\n{body}"
 
 
-def md_to_jsonld(frontmatter: dict, body: str, namespaces: dict[str, str] | None = None) -> dict:
+def ontology_contexts(folder: Path | None) -> Any:
+    """The contexts of the ontologies in a folder, or None without one. Raises ValueError."""
+    if folder is None:
+        return None
+    from _ontology_context import load  # it imports this module
+
+    return load(folder)
+
+
+def report_lost_names(src: Path, contexts: Any, frontmatter: dict, strict: bool) -> tuple[str | None, bool]:
+    """(address of the context of the concept's ontology, whether to stop). Names on standard
+    error what the ontology gives no address in RDF."""
+    if contexts is None:
+        return None, False
+    url, lost = contexts.for_concept(frontmatter)
+    for _, reason in lost:
+        print(f"{'error' if strict else 'warning'}: {src}: {reason}", file=sys.stderr)
+    return url, strict and bool(lost)
+
+
+def md_to_jsonld(
+    frontmatter: dict, body: str, namespaces: dict[str, str] | None = None, ontology_context: str | None = None
+) -> dict:
     """Project frontmatter + body into a derived JSON-LD document.
 
     `namespaces` (a bundle's .mif/config.yaml `namespaces` map, see
@@ -330,10 +363,14 @@ def md_to_jsonld(frontmatter: dict, body: str, namespaces: dict[str, str] | None
     matching SPECIFICATION.md 8.3's own JSON-LD representation example --
     without this, a custom relationship type's "farm:breeds-with" stays an
     unexpanded compact-IRI-looking string on JSON-LD expansion rather than
-    resolving to a real IRI, silently."""
+    resolving to a real IRI, silently.
+
+    `ontology_context` is the address of the context of the concept's ontology. It comes after
+    the MIF context, because it adds to what that says."""
     fm = stringify_datetimes(frontmatter)
+    more = [one for one in (ontology_context, namespaces) if one]
     jsonld: dict[str, Any] = {
-        "@context": [CONTEXT_URL, namespaces] if namespaces else CONTEXT_URL,
+        "@context": [CONTEXT_URL, *more] if more else CONTEXT_URL,
         "@type": "Concept",
     }
     if "id" in fm:
@@ -466,17 +503,19 @@ def write_output(out: Path | None, text: str) -> int:
 
 
 def cmd_to_jsonld(
-    src: Path, out: Path | None, bundle: Path | None = None, strict: bool = False
+    src: Path, out: Path | None, bundle: Path | None = None, strict: bool = False, ontologies: Path | None = None
 ) -> int:
     if bundle and not bundle.is_dir():
         print(f"error: {bundle}: bundle directory not found", file=sys.stderr)
         return 1
     try:
         frontmatter, body = parse_markdown(src.read_text(encoding="utf-8"))
-        if report_unknown_keys(src, unknown_frontmatter_keys(frontmatter), strict):
+        stop = report_unknown_keys(src, unknown_frontmatter_keys(frontmatter), strict)
+        context, lost = report_lost_names(src, ontology_contexts(ontologies), frontmatter, strict)
+        if stop or lost:
             return 1
         namespaces = bundle_namespaces(bundle) if bundle else None
-        text = to_json(md_to_jsonld(frontmatter, body, namespaces))
+        text = to_json(md_to_jsonld(frontmatter, body, namespaces, context))
     except (OSError, ValueError) as exc:
         print(f"error: {src}: {exc}", file=sys.stderr)
         return 1
@@ -484,8 +523,9 @@ def cmd_to_jsonld(
     return write_output(out, text + "\n")
 
 
-def cmd_to_markdown(src: Path, out: Path | None, strict: bool = False) -> int:
+def cmd_to_markdown(src: Path, out: Path | None, strict: bool = False, ontologies: Path | None = None) -> int:
     try:
+        contexts = ontology_contexts(ontologies)
         jsonld = json.loads(src.read_text(encoding="utf-8"))
         if not isinstance(jsonld, dict):
             raise ValueError("The file is not a JSON object")
@@ -496,14 +536,19 @@ def cmd_to_markdown(src: Path, out: Path | None, strict: bool = False) -> int:
         print(f"error: {src}: {exc}", file=sys.stderr)
         return 1
     stop = report_unknown_keys(src, unknown_jsonld_keys(jsonld), strict)
-    if report_lost(src, lost_jsonld_values(jsonld), strict) or stop:
+    if report_lost(src, lost_jsonld_values(jsonld, contexts), strict) or stop:
         return 1
     fm, body = jsonld_to_md(jsonld)
     text = serialize_markdown(fm, body)
     return write_output(out, text)
 
 
-def cmd_emit_jsonld(bundles: list[Path], out_dir: Path, strict: bool = False) -> int:
+def cmd_emit_jsonld(bundles: list[Path], out_dir: Path, strict: bool = False, ontologies: Path | None = None) -> int:
+    try:
+        contexts = ontology_contexts(ontologies)
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
     # Read and check every concept before writing any file, so that a concept that
     # cannot be converted leaves no partial output. If writing itself fails, for
     # example because the disk is full, the files written before it stay.
@@ -525,10 +570,12 @@ def cmd_emit_jsonld(bundles: list[Path], out_dir: Path, strict: bool = False) ->
         for md_path in concepts:
             try:
                 frontmatter, body = parse_markdown(md_path.read_text(encoding="utf-8"))
-                if report_unknown_keys(md_path, unknown_frontmatter_keys(frontmatter), strict):
+                unknown = report_unknown_keys(md_path, unknown_frontmatter_keys(frontmatter), strict)
+                context, lost = report_lost_names(md_path, contexts, frontmatter, strict)
+                if unknown or lost:
                     stop = True
                     continue
-                text = to_json(md_to_jsonld(frontmatter, body, namespaces))
+                text = to_json(md_to_jsonld(frontmatter, body, namespaces, context))
                 text.encode("utf-8")
                 warn_keys_not_text(md_path, frontmatter)
             except (OSError, ValueError) as exc:
@@ -607,6 +654,14 @@ def main() -> None:
         "Without it, each such key is dropped with a warning on standard error.",
     )
 
+    for ontologies_parser in (p_j, p_m, p_e):
+        ontologies_parser.add_argument(
+            "--ontologies",
+            type=Path,
+            help="Folder of the ontologies that the concepts name. Each concept then also names the "
+            "context of its ontology, so that its attributes and relationships reach RDF.",
+        )
+
     args = parser.parse_args()
     use_utf8_output()
 
@@ -616,15 +671,16 @@ def main() -> None:
             Path(args.output) if args.output else None,
             Path(args.bundle) if args.bundle else None,
             args.strict,
+            args.ontologies,
         ))
     if args.command == "to-markdown":
         sys.exit(cmd_to_markdown(
-            Path(args.input), Path(args.output) if args.output else None, args.strict
+            Path(args.input), Path(args.output) if args.output else None, args.strict, args.ontologies
         ))
     if args.command == "roundtrip":
         sys.exit(cmd_roundtrip([Path(b) for b in args.bundles]))
     if args.command == "emit-jsonld":
-        sys.exit(cmd_emit_jsonld([Path(b) for b in args.bundles], Path(args.out_dir), args.strict))
+        sys.exit(cmd_emit_jsonld([Path(b) for b in args.bundles], Path(args.out_dir), args.strict, args.ontologies))
 
 
 if __name__ == "__main__":

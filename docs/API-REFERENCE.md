@@ -39,6 +39,7 @@ python scripts/yaml2jsonld.py --all --path <path-to-directory>
 | `output` | No | Output JSON-LD file path (default: same name with `.jsonld` extension) |
 | `--all` | No | Convert every `*.ontology.yaml` file under `--path` |
 | `--path` | No | Directory to scan with `--all`; see note below on the default |
+| `--context` | No | Make the JSON-LD context of the ontology in place of the ontology itself. The output is `<name>.context.jsonld` |
 | `--ontologies` | No | Folder with the ontologies that the input extends, looked through with its subfolders. The folder of the input itself is always looked through, without its subfolders. With `--all`, so is the folder of `--path`, with its subfolders |
 | `--strict` | No | Do not write a file that would lose a key, or whose parent ontology is not found, and exit 1 |
 
@@ -92,7 +93,7 @@ The `yaml2jsonld.py` script provides functions that can be imported and used pro
 
 ### Functions
 
-#### `convert_file(input_path, output_path=None, strict=False, ontologies=None) -> Path`
+#### `convert_file(input_path, output_path=None, strict=False, ontologies=None, context=False) -> Path`
 
 Convert a single YAML ontology file to JSON-LD.
 
@@ -101,6 +102,7 @@ Convert a single YAML ontology file to JSON-LD.
 - `output_path` (Path, optional): Path for output file. Defaults to input path with `.jsonld` extension.
 - `strict` (bool, optional): Raise an error for a key that would be lost. Without it, such a key gives a warning on standard error.
 - `ontologies` (Path, optional): Folder with the ontologies that this one extends.
+- `context` (bool, optional): Make the context of the ontology (`<name>.context.jsonld`).
 
 **Returns:** Path to created JSON-LD file
 

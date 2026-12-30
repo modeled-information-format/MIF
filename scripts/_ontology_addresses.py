@@ -66,6 +66,10 @@ class Addresses:
         """The ontologies of the chain that are not there."""
         return [one for one in self._above(oid) if one not in self.by_id]
 
+    def chain(self, oid: str) -> list[str]:
+        """The ontology, and each one of its chain that is there."""
+        return [oid, *(one for one in self._above(oid) if one in self.by_id and one != oid)]
+
     def base(self, oid: str) -> str:
         return base_of(self.by_id[oid], oid)
 

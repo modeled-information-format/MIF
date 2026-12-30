@@ -22,7 +22,8 @@ Data that MIF does not define belongs under `extensions`, which is carried uncha
 
 1. Parse the YAML frontmatter, including the authoritative `relationships[]` and `entities[]`, and map each property into the JSON-LD projection: `id` becomes `@id` (`urn:mif:<id>`), `type` becomes `conceptType`, and the other MIF fields pass through under the context.
 2. Take the full Markdown body as the `content` field, without blank lines at the start and blank space at the end. The OKF-legible `## Relationships` body mirror is part of the body, so it is carried inside `content`.
-3. Add the projection mirror fields the converter always emits: `timestamp` (= `modified`, else `created`) and, when `summary` is present, `description` (= `summary`). Both are derived. Markdown never holds them, and a file that has one of them as a top-level key loses it, with a warning.
+3. If the ontologies are given, name the context of the concept's ontology after the MIF context ([The Context of an Ontology](/specification/json-ld-context/#the-context-of-an-ontology)).
+4. Add the projection mirror fields the converter always emits: `timestamp` (= `modified`, else `created`) and, when `summary` is present, `description` (= `summary`). Both are derived. Markdown never holds them, and a file that has one of them as a top-level key loses it, with a warning.
 
 ### JSON-LD to Markdown
 

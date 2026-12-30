@@ -1449,13 +1449,15 @@ entity:
 
 The ontology describes these fields, and a tool that has the ontology MAY check them.
 The MIF schema checks only the three fields in the table. All fields are in the JSON-LD
-document. In RDF that is made from it, the name of a field decides:
+document. What is in the RDF that is made from it depends on the contexts that the document
+names:
 
-- A name that is not a term of the MIF context, such as `acres`, is left out.
-- A name that is a MIF term, such as `summary`, gets the meaning of that term.
-- An ontology SHOULD NOT name a field `id` or `type`. In JSON-LD, `id` is the identifier
-  of the entity and `type` is its class, not values. If one of them is not text, the
-  whole concept cannot be converted to RDF.
+- With the context of its ontology (§14.3), each field that the ontology defines has an
+  address of its own (§10.8.9), whatever its name is.
+- With the MIF context alone, a name that is not a MIF term, such as `acres`, is left out,
+  and one that is, such as `summary`, gets the meaning of that term. `id` is then the
+  identifier of the entity and `type` its class. If one of them is not text, the whole
+  concept cannot be converted to RDF. An ontology SHOULD NOT use these two names.
 
 ---
 
@@ -1566,12 +1568,12 @@ is written as the ontology names it, in lowercase with hyphens and without a pre
 its meaning. A name with an underscore does not match the token pattern above, so a concept
 cannot use it.
 
-In RDF, such a name becomes an address in the MIF namespace, for example
-`https://mif-spec.dev/ns/located-on`. The MIF vocabulary does not define that address,
-and two ontologies that use one name for different things get the same one. A tool that
-reads the RDF needs the concept's `ontology` reference to tell them apart. A name that is
-a term of the MIF context, such as `author`, gets the address of that term instead, so an
-ontology SHOULD NOT use one.
+In RDF, such a name has an address of its ontology (§10.8.9), if the JSON-LD document names
+the context of that ontology (§14.3). With the MIF context alone, it becomes an address in
+the MIF namespace, for example `https://mif-spec.dev/ns/located-on`. The MIF vocabulary does
+not define that address, and two ontologies that use one name for different things get the
+same one. A name that is a term of the MIF context, such as `author`, then gets the address
+of that term.
 
 ### 8.2 Core Relationship Types (Recommended)
 
@@ -2815,6 +2817,61 @@ Two values are not absolute identifiers: a bundle-relative `target`, and a short
 document, so the result depends on where the document is. Read them from the JSON values,
 not from the expanded form.
 
+### 14.3 The Context of an Ontology
+
+The MIF context has no terms for what an ontology defines. A second context, made from the
+ontology and all that it extends, gives its attributes and relationships their addresses
+(§10.8.9). It is at one of these addresses, which do not depend on the version:
+
+| The ontology | Address of its context |
+| --- | --- |
+| Has no `base_uri` | `https://mif-spec.dev/ontologies/<id>.context.jsonld` |
+| Has a `base_uri` | `<base_uri>context.jsonld` |
+
+A projection MAY name this context. It comes after the MIF context and before the prefixes of
+the bundle (§8.3):
+
+```json
+{
+  "@context": [
+    "https://mif-spec.dev/schema/context.jsonld",
+    "https://mif-spec.dev/ontologies/harbor.context.jsonld"
+  ],
+  "@type": "Concept",
+  "ontology": { "id": "harbor", "version": "1.0.0" },
+  "entity": { "name": "Low Light", "entity_type": "lighthouse", "height": 31.5 }
+}
+```
+
+In Markdown nothing changes: `ontology.id` already names the ontology, so this address is
+derived, as the rest of the projection is. The RDF of this concept has the height at
+`https://mif-spec.dev/ns/ontology/harbor/attribute/height`.
+
+```bash
+python scripts/yaml2jsonld.py --context harbor.ontology.yaml     # makes harbor.context.jsonld
+python scripts/mif_convert.py emit-jsonld <bundle> --out-dir jsonld --ontologies <folder>
+```
+
+A tool that makes RDF needs the file behind each context. Where nothing is published at the
+address, such as for a private ontology, it uses a stored copy (§14.2). Without one, the
+conversion fails.
+
+How a value reaches RDF depends on how the ontology defines the attribute:
+
+| Definition | In RDF |
+| --- | --- |
+| `string`, `number`, `integer`, or `boolean` | A literal |
+| An `array` with `items` of one of these types | An RDF list, in the same order |
+| Anything else, or two definitions of one name with different forms | One JSON value |
+
+A tool that names the context MUST say which attributes do not reach RDF: one that the
+ontology does not define, and one whose name JSON-LD cannot use, because it has a colon or a
+slash or looks like `@name`. When the ontology or one of its chain is missing, the tool MUST
+say so, and MUST NOT name a context. In `mif_convert.py` these are warnings, and errors with
+`--strict`.
+
+The records in a [Container Profile](docs/CONTAINER-PROFILE.md) file have no context of an ontology.
+
 ---
 
 ## 15. Conversion Rules
@@ -2836,7 +2893,8 @@ Data that MIF does not define belongs under `extensions`, which is carried uncha
 
 1. Parse the YAML frontmatter, including the authoritative `relationships[]` and `entities[]`, and map each property into the JSON-LD projection: `id` becomes `@id` (`urn:mif:<id>`), `type` becomes `conceptType`, and the other MIF fields pass through under the context.
 2. Take the full Markdown body as the `content` field, without blank lines at the start and blank space at the end. The OKF-legible `## Relationships` body mirror is part of the body, so it is carried inside `content`.
-3. Add the projection mirror fields the converter always emits: `timestamp` (= `modified`, else `created`) and, when `summary` is present, `description` (= `summary`). Both are derived. Markdown never holds them, and a file that has one of them as a top-level key loses it, with a warning.
+3. If the ontologies are given, name the context of the concept's ontology after the MIF context (§14.3).
+4. Add the projection mirror fields the converter always emits: `timestamp` (= `modified`, else `created`) and, when `summary` is present, `description` (= `summary`). Both are derived. Markdown never holds them, and a file that has one of them as a top-level key loses it, with a warning.
 
 ### 15.2 JSON-LD to Markdown
 
