@@ -30,7 +30,7 @@ except ImportError as exc:
 
 
 # The keys that the functions below carry. lost_keys() names any other one. What is under
-# `schema`, `fields`, `content_patterns` and `file_patterns` is carried whole.
+# `schema`, `fields`, `metadata`, `content_patterns` and `file_patterns` is carried whole.
 CARRIED = {
     "ontology": {"id", "version", "description", "schema_url", "extends"},
     "namespaces": {"description", "type_hint", "replaces", "children"},
@@ -39,7 +39,7 @@ CARRIED = {
         "subtype_of", "schema",
     },
     "traits": {"description", "extends", "fields", "requires"},
-    "relationships": {"description", "from", "to", "symmetric"},
+    "relationships": {"description", "from", "to", "symmetric", "metadata"},
     "discovery": {"enabled", "confidence_threshold", "content_patterns", "file_patterns", "patterns"},
 }
 PATTERN_KEYS = {"content_pattern", "file_pattern", "suggest_entity", "suggest_namespace"}
@@ -173,6 +173,8 @@ def transform_relationship(rel_name: str, rel_data: Dict[str, Any]) -> Dict[str,
         result["to"] = _ids(rel_data, "to", "mif:entityType")
     if "symmetric" in rel_data:
         result["symmetric"] = rel_data["symmetric"]
+    if "metadata" in rel_data:
+        result["metadata"] = rel_data["metadata"]
 
     return result
 

@@ -454,13 +454,14 @@ these problems, with this severity. An attribute is a field of the `entity` bloc
 | `ontology.version` is another version than the one loaded. `latest` fits every version | Error |
 | No ontology of the chain defines the entity type | Error |
 | The concept's `type` is not the `base` of its entity type | Error |
-| An attribute has a value that its definition does not allow | Error |
+| An attribute, or a `metadata` key that the relationship declares (§10.8.8), has a value that its definition does not allow | Error |
 | An attribute that the entity type requires, or a MIF field that one of its traits requires, is missing | Error |
 | The relationship type is not one of the nine core types (§8.2), and neither the chain nor `.mif/config.yaml` (§8.3) declares it | Error |
 | `from` or `to` of the relationship does not allow the concept or entity at that end (§10.8.8) | Error |
 | The definitions of a trait field (§10.8.6), of a relationship field, or of the `type_hint` of a namespace (§10.8.7) are in conflict | Error |
 | No ontology of the chain declares the concept's namespace | Warning, or an error in strict mode |
 | Neither the entity type nor one of its traits defines an attribute, other than the three fields that every entity can have (§7.6) | Warning, or an error in strict mode |
+| A relationship has a `metadata` key that its ontology does not declare, although it declares the `metadata` of this relationship (§10.8.8) | Warning, or an error in strict mode |
 | The target of a relationship cannot be found: a concept or a file, also not in a linked bundle (§5.3.1), or an entity (§7.4) | Warning, also in strict mode. The concept stays valid (§5.3.1) |
 | Several records or concepts of the bundle claim one entity (§7.4). This is reported once for each identifier, also if no relationship leads to it | Warning, also in strict mode |
 
@@ -1709,7 +1710,7 @@ is a `urn:mif:<uuid>`:
 | `type` | String | Yes | Type identifier (kebab-case; optional `ns:` prefix) |
 | `target` | String | Yes | Bundle-relative path to the target concept, or a `urn:mif:` identifier (resolved as §5.3.1 says) |
 | `strength` | Decimal | No | Relationship strength (0.0-1.0) |
-| `metadata` | Object | No | Additional relationship metadata |
+| `metadata` | Object | No | Additional relationship metadata. An ontology can say which keys a relationship takes (§10.8.8) |
 
 ---
 
@@ -2311,6 +2312,8 @@ on its own:
 - Where they give different values, the field is in conflict. A tool SHOULD
   report the conflict, and treats the field as not stated. The order of
   `extends` does not decide it.
+- `metadata` is one field, as `from` and `to` are. A block in an ontology replaces an
+  inherited one as a whole. A child that adds a key repeats the inherited ones.
 - A `description` is for people. Two that differ are no conflict to report.
 
 ```yaml
@@ -2396,6 +2399,35 @@ relationships:
 | `from` | No | Entity types that the relationship can start from. An empty list allows any |
 | `to` | No | Entity types that it can lead to. An empty list allows any |
 | `symmetric` | No | `true` when the relationship holds in both directions |
+| `metadata` | No | The keys that `metadata` can have in a concept, each with its type |
+
+`metadata` declares each key as a field of an entity type is declared: `type` is REQUIRED,
+and `format`, `enum`, and other keywords of JSON Schema can limit the value further.
+
+```yaml
+relationships:
+  tends:
+    from: [keeper]
+    to: [lighthouse]
+    metadata:
+      shift: { type: string, enum: [day, night] }
+      since: { type: string, format: date }
+```
+
+A concept then uses these keys:
+
+```yaml
+relationships:
+  - type: tends
+    target: /semantic/low-light.md
+    metadata:
+      shift: night
+```
+
+Its JSON-LD holds the same `metadata`, and RDF holds it as one JSON value. No key is
+required. A tool that checks a concept against its ontology (§4.3) reports a value that
+does not fit, and a key that is not declared. A relationship without the block takes any
+metadata. One with an empty block takes none.
 
 A symmetric relationship may run against `from` and `to`: it may also start from
 a type that `to` names and lead to one that `from` names. Where it fits in neither

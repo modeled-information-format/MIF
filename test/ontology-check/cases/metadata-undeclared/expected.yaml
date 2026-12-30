@@ -1,0 +1,8 @@
+description: The key `seson` is a misspelling of a key that the relationship declares
+clean_case: metadata-valid
+problems:
+  - code: undeclared-metadata
+    record: 00000000-0000-4000-8000-000000000002
+    place: relationships[0].metadata.seson
+    severity: warning
+    strict: error

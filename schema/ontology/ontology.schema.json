@@ -271,6 +271,14 @@
           "type": "boolean",
           "description": "Whether the relationship is symmetric",
           "default": false
+        },
+        "metadata": {
+          "type": "object",
+          "description": "The keys that `relationships[].metadata` of a concept can have for this relationship, each with its type. A relationship without this block takes any metadata, and one with an empty block takes none (SPECIFICATION.md 10.8.8)",
+          "additionalProperties": {
+            "$ref": "#/$defs/propertySchema",
+            "required": ["type"]
+          }
         }
       }
     },

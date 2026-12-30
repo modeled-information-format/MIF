@@ -1,0 +1,7 @@
+description: Two unrelated parents declare different metadata, so none of it is judged
+clean_case: metadata-conflict-settled
+problems:
+  - code: relationship-conflict
+    ontology: harbor
+    place: relationships.moors-at.metadata
+    severity: error

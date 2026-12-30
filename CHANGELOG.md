@@ -67,6 +67,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   small bundles, each with the problems that a tool must report. They are data only, so
   that a tool in any language can use them. `okf_validate.py` passes them all
   ([#424](https://github.com/modeled-information-format/MIF/issues/424)).
+- **An ontology can declare the `metadata` that a relationship takes**, with the type of each
+  key (§10.8.8, ADR-032, proposed). The check of a concept against its ontology reports a
+  value of another type as an error, and an unknown key as a warning, or an error in strict
+  mode. A relationship without the block takes any metadata, as before. The shared cases have
+  the new code `undeclared-metadata`.
 - **`yaml2jsonld.py` names each key that it does not carry** into JSON-LD, such as
   `source_vocab`, in a warning. With `--strict` it writes no such file and exits 1 (§10.8.1,
   ADR-031, proposed).

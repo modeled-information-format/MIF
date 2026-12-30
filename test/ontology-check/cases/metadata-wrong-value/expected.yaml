@@ -1,0 +1,11 @@
+description: One value is not of the declared type, and one is not in the list
+clean_case: metadata-valid
+problems:
+  - code: wrong-value
+    record: 00000000-0000-4000-8000-000000000002
+    place: relationships[0].metadata.season
+    severity: error
+  - code: wrong-value
+    record: 00000000-0000-4000-8000-000000000002
+    place: relationships[0].metadata.lines
+    severity: error

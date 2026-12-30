@@ -59,8 +59,8 @@ RELATIONSHIP_NAME = re.compile("([a-z0-9][a-z0-9-]*:)?[a-z0-9][a-z0-9-]*")
 SYMMETRIC_CORE = frozenset({"relates-to", "conflicts-with"})
 BASE_ROOTS = ("semantic", "episodic", "procedural")
 ENTITY_KEYS = frozenset({"name", "entity_type", "entity_id"})  # SPECIFICATION.md 7.6
-UNKNOWN = frozenset({"unknown-type", "undeclared-attribute", "undeclared-namespace", "undeclared-relationship"})
-WARNINGS = frozenset({"undeclared-attribute", "undeclared-namespace", "missing-target", "repeated-entity"})
+UNKNOWN = frozenset({"unknown-type", "undeclared-attribute", "undeclared-metadata", "undeclared-namespace", "undeclared-relationship"})
+WARNINGS = frozenset({"undeclared-attribute", "undeclared-metadata", "undeclared-namespace", "missing-target", "repeated-entity"})
 
 
 def severity(code: str | None, strict: bool) -> str:
@@ -85,10 +85,12 @@ def _value_problem(definition: tuple[dict, dict], value: object) -> tuple[str | 
 
 
 def _schemas(data: dict) -> list[tuple[str, dict]]:
-    """(place, JSON Schema) of each entity type and of each field of a trait."""
+    """(place, JSON Schema) of each entity type, each field of a trait, and each metadata key
+    of a relationship."""
     return [
         *((f"entity_types.{t['name']}", t.get("schema") or {}) for t in data.get("entity_types") or []),
         *((f"traits.{n}.{k}", s) for n, t in (data.get("traits") or {}).items() for k, s in (t.get("fields") or {}).items()),
+        *((f"relationships.{n}.metadata.{k}", s) for n, r in (data.get("relationships") or {}).items() for k, s in (r.get("metadata") or {}).items()),
     ]
 
 
@@ -366,6 +368,7 @@ class Ontologies:
             yield from self._entity_problems(oid, concept, entity)
         for i, kind, target in relationships:
             yield from ((code, f"relationships[{i}]", text) for code, text in self._relationship_problems(oid, concept, kind, target, declared, find))
+            yield from self._metadata_problems(oid, kind, concept["relationships"][i].get("metadata"), f"relationships[{i}].metadata")
 
     def _entity_problems(self, oid: str, concept: dict, entity: dict) -> Iterator[tuple[str | None, str, str]]:
         name = entity["entity_type"]
@@ -390,6 +393,17 @@ class Ontologies:
                     yield problem[0], f"entity.{key}", problem[1]
             elif key not in ENTITY_KEYS | conflicts | required:
                 yield "undeclared-attribute", f"entity.{key}", f"neither the entity type '{name}' nor a trait of it defines it"
+
+    def _metadata_problems(self, oid: str, kind: str, metadata: object, place: str) -> Iterator[tuple[str | None, str, str]]:
+        """The problems of the metadata of a relationship, if the ontology says what it takes."""
+        block = self.statement(oid, kind, "metadata")[0]
+        if block is None or not isinstance(metadata, dict):
+            return
+        for key, value in metadata.items():
+            if key not in block:
+                yield "undeclared-metadata", f"{place}.{key}", f"the relationship '{kind}' does not take it"
+            elif problem := _value_problem((block[key], block[key]), value):
+                yield problem[0], f"{place}.{key}", problem[1]
 
     def _relationship_problems(self, oid, concept, kind, target, declared, find) -> Iterator[tuple[str, str]]:
         found = find(target)

@@ -3,7 +3,9 @@
 # A record is what SPECIFICATION.md calls a concept. The chain is the ontology that the record
 # names, with all that it extends (10.8.7).
 wrong-value:
-  meaning: The value of an attribute does not fit the schema of the entity type or of its trait
+  meaning: >-
+    The value of an attribute does not fit the schema of the entity type or of its trait, or the
+    value of a metadata key does not fit what the relationship declares
   severity: error
 missing-attribute:
   meaning: >-
@@ -14,6 +16,12 @@ undeclared-attribute:
   meaning: >-
     Neither the entity type nor a trait of it defines the attribute, which is not `name`,
     `entity_type` or `entity_id`
+  severity: warning
+  strict: error
+undeclared-metadata:
+  meaning: >-
+    The relationship declares which metadata it takes, and the key is not in it. A relationship
+    without such a block takes any key
   severity: warning
   strict: error
 unknown-type:

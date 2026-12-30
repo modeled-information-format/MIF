@@ -1,0 +1,11 @@
+description: A parent that is not there may declare the key, so it is not reported. A wrong value is
+clean_case: metadata-valid
+problems:
+  - code: ontology-not-found
+    ontology: harbor
+    place: ontology.extends[1]
+    severity: error
+  - code: wrong-value
+    record: 00000000-0000-4000-8000-000000000002
+    place: relationships[0].metadata.lines
+    severity: error
