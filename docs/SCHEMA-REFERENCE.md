@@ -477,7 +477,8 @@ discovery:
 | `aliases` | No | Array of other names for the type |
 | `exemplars` | No | Array of typical examples; 2 to 5 are recommended |
 | `negative_examples` | No | Array of texts that look like this type and are not. Never part of a text that describes the type to a classifier |
-| `schema` | No | JSON Schema for entity fields |
+| `schema` | No | JSON Schema for entity fields. A field can have `mappings` too |
+| `mappings` | No | Matches to outside terms: `exactMatch`, `closeMatch`, `broadMatch`, `narrowMatch`, `relatedMatch`, each a list of full addresses |
 
 ### Trait Definition
 
@@ -485,7 +486,7 @@ discovery:
 |-------|-------------|
 | `description` | Trait description |
 | `extends` | Array of traits whose `fields` and `requires` this trait inherits |
-| `fields` | Field definitions (JSON Schema) |
+| `fields` | Field definitions (JSON Schema). A field can have `mappings` |
 | `requires` | Required MIF fields |
 
 ### Relationship Definition
@@ -497,6 +498,7 @@ discovery:
 | `to` | Target entity types. Absent or empty: any type |
 | `symmetric` | Whether bidirectional |
 | `metadata` | The keys that `metadata` can have in a concept, each with a required `type` and other JSON Schema keywords. Absent: any metadata |
+| `mappings` | Matches to outside terms, as for an entity type |
 
 ### Discovery Pattern
 

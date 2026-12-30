@@ -2452,6 +2452,79 @@ A concept uses the name as its relationship `type` (§8.1.1), so a name SHOULD b
 lowercase with hyphens, not underscores. `schema/ontology/ontology.schema.json` is the
 field reference for the whole ontology file.
 
+#### 10.8.9 Mappings and Addresses
+
+##### Mappings to Outside Vocabularies
+
+An entity type, a relationship, and an attribute (a field of an entity type or of a trait) MAY
+each have `mappings`. It names terms of other vocabularies, by how close their meaning is:
+
+| Key | The outside term |
+| --- | --- |
+| `exactMatch` | Means the same |
+| `closeMatch` | Means nearly the same |
+| `broadMatch` | Has a wider meaning |
+| `narrowMatch` | Has a narrower meaning |
+| `relatedMatch` | Is related, and neither wider nor narrower |
+
+Each key takes a list of full addresses, never a short form such as `schema:height`. The keys
+are the mapping properties of [SKOS](https://www.w3.org/TR/skos-reference/#mapping).
+
+```yaml
+entity_types:
+  - name: lighthouse
+    base: semantic
+    mappings:
+      closeMatch: ["https://schema.org/LandmarksOrHistoricalBuildings"]
+    schema:
+      properties:
+        height:
+          type: number
+          mappings:
+            exactMatch: ["https://schema.org/height"]
+```
+
+The JSON-LD export (§10.8.1) of this ontology, with id `harbor`, has:
+
+```json
+{
+  "entity_types": [
+    {
+      "@id": "mif:entityType/lighthouse",
+      "mappings": { "closeMatch": ["https://schema.org/LandmarksOrHistoricalBuildings"] }
+    }
+  ],
+  "attributes": {
+    "height": {
+      "@id": "https://mif-spec.dev/ns/ontology/harbor/attribute/height",
+      "@type": "mif:Attribute",
+      "name": "height",
+      "mappings": { "exactMatch": ["https://schema.org/height"] }
+    }
+  }
+}
+```
+
+In RDF, each match is a SKOS statement about the entity type, the relationship, or the
+attribute. Mappings change nothing for a concept: a check (§4.3) does not read them, and two
+ontologies that map one relationship differently are not in conflict.
+
+##### Addresses
+
+An attribute has the address `https://mif-spec.dev/ns/ontology/<id>/attribute/<name>`, where
+`<id>` is the id of the ontology. In `<name>`, a character that an address cannot hold is
+percent-encoded. The fields `name`, `entity_type`, and `entity_id` (§7.6) keep their MIF terms.
+
+- One name has one address in an ontology, also if several entity types and traits define it.
+  The matches of all these definitions hold for it.
+- An inherited name keeps the address that it has in the parent, also if the child defines it
+  again.
+- Where parents give a name different addresses, the name has an address of the ontology that
+  extends them.
+
+A tool that makes the export needs the whole chain to know these addresses. It MUST say so
+when an ontology of the chain is missing.
+
 ---
 
 ## 11. Embedding References

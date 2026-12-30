@@ -1,6 +1,4 @@
 # Cases that yaml2jsonld.py and mif_convert.py do not pass yet. Take a case off the list when it passes.
-- mapping-attribute
-- mapping-entity-type
 - mapping-relationship
 - own-address
 - record-attribute-names

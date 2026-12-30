@@ -4,6 +4,7 @@ import importlib.util
 import json
 from pathlib import Path
 
+import jsonschema
 import pytest
 import yaml
 from pyld import jsonld
@@ -190,7 +191,7 @@ def test_keys_in_unusual_places_are_named(data, lost):
 
 def test_every_carried_key_is_in_the_json():
     """A key on the list that a function does not carry would be lost without a word."""
-    entry = {"extends": ["x"], "from": ["x"], "to": ["x"], "traits": ["x"], "subtype_of": ["x"], "children": {"x": None}, "patterns": [dict.fromkeys(_mod.PATTERN_KEYS, "x")]}
+    entry = {"extends": ["x"], "from": ["x"], "to": ["x"], "traits": ["x"], "subtype_of": ["x"], "children": {"x": None}, "schema": {}, "fields": {}, "patterns": [dict.fromkeys(_mod.PATTERN_KEYS, "x")]}
     data = {section: {key: entry.get(key, "x") for key in keys} for section, keys in _mod.CARRIED.items()}
     data = {k: v if k in ("ontology", "discovery") else [v] if k == "entity_types" else {"one": v} for k, v in data.items()}
     made = _mod.yaml_to_jsonld(data)
@@ -206,3 +207,65 @@ def test_the_metadata_of_a_relationship_is_one_json_value():
     made = _mod.yaml_to_jsonld({"ontology": {"id": "a"}, "relationships": {"r": {"metadata": block}}})
     node = jsonld.expand(made, {"base": "https://example.org/"})[0]
     assert values(values(node, "definesRelationship")[0], "takesMetadata") == [{"@type": "@json", "@value": block}]
+
+
+FAMILY = {
+    "coast": {"traits": {"t": {"fields": {"depth": {"mappings": {"closeMatch": ["urn:x:1"]}}}}}},
+    "harbor": {"extends": ["coast"], "entity_types": [
+        {"name": "berth", "schema": {"properties": {"depth": {"mappings": {"closeMatch": ["urn:x:1", "urn:x:2"], "broadMatch": ["urn:x:3"]}}, "side of quay": {}, "name": {}}}},
+        {"name": "pier", "schema": {"properties": {"depth": {}, "name": {"mappings": {"exactMatch": ["urn:x:4"]}}}}},
+    ]},
+    "bay": {"traits": {"t": {"fields": {"depth": {}}}}},
+    "island": {"extends": ["harbor", "bay", "coast"], "traits": {"t": {"fields": {"depth": {}}}}},
+    "cove": {"extends": ["island"], "traits": {"t": {"fields": {"depth": {}}}}},
+    "loop": {"extends": ["loop"], "traits": {"t": {"fields": {"depth": {}}}}},
+}
+FAMILY = {oid: {"ontology": {"id": oid, "extends": data.pop("extends", [])}, **data} for oid, data in FAMILY.items()}
+
+
+@pytest.mark.parametrize("oid, owner", [("coast", "coast"), ("harbor", "coast"), ("island", "island"), ("cove", "island"), ("loop", "loop")])
+def test_an_attribute_keeps_the_address_that_it_inherits(oid, owner):
+    made = _mod.yaml_to_jsonld(FAMILY[oid], FAMILY)["attributes"]["depth"]
+    assert made["@id"] == f"{NS}ontology/{owner}/attribute/depth"
+
+
+def test_the_matches_of_all_definitions_of_an_attribute_count():
+    made = _mod.yaml_to_jsonld(FAMILY["harbor"], FAMILY)["attributes"]
+    assert made["depth"]["mappings"] == {"closeMatch": ["urn:x:1", "urn:x:2"], "broadMatch": ["urn:x:3"]}
+    assert made["side of quay"]["@id"] == f"{NS}ontology/harbor/attribute/side%20of%20quay"
+    assert made["name"] == {"@id": "https://schema.org/name", "@type": "mif:Attribute", "name": "name", "mappings": {"exactMatch": ["urn:x:4"]}}
+
+
+@pytest.mark.parametrize("place", ["beside", "folder", "nowhere"])
+def test_a_parent_is_looked_for_beside_the_file_and_in_the_folder(place, tmp_path, monkeypatch, capsys):
+    child, parents = tmp_path / "in" / "harbor.ontology.yaml", tmp_path / ("in" if place == "beside" else "other/deep")
+    child.parent.mkdir()
+    parents.mkdir(parents=True, exist_ok=True)
+    child.write_text(yaml.safe_dump(FAMILY["harbor"]))
+    (parents / "coast.ontology.yaml").write_text(yaml.safe_dump(FAMILY["coast"]))
+    monkeypatch.setattr("sys.argv", ["yaml2jsonld.py", str(child), *(["--ontologies", str(tmp_path / "other")] if place == "folder" else [])])
+    _mod.main()
+    owner = "harbor" if place == "nowhere" else "coast"
+    assert json.loads(child.with_suffix(".jsonld").read_text())["attributes"]["depth"]["@id"] == f"{NS}ontology/{owner}/attribute/depth"
+    assert ("it extends coast, which was not found" in capsys.readouterr().err) is (place == "nowhere")
+    if place == "nowhere":
+        with pytest.raises(ValueError, match="it extends coast"):
+            _mod.convert_file(child, strict=True)
+
+
+def _schema_errors(mappings) -> list[str]:
+    schema = json.loads((ROOT / "schema/ontology/ontology.schema.json").read_text())
+    ontology = {"ontology": {"id": "a", "version": "1.0.0"}, "relationships": {"r": {"mappings": mappings}}}
+    return [e.message for e in jsonschema.Draft202012Validator(schema).iter_errors(ontology)]
+
+
+@pytest.mark.parametrize("mappings, valid", [
+    ({"exactMatch": ["https://schema.org/height"], "relatedMatch": ["urn:isbn:0"]}, True),
+    ({"exactMatch": "https://schema.org/height"}, False),
+    ({"exactMatch": ["schema:height"]}, False),
+    ({"exactMatch": ["https://example.org/two words"]}, False),
+    ({"exactMatch": []}, False),
+    ({"sameAs": ["https://schema.org/height"]}, False),
+])
+def test_a_match_has_a_skos_property_and_a_full_address(mappings, valid):
+    assert (_schema_errors(mappings) == []) is valid

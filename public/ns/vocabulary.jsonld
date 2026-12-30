@@ -22,6 +22,12 @@
       "rdfs:comment": "Inferred by an AI agent."
     },
     {
+      "@id": "mif:Attribute",
+      "@type": "rdfs:Class",
+      "rdfs:label": "Attribute",
+      "rdfs:comment": "An attribute that an entity type or a trait of an ontology defines."
+    },
+    {
       "@id": "mif:Citation",
       "@type": "rdfs:Class",
       "rdfs:label": "Citation",
@@ -683,6 +689,12 @@
       "@type": "rdf:Property",
       "rdfs:label": "decay",
       "rdfs:comment": "Decay model container."
+    },
+    {
+      "@id": "mif:definesAttribute",
+      "@type": "rdf:Property",
+      "rdfs:label": "definesAttribute",
+      "rdfs:comment": "An attribute that the ontology defines."
     },
     {
       "@id": "mif:definesEntityType",

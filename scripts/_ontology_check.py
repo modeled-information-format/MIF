@@ -320,7 +320,7 @@ class Ontologies:
                 yield "trait-conflict", f"entity_types.{name}.{field}", "its traits define this field differently"
         for name in self.defined(oid, "relationships"):
             fields = {f for one in self.chain(oid) for f in (self.by_id[one].get("relationships") or {}).get(name) or {}}
-            for field in sorted(fields - {"description"}):  # it is for people
+            for field in sorted(fields - {"description", "mappings"}):  # they change nothing for a concept
                 if self.statement(oid, name, field)[1] and not any(self.statement(p, name, field)[1] for p in parents):
                     yield "relationship-conflict", f"relationships.{name}.{field}", "ontologies that it extends state this field differently"
         for path in sorted(self.namespaces(oid)):

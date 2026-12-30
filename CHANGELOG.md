@@ -67,6 +67,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   small bundles, each with the problems that a tool must report. They are data only, so
   that a tool in any language can use them. `okf_validate.py` passes them all
   ([#424](https://github.com/modeled-information-format/MIF/issues/424)).
+- **An ontology can name matches to outside vocabularies** with `mappings`, on an entity type,
+  a relationship, and an attribute (§10.8.9, ADR-033, proposed). In RDF they are SKOS
+  statements. `source_vocab` and `source_class`, which are free text, are not converted.
+- **The JSON-LD export of an ontology lists its attributes**, each with an address. An
+  inherited attribute keeps the address of its parent, so `yaml2jsonld.py` looks for the
+  parents beside the file or in `--ontologies <folder>`, and warns when one is missing.
 - **An ontology can declare the `metadata` that a relationship takes**, with the type of each
   key (§10.8.8, ADR-032, proposed). The check of a concept against its ontology reports a
   value of another type as an error, and an unknown key as a warning, or an error in strict

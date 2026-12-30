@@ -107,9 +107,10 @@ def contexts() -> dict[str, dict]:
 def result(case: Path) -> tuple[Graph, list[dict]]:
     """The RDF of a case, and the keys that the tools name as lost."""
     graph, lost = Graph(), []
-    for path in sorted((case / "ontologies").glob("*.ontology.yaml")):
-        ontology = read(path)
-        graph.add(json.loads(json.dumps(yaml2jsonld.yaml_to_jsonld(ontology))), {}, path.name)
+    files = {path.name: read(path) for path in sorted((case / "ontologies").glob("*.ontology.yaml"))}
+    by_id = {ontology["ontology"]["id"]: ontology for ontology in files.values()}
+    for name, ontology in files.items():
+        graph.add(json.loads(json.dumps(yaml2jsonld.yaml_to_jsonld(ontology, by_id))), {}, name)
         lost += [
             {"ontology": ontology["ontology"]["id"], "key": ".".join(filter(None, place))}
             for place in yaml2jsonld.lost_keys(ontology)

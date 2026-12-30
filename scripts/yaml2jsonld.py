@@ -17,12 +17,14 @@ import argparse
 import json
 import sys
 from datetime import date, datetime
+from functools import cache
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Iterable, Optional
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 try:
-    from _ontology_files import read  # noqa: E402  (local module, path set above)
+    from _ontology_addresses import ENTITY_TERMS, Addresses, own_attributes  # noqa: E402  (local modules, path set above)
+    from _ontology_files import ontology_files, read  # noqa: E402
 except ImportError as exc:
     advice = "Install PyYAML with: pip install pyyaml" if exc.name == "yaml" else "The other files of scripts/ have to be beside it"
     print(f"Error: {exc}. {advice}", file=sys.stderr)
@@ -36,10 +38,10 @@ CARRIED = {
     "namespaces": {"description", "type_hint", "replaces", "children"},
     "entity_types": {
         "name", "base", "description", "aliases", "exemplars", "negative_examples", "traits",
-        "subtype_of", "schema",
+        "subtype_of", "schema", "mappings",
     },
     "traits": {"description", "extends", "fields", "requires"},
-    "relationships": {"description", "from", "to", "symmetric", "metadata"},
+    "relationships": {"description", "from", "to", "symmetric", "metadata", "mappings"},
     "discovery": {"enabled", "confidence_threshold", "content_patterns", "file_patterns", "patterns"},
 }
 PATTERN_KEYS = {"content_pattern", "file_pattern", "suggest_entity", "suggest_namespace"}
@@ -131,6 +133,8 @@ def transform_entity_type(et_data: Dict[str, Any]) -> Dict[str, Any]:
             result["subtype_of"] = sub
     if "schema" in et_data:
         result["schema"] = et_data["schema"]
+    if "mappings" in et_data:
+        result["mappings"] = et_data["mappings"]
 
     return result
 
@@ -175,7 +179,25 @@ def transform_relationship(rel_name: str, rel_data: Dict[str, Any]) -> Dict[str,
         result["symmetric"] = rel_data["symmetric"]
     if "metadata" in rel_data:
         result["metadata"] = rel_data["metadata"]
+    if "mappings" in rel_data:
+        result["mappings"] = rel_data["mappings"]
 
+    return result
+
+
+def transform_attributes(yaml_data: Dict[str, Any], addresses: Dict[str, str]) -> Dict[str, Any]:
+    """The attributes that the ontology itself defines, by name, each with its address and the
+    matches of all its definitions. A field that every entity has is a MIF term, so it is there
+    only for its matches."""
+    result: Dict[str, Any] = {}
+    for name, definition in own_attributes(yaml_data):
+        found = definition.get("mappings") if isinstance(definition, dict) else None
+        if name in ENTITY_TERMS and not found:
+            continue
+        node = result.setdefault(name, {"@id": addresses[name], "@type": "mif:Attribute", "name": name})
+        for match, terms in (found or {}).items():
+            known = node.setdefault("mappings", {}).setdefault(match, [])
+            known.extend(term for term in terms if term not in known)
     return result
 
 
@@ -199,8 +221,9 @@ def transform_discovery_pattern(pattern: Dict[str, Any], index: int, ontology_id
     return result
 
 
-def yaml_to_jsonld(yaml_data: Dict[str, Any]) -> Dict[str, Any]:
-    """Convert YAML ontology data to JSON-LD format."""
+def yaml_to_jsonld(yaml_data: Dict[str, Any], others: Optional[Dict[str, Dict[str, Any]]] = None) -> Dict[str, Any]:
+    """Convert YAML ontology data to JSON-LD format. `others` holds the ontologies that this one
+    extends, by id: what it inherits from them keeps its address there."""
     context = load_context()
 
     # An empty section counts as absent.
@@ -243,6 +266,12 @@ def yaml_to_jsonld(yaml_data: Dict[str, Any]) -> Dict[str, Any]:
         jsonld["entity_types"] = [
             transform_entity_type(et) for et in entity_types
         ]
+
+    # Name the attributes, which the JSON Schemas above only hold as text
+    oid = str(ont_data.get("id", "unknown"))
+    addresses = Addresses({**(others or {}), oid: yaml_data})
+    if attributes := transform_attributes(yaml_data, addresses.attributes(oid)):
+        jsonld["attributes"] = attributes
 
     # Transform traits
     if "traits" in yaml_data:
@@ -340,9 +369,34 @@ def _date_text(value: Any) -> str:
     raise TypeError(f"{value!r} has no form in JSON")
 
 
-def convert_file(input_path: Path, output_path: Optional[Path] = None, strict: bool = False) -> Path:
+@cache
+def _read_once(path: Path, _changed: int) -> Any:
+    try:
+        return read(path)
+    except Exception:  # whoever converts this file gets the message
+        return None
+
+
+def _others(files: Iterable[Path]) -> Dict[str, Dict[str, Any]]:
+    """The content of ontology files, by id. One that comes later replaces an earlier one."""
+    found = {}
+    for path in files:
+        data = _read_once(path, path.stat().st_mtime_ns)
+        meta = data.get("ontology") if isinstance(data, dict) else None
+        if isinstance(meta, dict) and isinstance(meta.get("id"), str):
+            found[meta["id"]] = data
+    return found
+
+
+def convert_file(
+    input_path: Path, output_path: Optional[Path] = None, strict: bool = False, ontologies: Optional[Path] = None
+) -> Path:
     """Convert a single YAML file to JSON-LD. A key that would be lost gives a warning on
-    standard error. With `strict` it raises ValueError, and nothing is written."""
+    standard error, and so does an ontology that it extends and that is not there. With `strict`
+    they raise ValueError, and nothing is written.
+
+    The ontologies that it extends are looked for beside the file, and in the folder
+    `ontologies` with its subfolders."""
     if not input_path.exists():
         raise FileNotFoundError(f"Input file not found: {input_path}")
 
@@ -357,11 +411,18 @@ def convert_file(input_path: Path, output_path: Optional[Path] = None, strict: b
         raise ValueError(f"Empty or invalid YAML file: {input_path}")
 
     lost = _lost_messages(lost_keys(yaml_data))
-    if lost and strict:
-        raise ValueError(f"JSON-LD has no place for {'; '.join(lost)}")
+    # Beside the file last, so that a version folder uses its own version of the others.
+    others = _others([*(ontology_files([ontologies]) if ontologies else []), *sorted(input_path.parent.glob("*.ontology.yaml"))])
+    meta = yaml_data.get("ontology", yaml_data)
+    absent = Addresses({**others, str(meta.get("id", "unknown")): yaml_data}).missing(str(meta.get("id", "unknown")))
+    if (lost or absent) and strict:
+        raise ValueError("; ".join([
+            *([f"JSON-LD has no place for {', '.join(lost)}"] if lost else []),
+            *([f"it extends {', '.join(absent)}, which was not found"] if absent else []),
+        ]))
 
     # Convert to JSON-LD
-    jsonld_data = yaml_to_jsonld(yaml_data)
+    jsonld_data = yaml_to_jsonld(yaml_data, others)
 
     # Make the whole text first: a failure must not leave half a file.
     text = json.dumps(jsonld_data, indent=2, allow_nan=False, default=_date_text)
@@ -369,6 +430,12 @@ def convert_file(input_path: Path, output_path: Optional[Path] = None, strict: b
         f.write(text)
     for what in lost:
         print(f"warning: {input_path}: {what} was dropped; JSON-LD has no place for it", file=sys.stderr)
+    if absent:
+        print(
+            f"warning: {input_path}: it extends {', '.join(absent)}, which was not found, so what it "
+            "inherits from there may have the wrong address; name the folder with --ontologies",
+            file=sys.stderr,
+        )
 
     return output_path
 
@@ -396,7 +463,7 @@ def _convert_all(ontologies_dir: Path | None = None, strict: bool = False) -> tu
     # Find all .ontology.yaml files
     for yaml_file in ontologies_dir.rglob("*.ontology.yaml"):
         try:
-            output_path = convert_file(yaml_file, strict=strict)
+            output_path = convert_file(yaml_file, strict=strict, ontologies=ontologies_dir)
             print(f"Converted: {yaml_file.name} -> {output_path.name}")
             converted.append(output_path)
         except Exception as e:
@@ -433,9 +500,15 @@ def main():
     )
 
     parser.add_argument(
+        "--ontologies",
+        type=Path,
+        default=None,
+        help="Folder with the ontologies that the input extends (default: the folder of the input, without subfolders)"
+    )
+    parser.add_argument(
         "--strict",
         action="store_true",
-        help="Do not write a file that would lose a key, and exit 1. Without it, the key is dropped with a warning"
+        help="Do not write a file that would lose a key, or that extends an ontology that is not found, and exit 1. Without it, these give a warning"
     )
 
     args = parser.parse_args()
@@ -453,7 +526,7 @@ def main():
     output_path = Path(args.output) if args.output else None
 
     try:
-        result = convert_file(input_path, output_path, args.strict)
+        result = convert_file(input_path, output_path, args.strict, args.ontologies)
         print(f"Created: {result}")
     except Exception as e:
         print(f"Error: {e}", file=sys.stderr)
