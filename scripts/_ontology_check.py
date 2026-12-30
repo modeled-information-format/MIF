@@ -52,6 +52,8 @@ def _is_time(value: object) -> bool:
     return not isinstance(value, str) or _is_date_time(f"1999-12-31T{value}") or _is_date_time(f"2000-01-01T{value}")
 
 
+# The words that alone say no relationship (SPECIFICATION.md 10.8.8).
+SMALL_WORDS = frozenset("a an the am are be been being is was were did do does doing done had has have having".split())
 RELATIONSHIP_NAME = re.compile("([a-z0-9][a-z0-9-]*:)?[a-z0-9][a-z0-9-]*")
 SYMMETRIC_CORE = frozenset({"relates-to", "conflicts-with"})
 BASE_ROOTS = ("semantic", "episodic", "procedural")
@@ -62,8 +64,9 @@ WARNINGS = frozenset({"undeclared-attribute", "undeclared-metadata", "undeclared
 
 def severity(code: str | None, strict: bool) -> str:
     """A missing target stays a warning in strict mode (SPECIFICATION.md 5.3.1), and so do an
-    entity that is claimed twice and a value that was not checked, which has no code."""
-    return "warning" if code in (None, "missing-target", "repeated-entity") or (code in WARNINGS and not strict) else "error"
+    entity that is claimed twice, a phrase that is not used, and a value that was not checked,
+    which has no code."""
+    return "warning" if code in (None, "missing-target", "repeated-entity", "unusable-phrase") or (code in WARNINGS and not strict) else "error"
 
 
 def _value_problem(definition: tuple[dict, dict], value: object) -> tuple[str | None, str] | None:
@@ -240,9 +243,27 @@ class Ontologies:
         values = [entry(one)[field] for one in nearest]
         if field in ("from", "to"):  # the order has no meaning
             values = [sorted(set(value)) for value in values]
-        if not all(_same(value, values[0]) for value in values):
+        compared = [{way: sorted({" ".join(text.lower().split()) for text in texts}) for way, texts in value.items()} for value in values] if field == "phrases" else values
+        if not all(_same(value, compared[0]) for value in compared):
             return None, True
         return (values[0] if values else None), False
+
+    def phrases(self, oid: str, relationship: str) -> tuple[dict[str, list[str]], dict[str, str]]:
+        """(the phrases of a relationship that a tool uses, by direction; the reason why it does
+        not use another one, by its place in `phrases`) (SPECIFICATION.md 10.8.8)."""
+        symmetric = relationship in SYMMETRIC_CORE or self.statement(oid, relationship, "symmetric")[0]
+        used: dict[str, list[str]] = {}
+        unused = {}
+        for way, texts in (self.statement(oid, relationship, "phrases")[0] or {}).items():
+            if way == "backward" and symmetric:
+                unused[way] = "a symmetric relationship has only 'forward'"
+                continue
+            for i, text in enumerate(texts):
+                if SMALL_WORDS.issuperset(re.findall(r"[^\W_]+", text.lower())):
+                    unused[f"{way}[{i}]"] = f"the phrase '{text}' has no word that says a relationship"
+                else:
+                    used.setdefault(way, []).append(text)
+        return used, unused
 
     def _trait_fields(self, traits: dict, name: str, path: tuple[str, ...] = ()) -> dict[str, dict[str, tuple[dict, frozenset]]]:
         """field -> {the trait that defines it: (definition, the traits it overrides)}."""
@@ -305,8 +326,8 @@ class Ontologies:
         return any(known) or all(one in self.by_id and self.is_whole(one) for one in (oid, own))
 
     def problems(self, oid: str) -> Iterator[tuple[str, str, str]]:
-        """(code, place, message) for each problem of the ontology itself. A conflict that one
-        of its parents has already is the parent's."""
+        """(code, place, message) for each problem of the ontology itself. A conflict, or a phrase
+        that is not used, that one of its parents has already is the parent's."""
         parents = [p for p in self.parents(oid) if p in self.by_id]
         for i, parent in enumerate(self.parents(oid)):
             if parent not in self.by_id:
@@ -320,6 +341,10 @@ class Ontologies:
             for field in sorted(fields - {"description", "mappings"}):  # they change nothing for a concept
                 if self.statement(oid, name, field)[1] and not any(self.statement(p, name, field)[1] for p in parents):
                     yield "relationship-conflict", f"relationships.{name}.{field}", "ontologies that it extends state this field differently"
+            inherited = "phrases" not in ((self.by_id[oid].get("relationships") or {}).get(name) or {})
+            for place, reason in self.phrases(oid, name)[1].items():
+                if not (inherited and any(place in self.phrases(p, name)[1] for p in parents)):
+                    yield "unusable-phrase", f"relationships.{name}.phrases.{place}", reason
         for path in sorted(self.namespaces(oid)):
             if self.type_hint(oid, path)[1] and not any(self.type_hint(p, path)[1] for p in parents):
                 yield "namespace-conflict", f"namespaces.{path}.type_hint", "ontologies that it extends state this field differently"

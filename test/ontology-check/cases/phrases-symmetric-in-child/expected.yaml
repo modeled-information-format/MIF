@@ -1,0 +1,11 @@
+description: A child makes a relationship symmetric whose inherited phrases have `backward`
+clean_case: phrases-inherited
+phrases:
+  harbor:
+    moors-at:
+      forward: ["moors at", "ties up at"]
+problems:
+  - code: unusable-phrase
+    ontology: harbor
+    place: relationships.moors-at.phrases.backward
+    severity: warning

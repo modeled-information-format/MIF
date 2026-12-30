@@ -1,0 +1,7 @@
+description: The child states the phrases itself, which settles the conflict
+phrases:
+  harbor:
+    moors-at:
+      forward: ["moors at", "ties up at"]
+      backward: ["gives a berth to"]
+problems: []

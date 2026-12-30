@@ -1,0 +1,120 @@
+{
+  "@context": {
+    "@version": 1.1,
+    "mif": "https://mif-spec.dev/ns/",
+    "prov": "http://www.w3.org/ns/prov#",
+    "MemoryCorpus": "mif:MemoryCorpus",
+    "containerProfileVersion": "mif:containerProfileVersion",
+    "records": {
+      "@id": "mif:records",
+      "@container": "@set"
+    },
+    "kind": {
+      "@id": "mif:recordKind",
+      "@type": "@vocab"
+    },
+    "memory": "mif:RecordKindMemory",
+    "document": "mif:RecordKindDocument",
+    "payload": {
+      "@id": "mif:payload",
+      "@context": [
+        {
+          "MemoryCorpus": null,
+          "containerProfileVersion": null,
+          "document": null,
+          "editChain": null,
+          "kind": null,
+          "memory": null,
+          "payload": null,
+          "records": null
+        },
+        "https://mif-spec.dev/schema/context.jsonld",
+        {
+          "DocumentReference": {
+            "@id": "mif:DocumentReference",
+            "@context": {
+              "hash": {
+                "@id": "mif:hash",
+                "@context": {
+                  "algorithm": "mif:algorithm",
+                  "value": "mif:value"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "provenance": {
+      "@id": "mif:provenance",
+      "@context": {
+        "id": "@id",
+        "type": "@type",
+        "sourceType": {
+          "@id": "mif:sourceType",
+          "@type": "@vocab",
+          "@context": {
+            "user_explicit": "mif:UserExplicit",
+            "user_implicit": "mif:UserImplicit",
+            "agent_inferred": "mif:AgentInferred",
+            "external_import": "mif:ExternalImport",
+            "system_generated": "mif:SystemGenerated"
+          }
+        },
+        "sourceRef": {
+          "@id": "mif:sourceRef",
+          "@type": "@id"
+        },
+        "agent": "mif:agent",
+        "agentVersion": "mif:agentVersion",
+        "confidence": "mif:confidence",
+        "trustLevel": {
+          "@id": "mif:trustLevel",
+          "@type": "@vocab",
+          "@context": {
+            "verified": "mif:Verified",
+            "user_stated": "mif:UserStated",
+            "high_confidence": "mif:HighConfidence",
+            "moderate_confidence": "mif:ModerateConfidence",
+            "low_confidence": "mif:LowConfidence",
+            "uncertain": "mif:Uncertain"
+          }
+        },
+        "wasDerivedFrom": {
+          "@id": "prov:wasDerivedFrom",
+          "@type": "@id"
+        },
+        "wasGeneratedBy": {
+          "@id": "prov:wasGeneratedBy",
+          "@type": "@id"
+        },
+        "wasAttributedTo": {
+          "@id": "prov:wasAttributedTo",
+          "@type": "@id"
+        },
+        "wasAssociatedWith": {
+          "@id": "prov:wasAssociatedWith",
+          "@type": "@id"
+        },
+        "wasRevisionOf": {
+          "@id": "prov:wasRevisionOf",
+          "@type": "@id"
+        },
+        "invalidatedAtTime": "prov:invalidatedAtTime"
+      }
+    },
+    "editChain": {
+      "@id": "mif:editChain",
+      "@container": "@set",
+      "@context": {
+        "transferId": "mif:transferId",
+        "supersedes": "mif:corpusSupersedes",
+        "createdAt": "mif:createdAt"
+      }
+    },
+    "extensions": {
+      "@id": "mif:extensions",
+      "@type": "@json"
+    }
+  }
+}

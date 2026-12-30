@@ -18,6 +18,7 @@ from referencing import Registry, Resource
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
+import _ontology_check  # noqa: E402  (local module, path set above)
 import mif_convert  # noqa: E402  (local module, path set above)
 import okf_validate  # noqa: E402  (local module, path set above)
 
@@ -126,7 +127,7 @@ def case_faults(suite: Path, name: str) -> list[str]:
         return ["expected.yaml is missing or is not valid YAML"]
     if not isinstance(expected, dict) or not isinstance(expected.get("problems"), list):
         return ["expected.yaml has no list of problems"]
-    faults = [f"expected.yaml has the unknown key {k}" for k in expected.keys() - {"description", "problems", "clean_case", "empty"}]
+    faults = [f"expected.yaml has the unknown key {k}" for k in expected.keys() - {"description", "problems", "phrases", "clean_case", "empty"}]
     if not expected.get("description"):
         faults.append("expected.yaml has no description")
     faults += [f"{f.name} does not belong in a case" for f in case.iterdir() if f.name not in (*FOLDERS, "linked", "expected.yaml")]
@@ -214,6 +215,53 @@ def pending_faults(suite: Path, check) -> list[str]:
         if not passed and name not in pending:
             faults.append(f"{name} does not pass")
     return faults
+
+
+def _plain(phrases: dict) -> dict:
+    return {way: sorted(" ".join(text.lower().split()) for text in texts) for way, texts in phrases.items()}
+
+
+def phrases_fault(suite: Path, name: str) -> str | None:
+    """Whether _ontology_check.py uses other phrases than the case says. Order, upper case and more
+    than one space do not count."""
+    case, found = suite / "cases" / name, {}
+    expected = load(case / "expected.yaml").get("phrases") or {}
+    ontologies = _ontology_check.load(case / "ontologies")[0]
+    for oid, relationships in expected.items():
+        for relationship in relationships:
+            used = ontologies.phrases(oid, relationship)[0]
+            found.setdefault(oid, {})[relationship] = _plain(used)
+    wanted = {o: {r: _plain(p) for r, p in rs.items()} for o, rs in expected.items()}
+    return None if found == wanted else f"{name}: {found} is used, not {wanted}"
+
+
+def test_the_phrases_that_are_used():
+    with_phrases = [name for name in names(SUITE) if "phrases" in load(SUITE / "cases" / name / "expected.yaml")]
+    assert with_phrases
+    assert [fault for name in with_phrases if (fault := phrases_fault(SUITE, name))] == []
+
+
+def test_a_wrong_phrase_is_reported(suite):
+    replace(suite / "cases/phrases-valid/expected.yaml", "gives a berth to", "gives a bed to")
+    assert "gives a bed to" in phrases_fault(suite, "phrases-valid")
+
+
+def invalid_faults(path: Path) -> list[str]:
+    """What is wrong with a file that the schema has to refuse, because of its `phrases` alone."""
+    errors = list(ONTOLOGY.iter_errors(load(path)))
+    faults = [] if errors else [f"{path.name} is valid"]
+    return faults + [f"{path.name}: {e.message}" for e in errors if "phrases" not in e.absolute_path]
+
+
+def test_the_schema_refuses_each_invalid_file(tmp_path):
+    files = sorted((SUITE / "invalid").iterdir())
+    assert files
+    assert [fault for path in files for fault in invalid_faults(path)] == []
+    # With a right block in place of the wrong one, the same file is valid.
+    data = load(files[0])
+    data["relationships"]["moors-at"]["phrases"] = {"forward": ["moors at"]}
+    (tmp_path / "right.yaml").write_text(yaml.safe_dump(data), encoding="utf-8")
+    assert invalid_faults(tmp_path / "right.yaml") == ["right.yaml is valid"]
 
 
 def test_the_lists_fit_the_cases():

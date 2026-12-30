@@ -1,0 +1,7 @@
+# `phrases` has no other keys than `forward` and `backward`.
+ontology:
+  id: harbor
+  version: "1.0.0"
+relationships:
+  moors-at:
+    phrases: { forwards: [moors at] }

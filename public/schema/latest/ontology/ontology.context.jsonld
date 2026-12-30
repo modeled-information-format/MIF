@@ -149,6 +149,10 @@
       "@id": "mif:takesMetadata",
       "@type": "@json"
     },
+    "phrases": {
+      "@id": "mif:phrases",
+      "@type": "@json"
+    },
 
     "discovery": {
       "@id": "mif:discoveryConfig"

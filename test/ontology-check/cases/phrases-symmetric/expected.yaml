@@ -1,0 +1,11 @@
+description: A symmetric relationship has `backward`, which a tool does not use
+clean_case: phrases-valid
+phrases:
+  harbor:
+    moors-at:
+      forward: ["moors at", "ties up at"]
+problems:
+  - code: unusable-phrase
+    ontology: harbor
+    place: relationships.moors-at.phrases.backward
+    severity: warning

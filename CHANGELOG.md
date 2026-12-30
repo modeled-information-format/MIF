@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-30
+
+### Added
+
+- **An ontology can hold the ordinary words for a relationship**, in the new optional field
+  `phrases` with the lists `forward` and `backward` (§10.8.8, ADR-037). A search tool can use
+  them to see which relationship a question means, and in which direction. A child's block
+  replaces the inherited one, and two unrelated ontologies that differ are in conflict, which
+  is an error of the ontology that extends both. A phrase of small words only, such as "does",
+  and `backward` of a symmetric relationship are reported and not used. No concept becomes
+  valid or invalid. An ontology that already has `phrases` in a relationship, in another form,
+  is no longer valid.
+- **The shared cases cover phrases:** nine cases in `test/ontology-check/`, the new code
+  `unusable-phrase`, and the folder `invalid/` with ontologies that a tool must refuse.
+- **Schema versions:** the `ontology` schema is 1.3.0 (`phrases`). The other schemas are as in
+  1.7.0. The 1.8.0 copy is `public/schema/1.8.0/`.
+
 ## [1.7.0] - 2026-12-30
 
 ### Changed
@@ -965,7 +982,8 @@ See [MIGRATION.md](MIGRATION.md) and run
 - MIF specification draft v0.1
 - Market research framework
 
-[Unreleased]: https://github.com/modeled-information-format/MIF/compare/v1.7.0...HEAD
+[Unreleased]: https://github.com/modeled-information-format/MIF/compare/v1.8.0...HEAD
+[1.8.0]: https://github.com/modeled-information-format/MIF/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/modeled-information-format/MIF/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/modeled-information-format/MIF/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/modeled-information-format/MIF/compare/v1.4.2...v1.5.0

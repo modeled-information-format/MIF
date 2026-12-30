@@ -1,0 +1,25 @@
+ontology:
+  id: harbor
+  version: "1.0.0"
+namespaces:
+  _semantic:
+    type_hint: semantic
+    children:
+      harbors: {}
+entity_types:
+  - name: ferry
+    base: semantic
+  - name: berth
+    base: semantic
+relationships:
+  moors-at:
+    phrases:
+      forward: ["moors at", "ties up at"]
+      backward: ["gives a berth to"]
+  anchors-near:
+    phrases:
+      forward: ["ties up at"]
+  passes:
+    phrases:
+      forward: ["meets"]
+      backward: ["meets"]

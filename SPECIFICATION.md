@@ -2,7 +2,7 @@
 
 # MIF — Modeled Information Format
 
-**Version**: 1.7.0
+**Version**: 1.8.0
 **Status**: Released
 **Last Updated**: 2026-12-30
 **Authors**: Robert Allen (zircote)
@@ -463,6 +463,7 @@ these problems, with this severity. An attribute is a field of the `entity` bloc
 | Neither the entity type nor one of its traits defines an attribute, other than the three fields that every entity can have (§7.6) | Warning, or an error in strict mode |
 | A relationship has a `metadata` key that its ontology does not declare, although it declares the `metadata` of this relationship (§10.8.8) | Warning, or an error in strict mode |
 | The target of a relationship cannot be found: a concept or a file, also not in a linked bundle (§5.3.1), or an entity (§7.4) | Warning, also in strict mode. The concept stays valid (§5.3.1) |
+| A phrase of a relationship is not used, because it has only small words, or because it stands under `backward` of a symmetric relationship (§10.8.8) | Warning, also in strict mode |
 | Several records or concepts of the bundle claim one entity (§7.4). This is reported once for each identifier, also if no relationship leads to it | Warning, also in strict mode |
 
 Where an ontology of the chain cannot be found, it may define what the others do not. The
@@ -2316,6 +2317,9 @@ on its own:
   `extends` does not decide it.
 - `metadata` is one field, as `from` and `to` are. A block in an ontology replaces an
   inherited one as a whole. A child that adds a key repeats the inherited ones.
+- `phrases` is one field too, with both directions. The order in its lists has no meaning, and
+  neither has upper or lower case, or how many spaces are between and around the words. Two
+  blocks that differ only in this are the same value.
 - A `description` is for people. Two that differ are no conflict to report.
 
 ```yaml
@@ -2402,6 +2406,7 @@ relationships:
 | `to` | No | Entity types that it can lead to. An empty list allows any |
 | `symmetric` | No | `true` when the relationship holds in both directions |
 | `metadata` | No | The keys that `metadata` can have in a concept, each with its type |
+| `phrases` | No | The ordinary words that people use for the relationship |
 
 `metadata` declares each key as a field of an entity type is declared: `type` is REQUIRED,
 and `format`, `enum`, and other keywords of JSON Schema can limit the value further.
@@ -2430,6 +2435,39 @@ Its JSON-LD holds the same `metadata`, and RDF holds it as one JSON value. No ke
 required. A tool that checks a concept against its ontology (§4.3) reports a value that
 does not fit, and a key that is not declared. A relationship without the block takes any
 metadata. One with an empty block takes none.
+
+`phrases` holds the ordinary words for a relationship. A search tool can use them to see which
+relationship a question means, and in which direction:
+
+```yaml
+relationships:
+  tends:
+    from: [keeper]
+    to: [lighthouse]
+    phrases:
+      forward: ["tends", "looks after"]
+      backward: ["is looked after by"]
+```
+
+- `forward` reads from the concept with the relationship to its target: "Ada looks after Low
+  Light". `backward` reads the other way: "Low Light is looked after by Ada".
+- Either list can be left out, but not both. Each has at least one phrase, and a phrase has at
+  least one word. All phrases of an ontology are in one language.
+- A symmetric relationship has only `forward`.
+- Two relationships can have the same phrase. It then means either of them. One relationship can
+  have the same phrase in both directions. It then does not say the direction.
+
+A phrase MUST NOT consist of small words only, because these stand in almost every question. They
+are "a", "an", "the", and the forms of "be", "do" and "have": "am", "are", "be", "been", "being",
+"is", "was", "were", "did", "do", "does", "doing", "done", "had", "has", "have" and "having". A
+word is a run of letters and digits, and upper and lower case are the same. A tool that uses
+phrases SHOULD report such a phrase, and `backward` of a symmetric relationship, and MUST NOT use
+them. It still uses the other phrases.
+
+A tool MAY ignore the endings of verbs when it compares a phrase with a question, so that "are
+looked after by" matches "is looked after by". It MUST still keep "looks after" and "is looked
+after by" apart, because the two directions often differ only in this. If several phrases match,
+the longest one holds. `phrases` changes nothing about which concepts are valid.
 
 A symmetric relationship may run against `from` and `to`: it may also start from
 a type that `to` names and lead to one that `from` names. Where it fits in neither
@@ -2806,7 +2844,7 @@ Implementations SHOULD declare their conformance level:
 
 ```yaml
 # .mif/config.yaml
-mif_version: "1.7.0"
+mif_version: "1.8.0"
 conformance_level: 2
 extensions:
   - subcog

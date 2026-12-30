@@ -1,0 +1,19 @@
+description: A phrase of small words only is not used, and the others of its list are
+clean_case: phrases-valid
+phrases:
+  harbor:
+    moors-at:
+      forward: ["moors at"]
+problems:
+  - code: unusable-phrase
+    ontology: harbor
+    place: relationships.moors-at.phrases.forward[0]
+    severity: warning
+  - code: unusable-phrase
+    ontology: harbor
+    place: relationships.moors-at.phrases.backward[0]
+    severity: warning
+  - code: unusable-phrase
+    ontology: harbor
+    place: relationships.moors-at.phrases.backward[1]
+    severity: warning

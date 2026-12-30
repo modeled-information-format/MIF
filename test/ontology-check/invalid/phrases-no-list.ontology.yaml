@@ -1,0 +1,7 @@
+# `forward` is a list, also with one phrase.
+ontology:
+  id: harbor
+  version: "1.0.0"
+relationships:
+  moors-at:
+    phrases: { forward: moors at }

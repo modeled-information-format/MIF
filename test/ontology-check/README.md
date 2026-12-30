@@ -15,12 +15,17 @@ here.
 | `linked/` | In some cases, a bundle that `records/` links to. It is not checked itself |
 | `expected.yaml` | The problems that a tool must report, and no others |
 
+The folder `invalid/` holds single ontologies that break the
+[schema of ontologies](../../schema/ontology/ontology.schema.json). A tool that reads ontologies
+must refuse each of them. The first line of a file says why.
+
 ## What `expected.yaml` holds
 
 | Key | Meaning |
 | --- | --- |
 | `description` | What the case shows |
 | `problems` | The expected problems, in any order. An empty list means that there are none |
+| `phrases` | In some cases, the phrases of a relationship (§10.8.8) that a tool uses, by ontology, relationship and direction. Their order has no meaning, and upper and lower case are the same, as are one space and several. `{}` means none |
 | `clean_case` | For a case with problems: a similar case that has none |
 | `empty` | `records` or `ontologies`, where that folder is empty on purpose. It holds only `.gitkeep` |
 
@@ -47,6 +52,8 @@ Some rules hold for all cases:
 - A conflict is reported once, for the ontology where it arises. An ontology that extends
   that one does not get it again, and gets no further conflict on a field that is in
   conflict in an ontology that it names in `extends`.
+- A phrase that a tool does not use is reported once, for the ontology that states it. If a
+  child makes the relationship symmetric, the child gets the problem of the inherited `backward`.
 - An end of a relationship whose record has no entity type is not judged. A value of a field
   in conflict is not judged either.
 - If a symmetric relationship fits in neither direction, its ends are judged as if it were

@@ -1,0 +1,6 @@
+description: A child that states phrases replaces the inherited ones as a whole, in both directions
+phrases:
+  harbor:
+    moors-at:
+      forward: ["makes fast at"]
+problems: []

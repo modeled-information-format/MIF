@@ -290,10 +290,34 @@
             "not": { "required": ["mappings"] }
           }
         },
+        "phrases": {
+          "type": "object",
+          "description": "The ordinary words that people use for this relationship, in one language (SPECIFICATION.md 10.8.8). They change nothing about which concepts are valid",
+          "minProperties": 1,
+          "additionalProperties": false,
+          "properties": {
+            "forward": {
+              "$ref": "#/$defs/phraseList",
+              "description": "Phrases that read from the concept with the relationship to its target"
+            },
+            "backward": {
+              "$ref": "#/$defs/phraseList",
+              "description": "Phrases that read from the target to the concept with the relationship. A symmetric relationship has none"
+            }
+          }
+        },
         "mappings": {
           "$ref": "#/$defs/mappings",
           "description": "Matches of this relationship to terms of outside vocabularies"
         }
+      }
+    },
+    "phraseList": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
       }
     },
     "contentPattern": {
