@@ -121,8 +121,9 @@ ontologies share.
   and `entity_id` keep their MIF terms, because every entity has them.
 - One text, number or boolean is a literal. A list of these keeps its order. Everything else is one
   JSON value.
-- An attribute that the ontology does not define, or whose name JSON-LD cannot use, is named: a
-  warning, and an error in strict mode. The same holds for a missing ontology, and then the concept
+- An attribute or relationship that the ontology does not define, or whose name JSON-LD cannot use,
+  is named: a warning, and an error in strict mode. Such an attribute gets no other meaning, because
+  the context leaves the MIF terms out of `entity`. The same holds for a missing ontology, and then the concept
   names no second context.
 
 ## Consequences

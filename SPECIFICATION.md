@@ -2864,9 +2864,12 @@ How a value reaches RDF depends on how the ontology defines the attribute:
 | An `array` with `items` of one of these types | An RDF list, in the same order |
 | Anything else, or two definitions of one name with different forms | One JSON value |
 
-A tool that names the context MUST say which attributes do not reach RDF: one that the
-ontology does not define, and one whose name JSON-LD cannot use, because it has a colon or a
-slash or looks like `@name`. When the ontology or one of its chain is missing, the tool MUST
+A tool that names the context MUST say which attributes and relationships of the concept get
+no address of the ontology: one that the ontology does not define, and one whose name JSON-LD
+cannot use, because it has a colon or a slash or looks like `@name`. The core relationships
+(§8.2) and types with a prefix of the bundle (§8.3) need none. An attribute that the ontology
+does not define is left out of RDF, also if its name is a MIF term. Only a name with a colon,
+such as `a:b`, stays in RDF, because JSON-LD reads it as an address. When the ontology or one of its chain is missing, the tool MUST
 say so, and MUST NOT name a context. In `mif_convert.py` these are warnings, and errors with
 `--strict`.
 

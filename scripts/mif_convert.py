@@ -23,7 +23,7 @@ Usage::
 
 With ``--ontologies``, a concept also names the JSON-LD context of its ontology, so that its
 attributes and relationships reach RDF. ``yaml2jsonld.py --context`` makes that file. An
-attribute that the ontology does not define gives a warning, or an error with ``--strict``.
+attribute or relationship that the ontology does not define gives a warning, or an error with ``--strict``.
 
 A top-level key that is not a MIF field is not carried into the output.
 ``to-jsonld``, ``to-markdown`` and ``emit-jsonld`` print a warning on standard

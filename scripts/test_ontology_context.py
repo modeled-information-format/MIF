@@ -64,7 +64,10 @@ def test_the_context_says_what_the_mif_context_says_and_adds_the_names(folder):
     made = json.loads((folder / "ont/harbor.context.jsonld").read_text())["@context"]
     mif = json.loads((ROOT / "schema/context.jsonld").read_text())["@context"]
     base = "https://mif-spec.dev/ns/ontology/harbor/"
-    assert made["entity"].pop("@context") == {"depth": f"{base}attribute/depth"}
+    clear, terms = made["entity"].pop("@context")
+    assert clear is None and terms.pop("depth") == f"{base}attribute/depth"
+    ns = "https://mif-spec.dev/ns/"
+    assert terms == {name: mif[name].replace("mif:", ns).replace("schema:", mif["schema"]) for name in ("EntityData", "name", "entity_type", "entity_id")}
     assert made["relationships"]["@context"]["type"]["@context"].pop("moors-at") == f"{base}relationship/moors-at"
     assert {name: made[name] for name in ("entity", "relationships")} == {name: mif[name] for name in ("entity", "relationships")}
     assert made.keys() == {"@version", "mif", "entity", "relationships"}
@@ -110,8 +113,10 @@ def test_the_namespaces_of_the_bundle_come_last(folder):
 
 
 @pytest.mark.parametrize("path, old, new, message", [
-    ("bundle/quay.md", "depth: 4", "dept: 4", "the attribute 'dept' does not reach RDF, because 'harbor' does not define it"),
-    ("bundle/quay.md", "depth: 4", "a:b: 4", "the attribute 'a:b' does not reach RDF, because JSON-LD cannot use the name"),
+    ("bundle/quay.md", "depth: 4", "dept: 4", "the attribute 'dept' gets no address of 'harbor' in RDF, because 'harbor' does not define it"),
+    ("bundle/quay.md", "depth: 4", "a:b: 4", "the attribute 'a:b' gets no address of 'harbor' in RDF, because JSON-LD cannot use the name"),
+    ("bundle/quay.md", "entity:", "relationships: [{ type: moors-att, target: /a.md }]\nentity:", "the relationship 'moors-att' gets no address of 'harbor' in RDF, because 'harbor' does not define it"),
+    ("bundle/quay.md", "entity:", "relationships: [{ type: 'x:y', target: /a.md }]\nentity:", "the relationship 'x:y' gets no address of 'harbor' in RDF, because JSON-LD cannot use the name"),
     ("bundle/quay.md", "id: harbor", "id: harbour", "the ontology harbour was not found"),
     ("ont/harbor.ontology.yaml", "version: 1.0.0", "version: 1.0.0, extends: [coast]", "the ontology coast was not found"),
 ])
@@ -145,7 +150,7 @@ def test_a_folder_that_cannot_be_used_is_an_error(folder, text, message):
 ])
 def test_a_name_with_two_forms_is_one_json_value(folder, second, form):
     change(folder / "ont/harbor.ontology.yaml", "relationships:", f"traits: {{ t: {{ fields: {{ depth: {second} }} }} }}\nrelationships:")
-    term = load(folder / "ont").context("harbor")["@context"]["entity"]["@context"]["depth"]
+    term = load(folder / "ont").context("harbor")["@context"]["entity"]["@context"][1]["depth"]
     assert (term.get("@type") if isinstance(term, dict) else None) == form
 
 
@@ -154,4 +159,48 @@ def test_an_inherited_attribute_has_its_definition_too():
         "coast": {"ontology": {"id": "coast"}, "traits": {"t": {"fields": {"tides": {"type": "array", "items": {"type": "string"}}}}}},
         "harbor": {"ontology": {"id": "harbor", "extends": ["coast"]}},
     }).context("harbor")
-    assert made["@context"]["entity"]["@context"] == {"tides": {"@id": "https://mif-spec.dev/ns/ontology/coast/attribute/tides", "@container": "@list"}}
+    terms = made["@context"]["entity"]["@context"][1]
+    assert {"tides": terms["tides"]} == {"tides": {"@id": "https://mif-spec.dev/ns/ontology/coast/attribute/tides", "@container": "@list"}}
+
+
+def expanded(contexts: Contexts, **concept: object) -> dict:
+    """The JSON-LD of a concept of `harbor`, without the short names."""
+    mif = json.loads((ROOT / "schema/context.jsonld").read_text())["@context"]
+    document = {"@context": [mif, contexts.context("harbor")["@context"]], "@id": "urn:mif:x", **concept}
+    return jsonld.expand(document, {"base": "https://example.org/bundle/"})[0]
+
+
+NS = "https://mif-spec.dev/ns/"
+OWN = f"{NS}ontology/harbor/"
+
+
+def test_relationships_that_need_no_message(folder):
+    types = ["moors-at", "uses", "PartOf", "farm:breeds-with"]
+    concept = {"ontology": {"id": "harbor"}, "relationships": [{"type": one, "target": "/a.md"} for one in types]}
+    assert load(folder / "ont").for_concept(concept) == (URL, [])
+
+
+def test_a_relationship_with_the_name_of_its_own_term(folder):
+    change(folder / "ont/harbor.ontology.yaml", "moors-at: {}", "moors-at: {}, type: {}")
+    types = ["moors-at", "uses", "type"]
+    made = expanded(load(folder / "ont"), relationships=[{"type": one, "target": "/a.md"} for one in types])
+    assert [one[f"{NS}relationshipType"] for one in made[f"{NS}relationships"]] == [
+        [{"@id": f"{OWN}relationship/moors-at"}], [{"@id": f"{NS}Uses"}], [{"@id": f"{OWN}relationship/type"}],
+    ]
+
+
+def test_a_name_that_the_ontology_does_not_define_gets_no_other_meaning(folder):
+    entity = {"@type": "EntityData", "name": "Quay", "depth": 4, "summary": "S", "width": 2, "id": 7, "type": 8}
+    made = expanded(load(folder / "ont"), entity=entity)
+    assert made[f"{NS}entity"] == [{
+        "@type": [f"{NS}EntityData"], "https://schema.org/name": [{"@value": "Quay"}], f"{OWN}attribute/depth": [{"@value": 4}],
+    }]
+
+
+@pytest.mark.parametrize("definition, value", [
+    ("{ type: string }", "x"), ("{ type: array, items: { type: string } }", ["x", "y"]), ("{ type: object }", {"x": [1]}),
+])
+def test_an_attribute_with_the_name_entity(folder, definition, value):
+    change(folder / "ont/harbor.ontology.yaml", "depth: { type: number }", f"depth: {{ type: number }}, entity: {definition}")
+    node, = expanded(load(folder / "ont"), entity={"depth": 4, "entity": value})[f"{NS}entity"]
+    assert node[f"{OWN}attribute/depth"] == [{"@value": 4}] and f"{OWN}attribute/entity" in node

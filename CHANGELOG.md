@@ -76,7 +76,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The attributes and relationships of an ontology reach RDF** (§14.3, ADR-035, proposed).
   `yaml2jsonld.py --context` makes a JSON-LD context from an ontology and all that it extends.
   With `--ontologies <folder>`, `mif_convert.py` lets each concept name the context of its
-  ontology, and names each attribute that the ontology does not define. Without the option,
+  ontology, and names each attribute and relationship that the ontology does not define. Without the option,
   nothing changes.
 - **An ontology can name matches to outside vocabularies** with `mappings`, on an entity type,
   a relationship, and an attribute (§10.8.9, ADR-033, proposed). In RDF they are SKOS

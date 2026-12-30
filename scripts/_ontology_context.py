@@ -79,13 +79,18 @@ class Contexts:
         }
         mif = json.loads(MIF_CONTEXT.read_text(encoding="utf-8"))["@context"]
         terms = {name: copy.deepcopy(mif[name]) for name in ("entity", "relationships")}
-        terms["entity"]["@context"] = attributes
+        # Without the terms of MIF, a name that the ontology does not define gets no meaning.
+        terms["entity"]["@context"] = [None, {"EntityData": f"{MIF}EntityData", **ENTITY_TERMS, **attributes}]
+        # These names are values of `type`. One that is `type` itself also says how to read them.
+        if "type" in relationships:
+            relationships["type"] = {"@id": relationships["type"], "@type": "@vocab"}
         terms["relationships"]["@context"]["type"]["@context"].update(relationships)
         return {"@context": {"@version": 1.1, "mif": MIF, **terms}}
 
     def for_concept(self, concept: dict) -> tuple[str | None, list[tuple[str, str]]]:
-        """(address of the context that the concept names, what does not reach RDF as (place,
-        reason)). A concept without an ontology has neither."""
+        """(address of the context that the concept names, what gets no address of the ontology in
+        RDF as (place, reason)). A concept without an ontology has neither. A relationship type with
+        a prefix belongs to the bundle, unless the ontology defines it."""
         reference = concept.get("ontology")
         oid = reference.get("id") if isinstance(reference, dict) else None
         if oid is None:
@@ -94,13 +99,28 @@ class Contexts:
         if absent:
             return None, [("ontology", f"the ontology {', '.join(absent)} was not found, so the names of '{oid}' have no address in RDF")]
         entity = concept.get("entity")
-        known = self.addresses.attributes(oid)
-        return self.url(oid), [
-            (f"entity.{name}", f"the attribute '{name}' does not reach RDF, because "
-             + ("JSON-LD cannot use the name" if name in known else f"'{oid}' does not define it"))
-            for name in (entity if isinstance(entity, dict) else {})
-            if name not in ENTITY_TERMS and not (name in known and is_term(name))
+        attributes, relationships = self.addresses.attributes(oid), self.addresses.relationships(oid)
+        core = set(CORE_RELATIONSHIPS.values())
+        named = [
+            (f"entity.{name}", "attribute", name, attributes)
+            for name in (entity if isinstance(entity, dict) else {}) if name not in ENTITY_TERMS
         ]
+        named += [
+            (f"relationships.{name}", "relationship", name, relationships) for name in _types(concept.get("relationships"))
+            if name not in CORE_RELATIONSHIPS and f"{MIF}{name}" not in core and (":" not in name or name in relationships)
+        ]
+        return self.url(oid), [
+            (place, f"the {kind} '{name}' gets no address of '{oid}' in RDF, because "
+             + ("JSON-LD cannot use the name" if name in known else f"'{oid}' does not define it"))
+            for place, kind, name, known in named if not (name in known and is_term(name))
+        ]
+
+
+def _types(relationships: object) -> list[str]:
+    """The types of some relationships, each once."""
+    entries = relationships if isinstance(relationships, list) else []
+    types = [one.get("type") for one in entries if isinstance(one, dict)]
+    return list(dict.fromkeys(one for one in types if isinstance(one, str)))
 
 
 def published_context(oid: str) -> str:
