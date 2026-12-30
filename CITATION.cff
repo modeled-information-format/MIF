@@ -8,7 +8,7 @@ abstract: >-
   relationships, provenance/trust, and validity/freshness semantics on top of the
   Open Knowledge Format transport surface. Markdown is canonical; JSON-LD is a
   derived projection. AI memory is the first domain profile of MIF.
-version: "1.7.0"
+version: "1.8.0"
 date-released: "2026-12-30"
 license: MIT
 url: "https://mif-spec.dev"
@@ -41,7 +41,7 @@ preferred-citation:
     relationships, provenance/trust, and validity/freshness semantics on top of the
     Open Knowledge Format transport surface. Markdown is canonical; JSON-LD is a
     derived projection. AI memory is the first domain profile of MIF.
-  version: "1.7.0"
+  version: "1.8.0"
   date-released: "2026-12-30"
   license: MIT
   url: "https://mif-spec.dev"
