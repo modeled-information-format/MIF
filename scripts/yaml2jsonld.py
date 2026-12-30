@@ -8,6 +8,9 @@ Generates semantic web compatible output for interoperability.
 Usage:
     python yaml2jsonld.py <input.yaml> [output.jsonld]
     python yaml2jsonld.py --all  # Convert all ontologies in ontologies/
+
+A key that the JSON-LD has no place for is dropped, with a warning on standard error that
+names it. With --strict such a file is an error, and is not written.
 """
 
 import argparse
@@ -24,6 +27,22 @@ except ImportError as exc:
     advice = "Install PyYAML with: pip install pyyaml" if exc.name == "yaml" else "The other files of scripts/ have to be beside it"
     print(f"Error: {exc}. {advice}", file=sys.stderr)
     sys.exit(1)
+
+
+# The keys that the functions below carry. lost_keys() names any other one. What is under
+# `schema`, `fields`, `content_patterns` and `file_patterns` is carried whole.
+CARRIED = {
+    "ontology": {"id", "version", "description", "schema_url", "extends"},
+    "namespaces": {"description", "type_hint", "replaces", "children"},
+    "entity_types": {
+        "name", "base", "description", "aliases", "exemplars", "negative_examples", "traits",
+        "subtype_of", "schema",
+    },
+    "traits": {"description", "extends", "fields", "requires"},
+    "relationships": {"description", "from", "to", "symmetric"},
+    "discovery": {"enabled", "confidence_threshold", "content_patterns", "file_patterns", "patterns"},
+}
+PATTERN_KEYS = {"content_pattern", "file_pattern", "suggest_entity", "suggest_namespace"}
 
 
 def get_context_path() -> Path:
@@ -256,6 +275,60 @@ def yaml_to_jsonld(yaml_data: Dict[str, Any]) -> Dict[str, Any]:
     return jsonld
 
 
+def lost_keys(yaml_data: Dict[str, Any]) -> list[tuple[str, str, str]]:
+    """Each key that yaml_to_jsonld() has no place for, as (section, name of the entry, key).
+    The name is empty for a key of the section itself, and both are for a top-level key."""
+    lost: list[tuple[str, str, str]] = []
+
+    def look(section: str, name: str, entry: Any, known: set[str]) -> None:
+        if isinstance(entry, dict):
+            lost.extend((section, name, str(key)) for key in entry if key not in known)
+
+    sections = CARRIED.keys()
+    if "ontology" in yaml_data:
+        look("", "", yaml_data, sections)
+        look("ontology", "", yaml_data["ontology"], CARRIED["ontology"])
+    else:  # the metadata is at the top
+        look("", "", yaml_data, sections | CARRIED["ontology"])
+
+    def look_at_namespaces(tree: Any, above: str = "") -> None:
+        for name, entry in tree.items():
+            look("namespaces", above + name, entry, CARRIED["namespaces"])
+            if entry is not None and not isinstance(entry, (str, dict)):
+                lost.append(("namespaces", above, name))
+            children = entry.get("children") if isinstance(entry, dict) else None
+            if isinstance(children, dict):
+                look_at_namespaces(children, f"{above}{name}/")
+            elif children is not None:
+                lost.append(("namespaces", above + name, "children"))
+
+    look_at_namespaces(yaml_data.get("namespaces") or {})
+    types = yaml_data.get("entity_types") or []
+    for name, entry in types.items() if isinstance(types, dict) else ((t.get("name", "unknown"), t) for t in types):
+        look("entity_types", name, entry, CARRIED["entity_types"])
+    for section in ("traits", "relationships"):
+        for name, entry in (yaml_data.get(section) or {}).items():
+            look(section, name, entry, CARRIED[section])
+    discovery = yaml_data.get("discovery") or {}
+    look("discovery", "", discovery, CARRIED["discovery"])
+    for i, pattern in enumerate(discovery.get("patterns") or []):
+        look("discovery", f"patterns[{i}]", pattern, PATTERN_KEYS)
+    return lost
+
+
+def _lost_messages(lost: list[tuple[str, str, str]]) -> list[str]:
+    """One text for each key and section, with the entries that have it."""
+    entries: Dict[tuple[str, str], list[str]] = {}
+    for section, name, key in lost:
+        entries.setdefault((section, key), []).append(name)
+    return [
+        f"the key '{key}'"
+        + (f" of {section}" if section else "")
+        + (f" ({', '.join(filter(None, names))})" if any(names) else "")
+        for (section, key), names in entries.items()
+    ]
+
+
 def _date_text(value: Any) -> str:
     """An unquoted date in YAML as ISO 8601 text."""
     if isinstance(value, datetime):
@@ -265,8 +338,9 @@ def _date_text(value: Any) -> str:
     raise TypeError(f"{value!r} has no form in JSON")
 
 
-def convert_file(input_path: Path, output_path: Optional[Path] = None) -> Path:
-    """Convert a single YAML file to JSON-LD."""
+def convert_file(input_path: Path, output_path: Optional[Path] = None, strict: bool = False) -> Path:
+    """Convert a single YAML file to JSON-LD. A key that would be lost gives a warning on
+    standard error. With `strict` it raises ValueError, and nothing is written."""
     if not input_path.exists():
         raise FileNotFoundError(f"Input file not found: {input_path}")
 
@@ -280,6 +354,10 @@ def convert_file(input_path: Path, output_path: Optional[Path] = None) -> Path:
     if not yaml_data:
         raise ValueError(f"Empty or invalid YAML file: {input_path}")
 
+    lost = _lost_messages(lost_keys(yaml_data))
+    if lost and strict:
+        raise ValueError(f"JSON-LD has no place for {'; '.join(lost)}")
+
     # Convert to JSON-LD
     jsonld_data = yaml_to_jsonld(yaml_data)
 
@@ -287,6 +365,8 @@ def convert_file(input_path: Path, output_path: Optional[Path] = None) -> Path:
     text = json.dumps(jsonld_data, indent=2, allow_nan=False, default=_date_text)
     with open(output_path, "w", encoding="utf-8") as f:
         f.write(text)
+    for what in lost:
+        print(f"warning: {input_path}: {what} was dropped; JSON-LD has no place for it", file=sys.stderr)
 
     return output_path
 
@@ -298,7 +378,7 @@ def convert_all_ontologies(ontologies_dir: Path | None = None) -> list:
     return _convert_all(ontologies_dir)[0]
 
 
-def _convert_all(ontologies_dir: Path | None = None) -> tuple[list, int]:
+def _convert_all(ontologies_dir: Path | None = None, strict: bool = False) -> tuple[list, int]:
     """(written files, number of failures). A missing folder counts as a failure."""
     if ontologies_dir is None:
         script_dir = Path(__file__).parent
@@ -314,7 +394,7 @@ def _convert_all(ontologies_dir: Path | None = None) -> tuple[list, int]:
     # Find all .ontology.yaml files
     for yaml_file in ontologies_dir.rglob("*.ontology.yaml"):
         try:
-            output_path = convert_file(yaml_file)
+            output_path = convert_file(yaml_file, strict=strict)
             print(f"Converted: {yaml_file.name} -> {output_path.name}")
             converted.append(output_path)
         except Exception as e:
@@ -350,10 +430,16 @@ def main():
         help="Directory to convert all *.ontology.yaml files from, used with --all"
     )
 
+    parser.add_argument(
+        "--strict",
+        action="store_true",
+        help="Do not write a file that would lose a key, and exit 1. Without it, the key is dropped with a warning"
+    )
+
     args = parser.parse_args()
 
     if args.all:
-        converted, failed = _convert_all(args.path)
+        converted, failed = _convert_all(args.path, args.strict)
         print(f"\nConverted {len(converted)} files")
         sys.exit(1 if failed or not converted else 0)
 
@@ -365,7 +451,7 @@ def main():
     output_path = Path(args.output) if args.output else None
 
     try:
-        result = convert_file(input_path, output_path)
+        result = convert_file(input_path, output_path, args.strict)
         print(f"Created: {result}")
     except Exception as e:
         print(f"Error: {e}", file=sys.stderr)

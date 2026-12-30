@@ -39,6 +39,10 @@ python scripts/yaml2jsonld.py --all --path <path-to-directory>
 | `output` | No | Output JSON-LD file path (default: same name with `.jsonld` extension) |
 | `--all` | No | Convert every `*.ontology.yaml` file under `--path` |
 | `--path` | No | Directory to scan with `--all`; see note below on the default |
+| `--strict` | No | Do not write a file that would lose a key, and exit 1 |
+
+A key that JSON-LD has no place for, such as `source_vocab` in an entity type, is dropped. A
+warning on standard error names it.
 
 *Required unless `--all` is specified.
 
@@ -70,7 +74,7 @@ python scripts/yaml2jsonld.py --all
 | Code | Meaning |
 |------|---------|
 | 0 | Success |
-| 1 | Error (missing input, invalid YAML, etc.) |
+| 1 | Error (missing input, invalid YAML, a lost key with `--strict`, etc.) |
 
 #### Dependencies
 
@@ -86,19 +90,20 @@ The `yaml2jsonld.py` script provides functions that can be imported and used pro
 
 ### Functions
 
-#### `convert_file(input_path, output_path=None) -> Path`
+#### `convert_file(input_path, output_path=None, strict=False) -> Path`
 
 Convert a single YAML ontology file to JSON-LD.
 
 **Parameters:**
 - `input_path` (Path): Path to input YAML file
 - `output_path` (Path, optional): Path for output file. Defaults to input path with `.jsonld` extension.
+- `strict` (bool, optional): Raise an error for a key that would be lost. Without it, such a key gives a warning on standard error.
 
 **Returns:** Path to created JSON-LD file
 
 **Raises:**
 - `FileNotFoundError`: If input file doesn't exist
-- `ValueError`: If YAML file is empty or invalid
+- `ValueError`: If YAML file is empty or invalid, or with `strict` if a key would be lost
 
 **Example:**
 
@@ -162,6 +167,10 @@ jsonld = yaml_to_jsonld(yaml_data)
 print(jsonld["@id"])
 print(jsonld["namespaces"])
 ```
+
+#### `lost_keys(yaml_data) -> list`
+
+Name each key that `yaml_to_jsonld` does not carry, as a section, the name of the entry, and the key.
 
 #### `load_context() -> dict`
 

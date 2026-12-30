@@ -152,3 +152,50 @@ def test_a_name_without_content_is_empty():
     assert made["traits"]["t"] == {"@id": "mif:trait/t", "@type": "mif:Trait", "name": "t"}
     assert made["relationships"]["r"]["name"] == "r"
     assert set(made["discovery"]) == {"enabled", "confidence_threshold"}
+
+
+LOSING = """ontology: { id: a, version: 1.0.0 }
+entity_types:
+  - { name: ship, base: semantic, source_vocab: Invented, schema: { "x-kept": 1 } }
+  - { name: buoy, base: semantic, source_vocab: Invented }
+  - { name: pier, base: semantic }
+"""
+
+
+@pytest.mark.parametrize("args", [[], ["--strict"]])
+def test_a_lost_key_is_a_warning_or_an_error(args, tmp_path, monkeypatch, capsys):
+    source, target = tmp_path / "a.ontology.yaml", tmp_path / "a.ontology.jsonld"
+    source.write_text(LOSING)
+    for command in ([str(source)], ["--all", "--path", str(tmp_path)]):
+        monkeypatch.setattr("sys.argv", ["yaml2jsonld.py", *command, *args])
+        if args or "--all" in command:
+            with pytest.raises(SystemExit) as stop:
+                _mod.main()
+            assert stop.value.code == (1 if args else 0)
+        else:
+            _mod.main()
+        assert target.exists() is (not args)
+        assert "the key 'source_vocab' of entity_types (ship, buoy)" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("data, lost", [
+    ({"id": "a", "version": "1.0.0", "owner": "x"}, [("", "", "owner")]),
+    ({"ontology": None, "relationships": None, "traits": {"t": None}}, []),
+    ({"namespaces": {"n": 5, "m": {"children": ["x"]}, "s": "text"}}, [("namespaces", "", "n"), ("namespaces", "m", "children")]),
+    ({"entity_types": {"ship": {"color": "red"}, "buoy": None}}, [("entity_types", "ship", "color")]),
+])
+def test_keys_in_unusual_places_are_named(data, lost):
+    assert _mod.lost_keys(data) == lost
+
+
+def test_every_carried_key_is_in_the_json():
+    """A key on the list that a function does not carry would be lost without a word."""
+    entry = {"extends": ["x"], "from": ["x"], "to": ["x"], "traits": ["x"], "subtype_of": ["x"], "children": {"x": None}, "patterns": [dict.fromkeys(_mod.PATTERN_KEYS, "x")]}
+    data = {section: {key: entry.get(key, "x") for key in keys} for section, keys in _mod.CARRIED.items()}
+    data = {k: v if k in ("ontology", "discovery") else [v] if k == "entity_types" else {"one": v} for k, v in data.items()}
+    made = _mod.yaml_to_jsonld(data)
+    places = {"ontology": made, "discovery": made["discovery"], "entity_types": made["entity_types"][0]}
+    for section, keys in _mod.CARRIED.items():
+        node = places.get(section) or made[section]["one"]
+        assert keys - {"id"} <= node.keys(), section
+    assert _mod.PATTERN_KEYS <= made["discovery"]["patterns"][0].keys()

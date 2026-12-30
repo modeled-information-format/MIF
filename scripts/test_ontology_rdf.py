@@ -108,7 +108,12 @@ def result(case: Path) -> tuple[Graph, list[dict]]:
     """The RDF of a case, and the keys that the tools name as lost."""
     graph, lost = Graph(), []
     for path in sorted((case / "ontologies").glob("*.ontology.yaml")):
-        graph.add(json.loads(json.dumps(yaml2jsonld.yaml_to_jsonld(read(path)))), {}, path.name)
+        ontology = read(path)
+        graph.add(json.loads(json.dumps(yaml2jsonld.yaml_to_jsonld(ontology))), {}, path.name)
+        lost += [
+            {"ontology": ontology["ontology"]["id"], "key": ".".join(filter(None, place))}
+            for place in yaml2jsonld.lost_keys(ontology)
+        ]
     for path in sorted((case / "records").glob("*.md")):
         frontmatter, body = mif_convert.parse_markdown(path.read_text(encoding="utf-8"))
         graph.add(mif_convert.md_to_jsonld(frontmatter, body), contexts(), path.name)
