@@ -115,7 +115,8 @@ concept, or say too much or too little.
 
 The concept has what an entry names, and no statement is named twice. The validator reports both as
 errors. `provenance.confidence` holds for each statement that is not in the list. In RDF, each entry
-is a node with `mif:confidence` and with `mif:aboutAttribute` or `mif:aboutRelationship`. The list
+is a node with `mif:confidence` and with `mif:aboutAttribute` or `mif:aboutRelationship`. An
+attribute that the ontology does not define is named by `https://mif-spec.dev/ns/undefined/<name>`. The list
 belongs to conformance Level 3.
 
 ## Consequences

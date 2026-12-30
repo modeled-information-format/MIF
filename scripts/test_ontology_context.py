@@ -122,7 +122,7 @@ def test_the_namespaces_of_the_bundle_come_last(folder):
     ("bundle/quay.md", "depth: 4", "a:b: 4", "the attribute 'a:b' gets no address of 'harbor' in RDF, because JSON-LD cannot use the name"),
     ("bundle/quay.md", "entity:", "relationships: [{ type: moors-att, target: /a.md }]\nentity:", "the relationship 'moors-att' gets no address of 'harbor' in RDF, because 'harbor' does not define it"),
     ("bundle/quay.md", "entity:", "relationships: [{ type: 'x:y', target: /a.md }]\nentity:", "the relationship 'x:y' gets no address of 'harbor' in RDF, because JSON-LD cannot use the name"),
-    ("bundle/quay.md", "depth: 4", "depth: 4\nprovenance: { statements: [{ attribute: width, confidence: 1 }] }", "the attribute 'width' gets no address of 'harbor' in RDF, because 'harbor' does not define it"),
+    ("bundle/quay.md", "depth: 4", "depth: 4\nprovenance: { statements: [{ attribute: width, confidence: 1 }] }", "the confidence in the attribute 'width' gets no address of 'harbor' in RDF, because 'harbor' does not define it"),
     ("bundle/quay.md", "id: harbor", "id: harbour", "the ontology harbour was not found"),
     ("ont/harbor.ontology.yaml", "version: 1.0.0", "version: 1.0.0, extends: [coast]", "the ontology coast was not found"),
 ])

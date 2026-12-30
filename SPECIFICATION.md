@@ -2759,8 +2759,11 @@ The JSON-LD holds the list as it is:
 In RDF, each entry is a node under `mif:statements` with its `mif:confidence`, and with
 `mif:aboutAttribute` or `mif:aboutRelationship`. With the context of the ontology (§14.3),
 the attribute is named by its address (§10.8.9), or by
-`https://mif-spec.dev/ns/undefined/<name>` if the ontology does not define it. With the MIF
-context alone, it is named by its text.
+`https://mif-spec.dev/ns/undefined/<name>` if the ontology does not define it. JSON-LD does not
+encode such a name: one with a colon is read as an address itself, and one with a character that
+an address cannot hold, such as a space, leaves the entry without its attribute in RDF. A tool
+names both cases, as §14.3 requires for every undefined attribute. With the MIF context alone,
+the attribute is named by its text.
 
 ---
 

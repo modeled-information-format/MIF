@@ -121,8 +121,8 @@ class Contexts:
             for name in map(str, entity if isinstance(entity, dict) else {}) if name not in ENTITY_TERMS
         ]
         named += [
-            (f"provenance.statements.{name}", "attribute", name, attributes)
-            for name in _texts(statements, "attribute") if name not in ENTITY_TERMS and name not in (entity or {})
+            (f"provenance.statements.{name}", "confidence in the attribute", name, attributes)
+            for name in _texts(statements, "attribute") if name not in ENTITY_TERMS
         ]
         # The relationships of `statements` are among these (12.4), so they need no message of their own.
         types = _texts(concept.get("relationships"), "type")
