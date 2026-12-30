@@ -1,0 +1,11 @@
+description: The ontology `bay` states a field that is in conflict in `harbor`, which it extends. `pier` extends `bay` and brings another value. Both conflicts are reported
+clean_case: relationship-conflict-settled
+problems:
+  - code: relationship-conflict
+    ontology: harbor
+    place: relationships.moors-at.to
+    severity: error
+  - code: relationship-conflict
+    ontology: pier
+    place: relationships.moors-at.to
+    severity: error

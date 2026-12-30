@@ -1,0 +1,7 @@
+ontology:
+  id: bay
+  version: "1.0.0"
+  extends: [harbor]
+relationships:
+  moors-at:
+    to: [berth]

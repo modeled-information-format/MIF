@@ -381,8 +381,10 @@ the examples in this repository write the short form. Decided by the owner on 20
 
 A conflict is reported once, for the ontology where it arises. An ontology that extends that one
 can bring a further, different definition of the same field. The text did not say whether that is
-reported as well. It is not, as long as an ontology that it extends has a conflict on that field.
-It is reported once the first conflict is settled.
+reported as well. It is not, while the field is in conflict in an ontology that it names in
+`extends`. Once that conflict is settled, the further one is reported if the values still differ.
+An ontology in between that states the field gives it a value again, so a conflict with that
+value is reported, although the first one stays.
 
 **Effect:** none on the reference check, which already works this way. §4.3 now says it.
 

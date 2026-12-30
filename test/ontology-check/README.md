@@ -45,8 +45,8 @@ Some rules hold for all cases:
 
 - A record can have several problems, and a tool reports each of them.
 - A conflict is reported once, for the ontology where it arises. An ontology that extends
-  that one does not get it again, and gets no further conflict on the same field until the
-  first is settled.
+  that one does not get it again, and gets no further conflict on a field that is in
+  conflict in an ontology that it names in `extends`.
 - An end of a relationship whose record has no entity type is not judged. A value of a field
   in conflict is not judged either.
 - If a symmetric relationship fits in neither direction, its ends are judged as if it were
