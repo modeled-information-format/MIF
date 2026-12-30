@@ -34,8 +34,8 @@ related:
 ## Status
 
 Accepted (amended 2026-12-29: `requires` of an extended trait; empty `from` and `to`, discovery
-patterns, and the fields of a namespace; links to entities; several claims on one entity; see
-Amendment section)
+patterns, and the fields of a namespace; links to entities; several claims on one entity; a
+second conflict on one field; see Amendment section)
 
 ## Context
 
@@ -376,6 +376,18 @@ entity that a concept describes with a short `entity_id`.
 
 **Rationale for amendment:** picking one of two claims would hide a mistake in the bundle, and
 the examples in this repository write the short form. Decided by the owner on 2026-12-29.
+
+### 2026-12-29: a second conflict on one field
+
+A conflict is reported once, for the ontology where it arises. An ontology that extends that one
+can bring a further, different definition of the same field. The text did not say whether that is
+reported as well. It is not, as long as an ontology that it extends has a conflict on that field.
+It is reported once the first conflict is settled.
+
+**Effect:** none on the reference check, which already works this way. §4.3 now says it.
+
+**Rationale for amendment:** the field has no value until the first conflict is settled, and how
+that is done decides whether a second one is left. Decided by the owner on 2026-12-29.
 
 ## Audit
 
