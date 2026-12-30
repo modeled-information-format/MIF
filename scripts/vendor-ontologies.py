@@ -320,7 +320,7 @@ def _build(tag: str, all_tags: list[str]) -> dict:
     fetched_index_by_tag: dict[str, dict] = {}
     for t in all_tags:
         version = t.lstrip("v")
-        dest = ROOT / version if t != tag else ROOT
+        dest = ROOT / version
         fetch_and_verify(t, dest)
         idx_path = dest / "index.json"
         if not idx_path.is_file():
@@ -337,21 +337,20 @@ def _build(tag: str, all_tags: list[str]) -> dict:
             continue
         fetched_index_by_tag[version] = json.loads(idx_path.read_text(encoding="utf-8"))
 
-    # The target tag's own files land directly in ROOT (see the fetch loop above), so
-    # unlike the other tags it has no public/ontologies/<version>/ yet. Then fill latest/
-    # and each vMAJOR/ from the version that index.json names for it, which is not the
-    # target when that is an older release. Only the *.ontology.{yaml,jsonld} pairs are
-    # copied, NOT a copytree: ROOT also holds the version folders.
+    # Each release has its whole content in public/ontologies/<version>/ from the beginning, so
+    # that this folder never changes. The target's files are also directly in ROOT. latest/ and
+    # each vMAJOR/ hold the ontologies of the version that index.json names for them, which is
+    # not the target when that is an older release.
     target = tag.lstrip("v")
     versions = list(fetched_index_by_tag)
-    folders = [(ROOT, target), *((ROOT / version, alias) for alias, version in _aliases(versions).items())]
-    for src, name in folders:
-        dst = ROOT / name
+    shutil.copytree(ROOT / target, ROOT, dirs_exist_ok=True)
+    for alias, version in _aliases(versions).items():
+        dst = ROOT / alias
         if dst.exists():
             shutil.rmtree(dst)
         dst.mkdir(parents=True)
-        for f in src.iterdir():
-            if f.is_file() and f.name.endswith((".ontology.yaml", ".ontology.jsonld")):
+        for f in (ROOT / version).iterdir():
+            if f.is_file() and f.name.endswith((".ontology.yaml", ".ontology.jsonld", ".context.jsonld")):
                 shutil.copy2(f, dst / f.name)
 
     attested_core = fetched_index_by_tag[target]["ontologies"]

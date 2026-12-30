@@ -30,6 +30,8 @@ def vendor(tmp_path, monkeypatch):
         dest.mkdir(parents=True, exist_ok=True)
         for ext in ("yaml", "jsonld"):
             (dest / f"a.ontology.{ext}").write_text(tag)
+        (dest / "a.context.jsonld").write_text(tag)
+        (dest / "README.md").write_text(tag)
         (dest / "index.json").write_text(json.dumps({"ontologies": {"a": {"version": tag}}}))
 
     monkeypatch.setattr(mod, "fetch_and_verify", fetch)
@@ -75,6 +77,24 @@ def test_each_alias_holds_the_version_that_the_index_names(vendor, tmp_path, tar
         assert (tmp_path / name / "a.ontology.jsonld").read_text() == f"v{version}"
         assert name in index["ontologies"]["a"]["versioned"]
     assert (tmp_path / "a.ontology.jsonld").read_text() == target
+
+
+def test_the_folder_of_a_release_never_changes(vendor, tmp_path, monkeypatch):
+    def folder(site, target, tags):
+        monkeypatch.setattr(vendor, "ROOT", tmp_path / site)
+        vendor._build(target, tags)
+        return {str(f.relative_to(tmp_path / site / "0.5.0")): f.read_text() for f in (tmp_path / site / "0.5.0").rglob("*") if f.is_file()}
+
+    newest = folder("today", "v0.5.0", ["v0.5.0", "v0.4.0"])
+    assert newest == folder("later", "v0.6.0", ["v0.6.0", "v0.5.0", "v0.4.0"])
+    assert newest["a.context.jsonld"] == "v0.5.0"
+
+
+def test_the_aliases_hold_the_context_of_each_ontology(vendor, tmp_path):
+    vendor._build("v0.5.0", ["v0.5.0", "v0.4.0"])
+    for name in ("latest", "v0"):
+        assert sorted(f.name for f in (tmp_path / name).iterdir()) == ["a.context.jsonld", "a.ontology.jsonld", "a.ontology.yaml"]
+    assert (tmp_path / "a.context.jsonld").read_text() == "v0.5.0"  # the address that concepts name
 
 
 @pytest.mark.parametrize("setting", ["diff.noprefix=true", "diff.mnemonicPrefix=true", "core.quotePath=true", "color.ui=always", "diff.interHunkContext=9"])

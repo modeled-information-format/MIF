@@ -25,7 +25,8 @@ name the context by this URL and MUST NOT contain a copy of it. A tool that expa
 JSON-LD MAY use a stored copy of the context, for example `.mif/context.jsonld` ([Directory Structure](/specification/file-format/#directory-structure)),
 and needs no network access. The context
 is versioned alongside the schema; breaking changes to term mappings require a
-new major version of the specification.
+new major version of the specification. A change that alters only the RDF, while every valid
+record stays valid, MAY be part of a minor version. The changelog MUST call it "Breaking for RDF".
 
 Inside each `relationships[]` entry, `type` is scoped to `mif:relationshipType`,
 and its kebab-case values map to the published `mif:` IRIs (`relates-to` →

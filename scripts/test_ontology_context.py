@@ -12,7 +12,8 @@ from pyld import jsonld
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from _ontology_context import Contexts, load  # noqa: E402  (local module, path set above)
+from _ontology_addresses import Addresses  # noqa: E402  (local modules, path set above)
+from _ontology_context import Contexts, load  # noqa: E402
 
 ONTOLOGY = """ontology: { id: harbor, version: 1.0.0 }
 entity_types:
@@ -236,3 +237,17 @@ def test_what_a_confidence_is_about(folder, more, own):
     made = expanded(load(folder / "ont"), provenance={"statements": [{"attribute": one, "confidence": 1} for one in names]})
     statements = made[f"{NS}provenance"][0][f"{NS}statements"]
     assert [one[f"{NS}aboutAttribute"] for one in statements] == [[{"@id": address}] for address in names.values()]
+
+
+def test_one_address_from_two_parents_is_kept():
+    """Section 10.8.9: only where parents give a name different addresses, it gets one of the child.
+    validate-ontologies.py refuses two ontologies with one base_uri, but a converter can meet them."""
+    base = "https://example.org/coast/"
+    fields = {"traits": {"tall": {"fields": {"height": {}}}}, "relationships": {"tends": {}}}
+    addresses = Addresses({
+        "harbor": {"ontology": {"id": "harbor", "base_uri": base}, **fields},
+        "orchard": {"ontology": {"id": "orchard", "base_uri": base}, **fields},
+        "island": {"ontology": {"id": "island", "extends": ["harbor", "orchard"]}, **fields},
+    })
+    assert addresses.relationships("island") == {"tends": f"{base}relationship/tends"}
+    assert addresses.attributes("island") == {"height": f"{base}attribute/height"}

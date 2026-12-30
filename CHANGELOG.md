@@ -20,9 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking for RDF: the linked-data files name no XML Schema types.** The contexts and the
   vocabulary give each term its address only. MIF documents and the JSON Schemas do not
   change. In RDF, dates and durations are now plain text, and a tool that converts MIF to RDF
-  gives numbers a type itself. Change queries that ask for a type such as `xsd:dateTime`. By
-  §14.2, the next release needs a new major version. The vocabulary is published before the
-  release, and the contexts with it.
+  gives numbers a type itself. Change queries that ask for a type such as `xsd:dateTime`. Every
+  valid record stays valid, so §14.2 now allows this in a minor version.
 - **What an ontology inherits is now fully stated** (§10.8.6, §10.8.7, ADR-030). Every
   published ontology stays valid. For authors:
   - **A trait defined again replaces the inherited one completely.** Inherited fields that it
