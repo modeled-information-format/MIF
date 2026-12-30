@@ -537,6 +537,18 @@
       "rdfs:comment": "Independently verified."
     },
     {
+      "@id": "mif:aboutAttribute",
+      "@type": "rdf:Property",
+      "rdfs:label": "aboutAttribute",
+      "rdfs:comment": "The attribute of the described entity whose value the confidence is about."
+    },
+    {
+      "@id": "mif:aboutRelationship",
+      "@type": "rdf:Property",
+      "rdfs:label": "aboutRelationship",
+      "rdfs:comment": "The relationship of the concept that the confidence is about, by its type and target."
+    },
+    {
       "@id": "mif:accessCount",
       "@type": "rdf:Property",
       "rdfs:label": "accessCount",
@@ -1060,6 +1072,12 @@
       "@type": "rdf:Property",
       "rdfs:label": "sourceType",
       "rdfs:comment": "How the concept was created."
+    },
+    {
+      "@id": "mif:statements",
+      "@type": "rdf:Property",
+      "rdfs:label": "statements",
+      "rdfs:comment": "An entry that names one statement of a concept, and the confidence in it."
     },
     {
       "@id": "mif:strength",

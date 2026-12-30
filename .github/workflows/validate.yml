@@ -97,6 +97,9 @@ jobs:
       - name: JSON-LD context of an ontology regression suite
         run: python -m pytest scripts/test_ontology_context.py -q
 
+      - name: Confidence in one statement regression suite
+        run: python -m pytest scripts/test_statement_confidence.py -q
+
       - name: Spec page generator regression suite
         run: python -m pytest scripts/test_build_spec_pages.py -q
 

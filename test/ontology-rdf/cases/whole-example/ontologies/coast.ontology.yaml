@@ -1,0 +1,30 @@
+ontology:
+  id: coast
+  version: "1.0.0"
+entity_types:
+  - name: keeper
+    base: semantic
+    mappings:
+      closeMatch: ["https://schema.org/Person"]
+  - name: lighthouse
+    base: semantic
+    traits: [dated]
+    schema:
+      properties:
+        height:
+          type: number
+          mappings:
+            exactMatch: ["https://schema.org/height"]
+        signals: { type: array, items: { type: string } }
+traits:
+  dated:
+    fields:
+      built: { type: integer }
+relationships:
+  tends:
+    from: [keeper]
+    to: [lighthouse]
+    metadata:
+      shift: { type: string, enum: [day, night] }
+    mappings:
+      broadMatch: ["https://example.org/work/maintains"]

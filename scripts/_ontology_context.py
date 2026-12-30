@@ -62,8 +62,8 @@ class Contexts:
         return names + [f"relationship '{n}'" for n in self.addresses.relationships(oid) if not is_term(n)]
 
     def context(self, oid: str) -> dict:
-        """The context document. It says again what the MIF context says about `entity` and
-        `relationships`, and adds the names of the ontology."""
+        """The context document. It says again what the MIF context says about `entity`,
+        `relationships` and `statements`, and adds the names of the ontology."""
         definitions: dict[str, list[dict]] = {}
         for one in self.addresses.chain(oid):
             for name, definition in own_attributes(self.by_id[one]):
@@ -78,13 +78,24 @@ class Contexts:
             if name not in CORE_RELATIONSHIPS and is_term(name)
         }
         mif = json.loads(MIF_CONTEXT.read_text(encoding="utf-8"))["@context"]
-        terms = {name: copy.deepcopy(mif[name]) for name in ("entity", "relationships")}
+        terms = {name: copy.deepcopy(mif[name]) for name in ("entity", "relationships", "statements")}
         # Without the terms of MIF, a name that the ontology does not define gets no meaning.
         terms["entity"]["@context"] = [None, {"EntityData": f"{MIF}EntityData", **ENTITY_TERMS, **attributes}]
         # These names are values of `type`. One that is `type` itself also says how to read them.
         if "type" in relationships:
             relationships["type"] = {"@id": relationships["type"], "@type": "@vocab"}
-        terms["relationships"]["@context"]["type"]["@context"].update(relationships)
+        about = terms["statements"]["@context"]
+        for place in (terms["relationships"], about["relationship"]):
+            place["@context"]["type"]["@context"].update(relationships)
+        # The same holds for the values of `attribute`. A value cannot be left out as a key can,
+        # so an undefined one gets an address that says so. `attribute` itself is always here,
+        # because it says how to read the value.
+        names = {name: term["@id"] if isinstance(term, dict) else term for name, term in attributes.items()}
+        names["attribute"] = {"@id": names.get("attribute", f"{MIF}undefined/attribute"), "@type": "@vocab"}
+        about["attribute"] = {
+            "@id": about["attribute"], "@type": "@vocab",
+            "@context": [None, {"@vocab": f"{MIF}undefined/", **ENTITY_TERMS, **names}],
+        }
         return {"@context": {"@version": 1.1, "mif": MIF, **terms}}
 
     def for_concept(self, concept: dict) -> tuple[str | None, list[tuple[str, str]]]:
@@ -100,7 +111,9 @@ class Contexts:
         absent = [oid] if oid not in self.by_id else self.addresses.missing(oid)
         if absent:
             return None, [("ontology", f"the ontology {', '.join(absent)} was not found, so the names of '{oid}' have no address in RDF")]
-        entity = concept.get("entity")
+        entity, provenance = concept.get("entity"), concept.get("provenance")
+        statements = provenance.get("statements") if isinstance(provenance, dict) else None
+        statements = [one for one in statements if isinstance(one, dict)] if isinstance(statements, list) else []
         attributes, relationships = self.addresses.attributes(oid), self.addresses.relationships(oid)
         core = set(CORE_RELATIONSHIPS.values())
         named = [
@@ -108,7 +121,13 @@ class Contexts:
             for name in map(str, entity if isinstance(entity, dict) else {}) if name not in ENTITY_TERMS
         ]
         named += [
-            (f"relationships.{name}", "relationship", name, relationships) for name in _types(concept.get("relationships"))
+            (f"provenance.statements.{name}", "attribute", name, attributes)
+            for name in _texts(statements, "attribute") if name not in ENTITY_TERMS and name not in (entity or {})
+        ]
+        # The relationships of `statements` are among these (12.4), so they need no message of their own.
+        types = _texts(concept.get("relationships"), "type")
+        named += [
+            (f"relationships.{name}", "relationship", name, relationships) for name in types
             if name not in CORE_RELATIONSHIPS and f"{MIF}{name}" not in core and (":" not in name or name in relationships)
         ]
         return self.url(oid), [
@@ -118,11 +137,10 @@ class Contexts:
         ]
 
 
-def _types(relationships: object) -> list[str]:
-    """The types of some relationships, each once."""
-    entries = relationships if isinstance(relationships, list) else []
-    types = [one.get("type") for one in entries if isinstance(one, dict)]
-    return list(dict.fromkeys(one for one in types if isinstance(one, str)))
+def _texts(entries: object, key: str) -> list[str]:
+    """The texts that some entries have under a key, each once."""
+    found = [one.get(key) for one in entries if isinstance(one, dict)] if isinstance(entries, list) else []
+    return list(dict.fromkeys(one for one in found if isinstance(one, str)))
 
 
 def published_context(oid: str) -> str:

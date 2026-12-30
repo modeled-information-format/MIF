@@ -73,6 +73,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   small bundles, each with the problems that a tool must report. They are data only, so
   that a tool in any language can use them. `okf_validate.py` passes them all
   ([#424](https://github.com/modeled-information-format/MIF/issues/424)).
+- **A concept can say how certain one statement is**, with `provenance.statements` (§12.4,
+  ADR-036, proposed). Each entry names one attribute, or one relationship by type and target.
+  `okf_validate.py` reports an entry that names something the concept does not have. A concept
+  that already has a key `statements` under `provenance`, in another form, is no longer valid.
 - **The attributes and relationships of an ontology reach RDF** (§14.3, ADR-035, proposed).
   `yaml2jsonld.py --context` makes a JSON-LD context from an ontology and all that it extends.
   With `--ontologies <folder>`, `mif_convert.py` lets each concept name the context of its

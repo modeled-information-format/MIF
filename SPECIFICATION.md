@@ -2705,6 +2705,63 @@ that was withdrawn, for example because it was entered by mistake, has an
 consumer SHOULD NOT treat a concept that has an `invalidatedAtTime` in the past
 as current.
 
+### 12.4 Confidence in One Statement
+
+`provenance.confidence` holds for the whole concept. One concept can hold a certain and an
+uncertain statement. The OPTIONAL list `provenance.statements` gives single statements a
+confidence of their own:
+
+```yaml
+entity:
+  name: Low Light
+  entity_type: lighthouse
+  height: 31.5
+  built: 1860
+relationships:
+  - type: part-of
+    target: /semantic/north-harbor.md
+provenance:
+  confidence: 0.95
+  statements:
+    - attribute: built
+      confidence: 0.4
+    - relationship: { type: part-of, target: /semantic/north-harbor.md }
+      confidence: 0.7
+```
+
+Each entry has a `confidence` from 0 to 1, and exactly one of these:
+
+| Key | The statement |
+| --- | --- |
+| `attribute` | The value of this field of the `entity` block (§7.6) |
+| `relationship` | The entry of `relationships` with this `type` and `target`, both written as there |
+
+The concept MUST have what an entry names, and two entries MUST NOT name the same statement.
+A tool that checks concepts SHOULD report both. `provenance.confidence` holds for every
+statement that is not in the list. `strength` (§8.5) says how strong a relationship is, not
+how certain it is.
+
+The JSON-LD holds the list as it is:
+
+```json
+"provenance": {
+  "confidence": 0.95,
+  "statements": [
+    { "attribute": "built", "confidence": 0.4 },
+    {
+      "relationship": { "type": "part-of", "target": "/semantic/north-harbor.md" },
+      "confidence": 0.7
+    }
+  ]
+}
+```
+
+In RDF, each entry is a node under `mif:statements` with its `mif:confidence`, and with
+`mif:aboutAttribute` or `mif:aboutRelationship`. With the context of the ontology (§14.3),
+the attribute is named by its address (§10.8.9), or by
+`https://mif-spec.dev/ns/undefined/<name>` if the ontology does not define it. With the MIF
+context alone, it is named by its text.
+
 ---
 
 ## 13. Conformance Levels
@@ -2734,6 +2791,7 @@ when it reads the field, keeps it, and writes it back.
 - Bi-temporal model
 - Decay functions
 - Optional W3C-PROV-aligned provenance layer
+- Confidence in one statement (§12.4)
 - Embedding references
 - Citations with rich metadata
 - Compression support
@@ -3244,6 +3302,10 @@ provenance:
   trustLevel: verified|user_stated|high_confidence|moderate_confidence|low_confidence|uncertain
   # Optional W3C-PROV-aligned layer (see §12.3): wasGeneratedBy, wasAttributedTo,
   # wasDerivedFrom, wasRevisionOf, invalidatedAtTime
+  # Optional confidence in one statement (see §12.4)
+  statements:
+    - attribute: string            # or relationship: {type: string, target: string}
+      confidence: 0.0-1.0
 
 embedding:
   model: string

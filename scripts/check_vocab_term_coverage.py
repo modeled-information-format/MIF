@@ -49,7 +49,7 @@ SCHEMA = json.loads((ROOT / "schema" / "mif.schema.json").read_text(encoding="ut
 
 
 # Terms whose schema property has no list of values, on purpose.
-WITHOUT_ENUM = {"relationships.type"}
+WITHOUT_ENUM = {"relationships.type", "statements.relationship.type"}
 
 
 def _schema_enum(prop: str) -> list[str] | None:
