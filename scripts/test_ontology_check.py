@@ -522,6 +522,7 @@ def test_an_entity_with_two_records_is_found_and_not_judged(bench):
     ("entity_type: ferry, entity_id: heron", ["forbidden-target"]),
     ("entity_type: ferry, entity_id: 'urn:mif:entity:ferry:heron'", ["forbidden-target"]),
     ("entity_type: ferry, entity_id: 'https://example.org/heron'", ["missing-target"]),
+    ("entity_type: ferry, entity_id: 'urn:example:heron'", ["missing-target"]),
     ("entity_id: heron", ["missing-target"]),
     ("entity_type: ferry, entity_id: ' '", ["missing-target"]),
 ])
@@ -530,6 +531,13 @@ def test_what_an_entity_id_names(bench, fields, codes):
     bench.record(entity=FERRY, links=[("moors-at", "urn:mif:entity:ferry:heron")])
     bench.record("heron", 2, entity=f"{{name: Heron, {fields}}}")
     assert [c for c, _ in bench.codes()] == codes
+
+
+def test_a_short_entity_id_can_contain_a_colon(bench):
+    bench.ontology("harbor", MOORS)
+    bench.record(entity=FERRY, links=[("moors-at", "urn:mif:entity:ferry:tag:001")])
+    bench.record("heron", 2, entity="{name: Heron, entity_type: ferry, entity_id: 'tag:001'}")
+    assert [c for c, _ in bench.codes()] == ["forbidden-target"]
 
 
 def test_a_symbolic_link_is_no_second_claim(bench):

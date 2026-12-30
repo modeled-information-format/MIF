@@ -1360,7 +1360,8 @@ that `type` and that `id`. The type in the target is in lowercase with hyphens, 
 
 A concept that describes the entity (§7.6) claims it too. Its `entity.entity_id` is the
 full identifier, or only the `<id>`: with `entity_type: harbor-pilot`, the short
-`entity_id: ada-reyes` names the same entity.
+`entity_id: ada-reyes` names the same entity. A value that starts with `urn:` or contains
+`://` is never a short form.
 
 A tool looks for the entity in the bundle that holds the relationship: in the records
 of `.mif/entities/`, and in the concepts that describe entities. It does not look in

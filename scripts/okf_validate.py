@@ -691,7 +691,7 @@ def _described_entity(concept: dict) -> str | None:
     if not isinstance(slug, str) or not slug.strip():
         return None
     slug = slug.strip()
-    if URI_SCHEME_RE.match(slug):
+    if slug.startswith("urn:") or "://" in slug:  # `tag:001` is a short one
         return slug if slug.startswith("urn:mif:entity:") else None
     return f"urn:mif:entity:{_entity_type_token(name.strip())}:{slug}" if isinstance(name, str) and name.strip() else None
 
