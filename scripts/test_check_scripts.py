@@ -94,6 +94,7 @@ def test_the_aliases_hold_the_context_of_each_ontology(vendor, tmp_path):
     vendor._build("v0.5.0", ["v0.5.0", "v0.4.0"])
     for name in ("latest", "v0"):
         assert sorted(f.name for f in (tmp_path / name).iterdir()) == ["a.context.jsonld", "a.ontology.jsonld", "a.ontology.yaml"]
+    assert (tmp_path / "a.context.jsonld").read_text() == "v0.5.0"  # the address that concepts name
 
 
 @pytest.mark.parametrize("setting", ["diff.noprefix=true", "diff.mnemonicPrefix=true", "core.quotePath=true", "color.ui=always", "diff.interHunkContext=9"])
