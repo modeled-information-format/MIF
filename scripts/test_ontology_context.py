@@ -147,6 +147,7 @@ def test_a_folder_that_cannot_be_used_is_an_error(folder, text, message):
 
 @pytest.mark.parametrize("second, form", [
     ("{ type: number }", None), ("{ type: string }", None), ("{ type: object }", "@json"), ("{ type: array, items: { type: number } }", "@json"), ("{}", "@json"),
+    ("{ type: [number, 'null'] }", "@json"), ("{ type: array, items: { type: [number, 'null'] } }", "@json"), ("{ type: array, items: [] }", "@json"),
 ])
 def test_a_name_with_two_forms_is_one_json_value(folder, second, form):
     change(folder / "ont/harbor.ontology.yaml", "relationships:", f"traits: {{ t: {{ fields: {{ depth: {second} }} }} }}\nrelationships:")
@@ -172,6 +173,19 @@ def expanded(contexts: Contexts, **concept: object) -> dict:
 
 NS = "https://mif-spec.dev/ns/"
 OWN = f"{NS}ontology/harbor/"
+
+
+@pytest.mark.parametrize("old, new, message", [
+    ("id: harbor", "id: [x]", "the id of the ontology must be text"),
+    ("  depth: 4", "  depth: 4\n  5: x", "the attribute '5' gets no address"),
+    ("entity:\n  name: North Quay\n  entity_type: berth\n  depth: 4", "entity: 5\nrelationships: 6\nprovenance: { statements: [7, { attribute: [8] }] }", ""),
+])
+def test_a_malformed_concept_does_not_stop_the_tool(folder, old, new, message):
+    change(folder / "bundle/quay.md", old, new)
+    code, _, err = run("mif_convert.py", "to-jsonld", folder / "bundle/quay.md", folder / "x.json", "--ontologies", folder / "ont")
+    assert code == 0 and message in err and "Traceback" not in err
+    err = run("mif_convert.py", "to-markdown", folder / "x.json", folder / "x.md", "--ontologies", folder / "ont")[2]
+    assert "Traceback" not in err
 
 
 def test_relationships_that_need_no_message(folder):

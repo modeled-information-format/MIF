@@ -175,8 +175,8 @@ def lost_jsonld_values(jsonld: dict, contexts: Any = None) -> list[tuple[str, st
             lost.append((f"the class {name!r} in @type", "put it under 'extensions' to keep it"))
     reference = jsonld.get("ontology")
     oid = reference.get("id") if isinstance(reference, dict) else None
-    own = {f"https://mif-spec.dev/ontologies/{oid}.context.jsonld"} if oid else set()
-    if contexts and oid in contexts.by_id:
+    own = {f"https://mif-spec.dev/ontologies/{oid}.context.jsonld"} if isinstance(oid, str) else set()
+    if contexts and own and oid in contexts.by_id:
         own.add(contexts.url(oid))
     context = jsonld.get("@context", [])
     for entry in context if isinstance(context, list) else [context]:

@@ -29,13 +29,13 @@ def _term(address: str, definitions: list[dict]) -> str | dict:
     its order. Anything else, also a name with two forms, is one JSON value, so nothing is lost."""
 
     def form(definition: object) -> str:
-        definition = definition if isinstance(definition, dict) else {}
-        items = definition.get("items")
-        if definition.get("type") in SCALARS:
+        def type_of(schema: object) -> str | None:  # `type` can also be a list, such as [string, "null"]
+            found = schema.get("type") if isinstance(schema, dict) else None
+            return found if isinstance(found, str) else None
+
+        if type_of(definition) in SCALARS:
             return "one"
-        if definition.get("type") == "array" and isinstance(items, dict) and items.get("type") in SCALARS:
-            return "list"
-        return "json"
+        return "list" if type_of(definition) == "array" and type_of(definition.get("items")) in SCALARS else "json"
 
     forms = {form(one) for one in definitions}
     if forms == {"one"}:
@@ -95,6 +95,8 @@ class Contexts:
         oid = reference.get("id") if isinstance(reference, dict) else None
         if oid is None:
             return None, []
+        if not isinstance(oid, str):
+            return None, [("ontology", f"the id of the ontology must be text, not {oid!r}")]
         absent = [oid] if oid not in self.by_id else self.addresses.missing(oid)
         if absent:
             return None, [("ontology", f"the ontology {', '.join(absent)} was not found, so the names of '{oid}' have no address in RDF")]
@@ -103,7 +105,7 @@ class Contexts:
         core = set(CORE_RELATIONSHIPS.values())
         named = [
             (f"entity.{name}", "attribute", name, attributes)
-            for name in (entity if isinstance(entity, dict) else {}) if name not in ENTITY_TERMS
+            for name in map(str, entity if isinstance(entity, dict) else {}) if name not in ENTITY_TERMS
         ]
         named += [
             (f"relationships.{name}", "relationship", name, relationships) for name in _types(concept.get("relationships"))
