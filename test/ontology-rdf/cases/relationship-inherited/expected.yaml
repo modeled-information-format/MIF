@@ -1,0 +1,11 @@
+description: A relationship that is inherited, or stated again further down, keeps the address of the ontology that it comes from
+graph:
+  mif:ontology/coast/relationship/tends:
+    schema:description:
+      - The keeper keeps this lighthouse lit
+      - As on every coast
+absent:
+  mif:ontology/harbor/relationship/tends:
+    schema:name: tends
+  mif:ontology/pier/relationship/tends:
+    schema:name: tends

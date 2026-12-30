@@ -1,0 +1,9 @@
+ontology:
+  id: harbor
+  version: "1.0.0"
+entity_types:
+  - name: lighthouse
+    base: semantic
+    mappings:
+      exactMatch: ["https://example.org/lights/Lighthouse"]
+      broadMatch: ["https://example.org/lights/Building", "https://example.org/lights/Landmark"]

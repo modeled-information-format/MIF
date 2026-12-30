@@ -67,6 +67,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   small bundles, each with the problems that a tool must report. They are data only, so
   that a tool in any language can use them. `okf_validate.py` passes them all
   ([#424](https://github.com/modeled-information-format/MIF/issues/424)).
+- **Cases for ontologies and records in RDF**, in `test/ontology-rdf/`: small ontologies and
+  records, each with the RDF that they lead to. They are data only, so that a tool in any
+  language can use them
+  ([#425](https://github.com/modeled-information-format/MIF/issues/425)).
 - **[Docs]**: the AI Memory profile maps MemPalace to MIF (§6.6; needs a Level 3
   implementation), with three examples in `profiles/ai-memory/examples/`.
 

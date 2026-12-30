@@ -1,0 +1,14 @@
+description: One relationship name in the records of two ontologies leads to two addresses, and a core relationship keeps its own
+graph:
+  urn:mif:00000000-0000-4000-8000-000000000001:
+    mif:relationships:
+      - has:
+          mif:relationshipType: { id: mif:ontology/harbor/relationship/tends }
+          mif:target: { id: urn:mif:00000000-0000-4000-8000-000000000003 }
+          mif:metadata: { json: { shift: night } }
+      - has:
+          mif:relationshipType: { id: mif:RelatesTo }
+  urn:mif:00000000-0000-4000-8000-000000000002:
+    mif:relationships:
+      has:
+        mif:relationshipType: { id: mif:ontology/orchard/relationship/tends }

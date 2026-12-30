@@ -1,0 +1,7 @@
+description: One of the nine core relationships keeps its MIF address, also where an ontology states it
+graph:
+  mif:RelatesTo:
+    schema:description: General association between records
+absent:
+  mif:ontology/harbor/relationship/relates-to:
+    schema:name: relates-to

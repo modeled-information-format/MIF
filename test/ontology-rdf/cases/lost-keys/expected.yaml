@@ -1,0 +1,12 @@
+description: Each key that the JSON-LD of an ontology has no place for is named
+lost:
+  - { ontology: harbor, key: ontology.license }
+  - { ontology: harbor, key: contact }
+  - { ontology: harbor, key: namespaces._semantic.owner }
+  - { ontology: harbor, key: namespaces._semantic/harbors.color }
+  - { ontology: harbor, key: entity_types.lighthouse.source_vocab }
+  - { ontology: harbor, key: entity_types.lighthouse.source_class }
+  - { ontology: harbor, key: traits.tracked.since }
+  - { ontology: harbor, key: relationships.tends.inverse }
+  - { ontology: harbor, key: discovery.strategies }
+  - { ontology: harbor, key: 'discovery.patterns[0].weight' }

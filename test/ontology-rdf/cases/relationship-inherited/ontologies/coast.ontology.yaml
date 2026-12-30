@@ -1,0 +1,13 @@
+ontology:
+  id: coast
+  version: "1.0.0"
+entity_types:
+  - name: keeper
+    base: semantic
+  - name: lighthouse
+    base: semantic
+relationships:
+  tends:
+    description: The keeper keeps this lighthouse lit
+    from: [keeper]
+    to: [lighthouse]

@@ -1,0 +1,19 @@
+ontology:
+  id: harbor
+  version: "1.0.0"
+entity_types:
+  - name: lighthouse
+    base: semantic
+    traits: [tracked]
+    schema:
+      properties:
+        height: { type: number }
+        lit: { type: boolean }
+        signals: { type: array, items: { type: string } }
+        lamp: { type: object }
+        repairs: { type: array, items: { type: object } }
+        note: { description: A field without a type }
+traits:
+  tracked:
+    fields:
+      status: { type: string, enum: [lit, dark] }

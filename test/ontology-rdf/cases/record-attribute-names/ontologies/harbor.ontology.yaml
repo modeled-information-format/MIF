@@ -1,0 +1,12 @@
+ontology:
+  id: harbor
+  version: "1.0.0"
+entity_types:
+  - name: lighthouse
+    base: semantic
+    schema:
+      properties:
+        name: { type: string }
+        title: { type: string }
+        id: { type: string }
+        type: { type: string }

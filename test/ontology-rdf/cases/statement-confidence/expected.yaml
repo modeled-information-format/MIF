@@ -1,0 +1,32 @@
+description: A certain and an uncertain statement of one record keep their own confidence in RDF
+graph:
+  urn:mif:00000000-0000-4000-8000-000000000001:
+    mif:provenance:
+      has:
+        mif:confidence: 0.9
+        mif:statements:
+          - has:
+              mif:aboutAttribute: { id: mif:ontology/harbor/attribute/height }
+              mif:confidence: 1
+          - has:
+              mif:aboutAttribute: { id: mif:ontology/harbor/attribute/built }
+              mif:confidence: 0.4
+          - has:
+              mif:aboutAttribute: { id: schema:name }
+              mif:confidence: 0.8
+  urn:mif:00000000-0000-4000-8000-000000000002:
+    mif:provenance:
+      has:
+        mif:statements:
+          - has:
+              mif:confidence: 0.25
+              mif:aboutRelationship:
+                has:
+                  mif:relationshipType: { id: mif:ontology/harbor/relationship/tends }
+                  mif:target: { id: urn:mif:00000000-0000-4000-8000-000000000001 }
+          - has:
+              mif:confidence: 0
+              mif:aboutRelationship:
+                has:
+                  mif:relationshipType: { id: mif:RelatesTo }
+                  mif:target: { id: "https://example.org/light.md" }

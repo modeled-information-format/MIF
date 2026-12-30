@@ -1,0 +1,16 @@
+# Cases that yaml2jsonld.py and mif_convert.py do not pass yet. Take a case off the list when it passes.
+- lost-keys
+- mapping-attribute
+- mapping-entity-type
+- mapping-relationship
+- own-address
+- record-attribute-names
+- record-attributes
+- record-lost-attribute
+- record-relationships
+- relationship-address
+- relationship-core
+- relationship-inherited
+- relationship-metadata
+- relationship-two-parents
+- statement-confidence

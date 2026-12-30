@@ -1,0 +1,9 @@
+description: Two ontologies with one relationship name define it at two addresses
+graph:
+  mif:ontology/harbor/relationship/tends:
+    schema:description: The keeper keeps this lighthouse lit
+  mif:ontology/orchard/relationship/tends:
+    schema:description: The gardener waters and prunes this tree
+absent:
+  mif:relationship/tends:
+    schema:name: tends
