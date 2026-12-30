@@ -1,0 +1,13 @@
+ontology:
+  id: harbor
+  version: "1.0.0"
+  base_uri: https://example.org/coast/
+entity_types:
+  - name: lighthouse
+    base: semantic
+    schema:
+      properties:
+        height: { type: number }
+relationships:
+  tends:
+    description: The keeper keeps this lighthouse lit

@@ -1,0 +1,17 @@
+description: Where two unrelated parents state one base_uri, a name that both define has one address, and the ontology that joins them keeps it
+graph:
+  https://example.org/coast/relationship/tends:
+    schema:description:
+      - The keeper keeps this lighthouse lit
+      - The gardener waters this tree
+      - The islander looks after this
+  urn:mif:00000000-0000-4000-8000-000000000001:
+    mif:relationships:
+      has:
+        mif:relationshipType: { id: "https://example.org/coast/relationship/tends" }
+    mif:entity:
+      has:
+        https://example.org/coast/attribute/height: 31.5
+absent:
+  mif:ontology/island/relationship/tends:
+    schema:name: tends

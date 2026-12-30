@@ -1,0 +1,7 @@
+ontology:
+  id: island
+  version: "1.0.0"
+  extends: [harbor, orchard]
+relationships:
+  tends:
+    description: The islander looks after this

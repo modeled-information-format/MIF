@@ -45,7 +45,7 @@ class Addresses:
 
     def __init__(self, by_id: dict[str, dict]) -> None:
         self.by_id = by_id
-        self._owners: dict[tuple[str, str], dict[str, str]] = {}
+        self._found: dict[tuple[str, str], dict[str, str]] = {}
 
     def _parents(self, oid: str) -> list[str]:
         return (self.by_id[oid].get("ontology", self.by_id[oid]) or {}).get("extends") or []
@@ -75,37 +75,35 @@ class Addresses:
 
     def relationships(self, oid: str) -> dict[str, str]:
         """The address of each relationship of the chain, by name."""
-        owners = self._owner_of_each(oid, "relationship")
-        return {name: CORE_RELATIONSHIPS.get(name) or self._address(owner, "relationship", name) for name, owner in owners.items()}
+        return self._address_of_each(oid, "relationship")
 
     def attributes(self, oid: str) -> dict[str, str]:
         """The address of each attribute of the chain, by name."""
-        owners = self._owner_of_each(oid, "attribute")
-        return {name: ENTITY_TERMS.get(name) or self._address(owner, "attribute", name) for name, owner in owners.items()}
-
-    def _address(self, oid: str, kind: str, name: str) -> str:
-        return f"{self.base(oid)}{kind}/{quote(name, safe='')}"
+        return self._address_of_each(oid, "attribute")
 
     def _own_names(self, oid: str, kind: str) -> list[str]:
         if kind == "relationship":
             return list(self.by_id[oid].get("relationships") or {})
         return [name for name, _ in own_attributes(self.by_id[oid])]
 
-    def _owner_of_each(self, oid: str, kind: str) -> dict[str, str]:
-        """{name: the ontology that gives it its address}. A name keeps the address that it has
-        in the parents. Where they give it different ones, this ontology gives it its own."""
-        if (oid, kind) in self._owners:
-            return self._owners[oid, kind]
-        self._owners[oid, kind] = {}  # for a chain that leads back here, which is an error elsewhere
+    def _address_of_each(self, oid: str, kind: str) -> dict[str, str]:
+        """A name keeps the address that it has in the parents. Where they give it different
+        ones, this ontology gives it its own."""
+        if (oid, kind) in self._found:
+            return self._found[oid, kind]
+        self._found[oid, kind] = {}  # for a chain that leads back here, which is an error elsewhere
         parents = [p for p in self._parents(oid) if p in self.by_id]
         # A parent that another parent extends adds nothing: the other one has read it.
         parents = [p for p in parents if not any(p in self._above(q) and q not in self._above(p) for q in parents)]
         given: dict[str, set[str]] = {}
         for parent in parents:
-            for name, owner in self._owner_of_each(parent, kind).items():
-                given.setdefault(name, set()).add(owner)
-        owners = {name: next(iter(found)) if len(found) == 1 else oid for name, found in given.items()}
-        for name in self._own_names(oid, kind):
-            owners.setdefault(name, oid)
-        self._owners[oid, kind] = owners
-        return owners
+            for name, address in self._address_of_each(parent, kind).items():
+                given.setdefault(name, set()).add(address)
+        fixed = CORE_RELATIONSHIPS if kind == "relationship" else ENTITY_TERMS
+        addresses = {}
+        for name in [*given, *self._own_names(oid, kind)]:
+            inherited = given.get(name, set())
+            own = f"{self.base(oid)}{kind}/{quote(name, safe='')}"
+            addresses[name] = fixed.get(name) or (next(iter(inherited)) if len(inherited) == 1 else own)
+        self._found[oid, kind] = addresses
+        return addresses
