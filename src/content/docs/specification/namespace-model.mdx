@@ -200,7 +200,9 @@ They enable domain-specific customization while maintaining MIF compatibility.
 
 Ontologies are defined in YAML files with optional JSON-LD export. The YAML file is the
 source, and `scripts/yaml2jsonld.py` makes the export. An export made with version 1.6.0
-or earlier leaves out `extends`, `content_patterns`, and `file_patterns`:
+or earlier leaves out `extends`, `content_patterns`, and `file_patterns`. A tool that makes the
+export MUST name each key that it does not carry, and where the key stands. In `yaml2jsonld.py`
+this is a warning, and an error with `--strict`:
 
 ```text
 .mif/ontologies/

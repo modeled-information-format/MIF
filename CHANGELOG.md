@@ -67,6 +67,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   small bundles, each with the problems that a tool must report. They are data only, so
   that a tool in any language can use them. `okf_validate.py` passes them all
   ([#424](https://github.com/modeled-information-format/MIF/issues/424)).
+- **`yaml2jsonld.py` names each key that it does not carry** into JSON-LD, such as
+  `source_vocab`, in a warning. With `--strict` it writes no such file and exits 1 (§10.8.1,
+  ADR-031, proposed).
 - **Cases for ontologies and records in RDF**, in `test/ontology-rdf/`: small ontologies and
   records, each with the RDF that they lead to. They are data only, so that a tool in any
   language can use them
