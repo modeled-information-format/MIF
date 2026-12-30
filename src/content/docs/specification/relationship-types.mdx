@@ -110,12 +110,12 @@ is written as the ontology names it, in lowercase with hyphens and without a pre
 its meaning. A name with an underscore does not match the token pattern above, so a concept
 cannot use it.
 
-In RDF, such a name becomes an address in the MIF namespace, for example
-`https://mif-spec.dev/ns/located-on`. The MIF vocabulary does not define that address,
-and two ontologies that use one name for different things get the same one. A tool that
-reads the RDF needs the concept's `ontology` reference to tell them apart. A name that is
-a term of the MIF context, such as `author`, gets the address of that term instead, so an
-ontology SHOULD NOT use one.
+In RDF, such a name has an address of its ontology ([Mappings and Addresses](/specification/namespace-model/#mappings-and-addresses)), if the JSON-LD document names
+the context of that ontology ([The Context of an Ontology](/specification/json-ld-context/#the-context-of-an-ontology)). With the MIF context alone, it becomes an address in
+the MIF namespace, for example `https://mif-spec.dev/ns/located-on`. The MIF vocabulary does
+not define that address, and two ontologies that use one name for different things get the
+same one. A name that is a term of the MIF context, such as `author`, then gets the address
+of that term.
 
 ### Core Relationship Types (Recommended)
 

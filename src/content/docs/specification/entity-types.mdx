@@ -268,10 +268,12 @@ entity:
 
 The ontology describes these fields, and a tool that has the ontology MAY check them.
 The MIF schema checks only the three fields in the table. All fields are in the JSON-LD
-document. In RDF that is made from it, the name of a field decides:
+document. What is in the RDF that is made from it depends on the contexts that the document
+names:
 
-- A name that is not a term of the MIF context, such as `acres`, is left out.
-- A name that is a MIF term, such as `summary`, gets the meaning of that term.
-- An ontology SHOULD NOT name a field `id` or `type`. In JSON-LD, `id` is the identifier
-  of the entity and `type` is its class, not values. If one of them is not text, the
-  whole concept cannot be converted to RDF.
+- With the context of its ontology ([The Context of an Ontology](/specification/json-ld-context/#the-context-of-an-ontology)), each field that the ontology defines has an
+  address of its own ([Mappings and Addresses](/specification/namespace-model/#mappings-and-addresses)), whatever its name is.
+- With the MIF context alone, a name that is not a MIF term, such as `acres`, is left out,
+  and one that is, such as `summary`, gets the meaning of that term. `id` is then the
+  identifier of the entity and `type` its class. If one of them is not text, the whole
+  concept cannot be converted to RDF. An ontology SHOULD NOT use these two names.

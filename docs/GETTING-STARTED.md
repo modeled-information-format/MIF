@@ -330,6 +330,17 @@ python scripts/yaml2jsonld.py .mif/ontologies/my-project.ontology.yaml
 python scripts/yaml2jsonld.py --all --path .mif/ontologies
 ```
 
+To bring the attributes and relationships of your ontology into RDF, make its context, and
+let your concepts name it:
+
+```bash
+python scripts/yaml2jsonld.py --all --context --path .mif/ontologies
+python scripts/mif_convert.py emit-jsonld my-bundle --out-dir jsonld --ontologies .mif/ontologies
+```
+
+[SPECIFICATION.md §14.3](../SPECIFICATION.md#143-the-context-of-an-ontology) says where such a
+context is looked for, and what to do when it is not published.
+
 ## Next Steps
 
 - Build a whole bundle and check it: [the tutorial](./TUTORIAL-first-bundle.md)

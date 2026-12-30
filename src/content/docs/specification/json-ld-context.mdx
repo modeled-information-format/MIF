@@ -37,3 +37,61 @@ Two values are not absolute identifiers: a bundle-relative `target`, and a short
 `ontology.id` such as `mif-base`. JSON-LD expands them against the address of the
 document, so the result depends on where the document is. Read them from the JSON values,
 not from the expanded form.
+
+### The Context of an Ontology
+
+The MIF context has no terms for what an ontology defines. A second context, made from the
+ontology and all that it extends, gives its attributes and relationships their addresses
+([Mappings and Addresses](/specification/namespace-model/#mappings-and-addresses)). It is at one of these addresses, which do not depend on the version:
+
+| The ontology | Address of its context |
+| --- | --- |
+| Has no `base_uri` | `https://mif-spec.dev/ontologies/<id>.context.jsonld` |
+| Has a `base_uri` | `<base_uri>context.jsonld` |
+
+A projection MAY name this context. It comes after the MIF context and before the prefixes of
+the bundle ([Custom Relationship Types](/specification/relationship-types/#custom-relationship-types)):
+
+```json
+{
+  "@context": [
+    "https://mif-spec.dev/schema/context.jsonld",
+    "https://mif-spec.dev/ontologies/harbor.context.jsonld"
+  ],
+  "@type": "Concept",
+  "ontology": { "id": "harbor", "version": "1.0.0" },
+  "entity": { "name": "Low Light", "entity_type": "lighthouse", "height": 31.5 }
+}
+```
+
+In Markdown nothing changes: `ontology.id` already names the ontology, so this address is
+derived, as the rest of the projection is. The RDF of this concept has the height at
+`https://mif-spec.dev/ns/ontology/harbor/attribute/height`.
+
+```bash
+python scripts/yaml2jsonld.py --context harbor.ontology.yaml     # makes harbor.context.jsonld
+python scripts/mif_convert.py emit-jsonld <bundle> --out-dir jsonld --ontologies <folder>
+```
+
+A tool that makes RDF needs the file behind each context. Where nothing is published at the
+address, such as for a private ontology, it uses a stored copy ([Context Definition](#context-definition)). Without one, the
+conversion fails.
+
+How a value reaches RDF depends on how the ontology defines the attribute:
+
+| Definition | In RDF |
+| --- | --- |
+| `string`, `number`, `integer`, or `boolean` | A literal |
+| An `array` with `items` of one of these types | An RDF list, in the same order |
+| Anything else, or two definitions of one name with different forms | One JSON value |
+
+A tool that names the context MUST say which attributes and relationships of the concept get
+no address of the ontology: one that the ontology does not define, and one whose name JSON-LD
+cannot use, because it has a colon or a slash or looks like `@name`. The core relationships
+([Core Relationship Types (Recommended)](/specification/relationship-types/#core-relationship-types-recommended)) and types with a prefix of the bundle ([Custom Relationship Types](/specification/relationship-types/#custom-relationship-types)) need none. An attribute that the ontology
+does not define is left out of RDF, also if its name is a MIF term. Only a name with a colon,
+such as `a:b`, stays in RDF, because JSON-LD reads it as an address. When the ontology or one of its chain is missing, the tool MUST
+say so, and MUST NOT name a context. In `mif_convert.py` these are warnings, and errors with
+`--strict`.
+
+The records in a [Container Profile](https://github.com/modeled-information-format/MIF/blob/main/docs/CONTAINER-PROFILE.md) file have no context of an ontology.

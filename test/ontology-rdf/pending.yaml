@@ -1,8 +1,2 @@
 # Cases that yaml2jsonld.py and mif_convert.py do not pass yet. Take a case off the list when it passes.
-- own-address
-- record-attribute-names
-- record-attributes
-- record-lost-attribute
-- record-relationships
-- relationship-two-parents
 - statement-confidence
