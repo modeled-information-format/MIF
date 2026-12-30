@@ -34,7 +34,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **A trait takes over the `requires` of every trait that it extends.** A concept needs
     those MIF fields too. No published ontology has a trait that extends another one, so
     nothing changes for them.
-  - **Namespaces are inherited.**
+  - **An empty `from` or `to` sets no limit**, as when it is absent. In a chain it also
+    replaces an inherited list.
+  - **Namespaces are inherited.** The `description` and `type_hint` of a path come from the
+    nearest ontology that states them.
+  - **Discovery patterns are inherited.** An ontology's own patterns add to them.
   - **`semantic`, `episodic` and `procedural` as the root of a namespace** mean the same with
     and without the underscore (§10.2). An organization cannot use these names as its root.
 - **The specification lists the problems that a check of a concept against its ontology

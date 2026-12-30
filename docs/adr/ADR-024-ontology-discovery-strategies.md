@@ -1,6 +1,6 @@
 ---
 title: "Discovery Strategies in an Ontology"
-description: "An ontology may name routes through its relationships, as discovery.strategies, and describe them, as discovery.description. Both fields are in use in a published ontology, but no schema defines them and its JSON-LD projection drops them. Also: an absent from or to of a relationship definition sets no restriction, and an empty one is refused."
+description: "An ontology may name routes through its relationships, as discovery.strategies, and describe them, as discovery.description. Both fields are in use in a published ontology, but no schema defines them and its JSON-LD projection drops them. Also: an absent or empty from or to of a relationship definition sets no restriction."
 type: adr
 category: architecture
 tags:
@@ -9,7 +9,7 @@ tags:
   - schema
 status: proposed
 created: 2026-12-17
-updated: 2026-12-27
+updated: 2026-12-29
 author: MIF Maintainers
 project: MIF
 technologies:
@@ -166,8 +166,7 @@ crossed from either end. An entry may state one direction.
 
 - The `discovery` block of the published ontology is valid as it is, and the
   set admits every step that its four descriptions name.
-- Additive for an ontology that has neither key, or has them in this shape,
-  and no empty `from` or `to` in a relationship definition.
+- Additive for an ontology that has neither key, or has them in this shape.
 
 **Disadvantages**:
 
@@ -210,8 +209,8 @@ Not chosen. `follow` names relationship types only.
 
 ### Option 6: Read an empty `from` or `to` as absent
 
-Added on 2026-12-27. The owner has not decided it. It is about one point of Option 4 and
-goes with any of the others.
+Added on 2026-12-27, and chosen by the owner on 2026-12-29. It is about one point of Option 4
+and goes with any of the others.
 
 **Description**: The schema goes on accepting an empty list. The specification says that an
 empty `from` or `to` means the same as an absent one: any entity type is allowed.
@@ -238,10 +237,6 @@ empty `from` or `to` means the same as an absent one: any entity type is allowed
 - **Ecosystem Risk**: Low.
 
 ## Decision
-
-> **To settle before this record is accepted:** the refusal of an empty `from` or `to`,
-> below, or Option 6. The refusal makes the published `mif-base` invalid, on which other
-> ontologies build.
 
 `discovery` MAY have:
 
@@ -285,13 +280,10 @@ direction:
   defined so nor a core type. Where the type that it reports is a declared
   inverse, it SHOULD name the type to use with `direction: incoming`.
 - A `from` or a `to` that is absent sets no restriction: any entity type is
-  allowed at that end. A `from` or a `to` that is present names at least one
-  entity type: the schema refuses an empty list. An empty list would mean "no
-  type" in the YAML form and nothing at all in the projection, where `from`
-  and `to` are sets of `rdfs:domain` and `rdfs:range` and an empty set leaves
-  no statement, which a reader takes for no restriction. So the two forms
-  would say opposite things, and the empty list is not allowed in either.
-  The specification says this where it defines the two (§10.8).
+  allowed at that end. An empty one means the same (Option 6), in the YAML form
+  and in the projection, where an empty set of `rdfs:domain` or `rdfs:range`
+  leaves no statement. The specification says this in §10.8.8, and ADR-030 what
+  an empty list does to an inherited one.
 - A route admits types and directions. It does not change what a relationship
   definition allows as `from` and `to`. A step in a route's description that
   no definition allows finds no relationship in a valid bundle, and is for the
@@ -359,7 +351,7 @@ answered each on 2026-12-18. The record is still proposed: these answers
 settle its content, and accepting it is a separate step.
 
 1. A plain name in `follow`: the type may be crossed from either end. An entry with a direction narrows it.
-2. An empty `from` or `to`: not allowed. The schema refuses it, and an absent one sets no restriction. The owner first chose that an empty list allows no type, and changed that on the same day when review showed that the projection cannot carry it. `mif-base` drops its empty lists for `relates-to`, `supersedes`, and `derived-from`.
+2. **Replaced on 2026-12-29 by Option 6: an empty list sets no restriction.** The answer of 2026-12-18 was: An empty `from` or `to`: not allowed. The schema refuses it, and an absent one sets no restriction. The owner first chose that an empty list allows no type, and changed that on the same day when review showed that the projection cannot carry it. `mif-base` drops its empty lists for `relates-to`, `supersedes`, and `derived-from`.
 3. `kiro-traceability`: `design-spec` is added to the `from` of `realized-by` in the `mif-docs` ontology. The description of the route stays.
 4. Version: the next minor version, with the change named under "Changed" in the changelog. Not held for a major version. Version 1.6.0 was released without it, so this now means a minor version after the record is accepted.
 
@@ -382,11 +374,6 @@ settle its content, and accepting it is a separate step.
    schema defines the two keys, such an ontology fails validation. `mif-docs`
    at `301d240`, the use that this decision was read from, has the shape of
    this decision. No other ontology was checked for either key.
-4. An ontology with an empty `from` or `to` in a relationship definition is
-   valid today and fails the new schema. Of the 30 published ontologies, one
-   has such lists: `mif-base`, for `relates-to`, `supersedes`, and
-   `derived-from`. It is extended by 11 others directly, so its correction
-   comes first, in the same release.
 
 ### Neutral
 
@@ -395,7 +382,7 @@ settle its content, and accepting it is a separate step.
    minor version of the specification, with a schema mirror of its own
    (ADR-016). Released mirrors are not edited. The change is not only an
    addition: the schema begins to check two keys that it leaves open today
-   (Negative 3), and to refuse an empty `from` or `to` (Negative 4). `CONTRIBUTING.md` ("Backward Compatibility") asks a major version for a
+   (Negative 3). `CONTRIBUTING.md` ("Backward Compatibility") asks a major version for a
    breaking change. The owner of the specification decided on 2026-12-18 that it goes into a
    minor version, after the record is accepted, named under "Changed" in the changelog.
 
@@ -419,8 +406,7 @@ Not implemented. If accepted, the change touches:
   `schema/ontology/README.md`, which asks for both on a change of the ontology
   schema
 - `CHANGELOG.md`: an entry under "Added", and one under "Changed" for the two
-  keys that the schema begins to check and for the empty `from` or `to` that
-  it begins to refuse
+  keys that the schema begins to check
 - The `ontologies` repository: its projections, generated again. The
   `discovery` block of `mif-docs` is valid under this decision as it is
   written, and MAY state directions. One step that its descriptions name is
@@ -430,14 +416,7 @@ Not implemented. If accepted, the change touches:
   steps of `realized-by` and `depends-on` are allowed. The steps of
   `supersedes`, `derived-from`, and `relates-to` rest on `mif-base`, which
   `mif-docs` extends and which defines the three with an empty `from` and an
-  empty `to`. Under this decision the schema refuses an empty list, so
-  `mif-base` drops the two lists from each of the three definitions, which
-  leaves them without a restriction. Until it does, `mif-base` fails the new
-  schema. No other published ontology has an empty `from` or `to`
-- `schema/ontology/ontology.schema.json`: also `minItems: 1` on the `from`
-  and the `to` of a relationship definition
-- `SPECIFICATION.md` §10.8: that an absent `from` or `to` sets no
-  restriction, and that an empty one is not allowed
+  empty `to`, so without a restriction
 
 ## Related Decisions
 

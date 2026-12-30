@@ -2208,8 +2208,8 @@ ontology:
   extends: [shared-universe]
 ```
 
-An ontology inherits the namespaces, entity types, traits and relationships of
-every ontology it extends, directly or through another. `harbor-story` MAY use an
+An ontology inherits the namespaces, entity types, traits, relationships and
+discovery patterns of every ontology it extends, directly or through another. `harbor-story` MAY use an
 entity type that `shared-universe` declares without declaring it again.
 
 The chain is read parents first:
@@ -2227,7 +2227,7 @@ When two ontologies of a chain define the same name:
 | Entity type | The one read later, as a whole |
 | Trait | The one read later, as a whole |
 | Relationship | For each field, the one in the nearest ontology that states the field |
-| Namespace | A path is declared when at least one ontology of the chain declares it |
+| Namespace | A path is declared when at least one ontology of the chain declares it. For its `description` and `type_hint`, the one in the nearest ontology that states it |
 
 ##### Entity Types
 
@@ -2268,7 +2268,8 @@ inherited ones, define a trait with a new name that extends the inherited one.
 Each field of a relationship, such as `from`, `to` or `symmetric`, is resolved
 on its own:
 
-- A field is stated where it is written. A default is not a statement.
+- A field is stated where it is written. A default is not a statement. An empty
+  `from` or `to` is one: it takes away an inherited limit (§10.8.8).
 - A statement in an ontology comes before a statement in an ontology that it
   extends, directly or through another.
 - Where the statements that are left give the same value, that value holds. The
@@ -2304,6 +2305,20 @@ under `namespaces`. A path below a declared one is not declared by it: where
 `_semantic/harbors` is listed and has no children, `_semantic/harbors/north` is
 not declared.
 
+An ontology MAY declare an inherited path again. Its `description` and its
+`type_hint` are each resolved on their own: a statement in an ontology comes before
+a statement in an ontology that it extends, and what it leaves out is inherited.
+Two unrelated ontologies that describe a path differently are no conflict to
+report. This version does not say which `type_hint` holds when two unrelated
+ontologies state different ones.
+
+##### Discovery Patterns
+
+An ontology uses the discovery patterns (§10.8.4) of every ontology of its chain. Its
+own patterns add to the inherited ones. This version does not say what holds when
+two ontologies of a chain give one pattern different suggestions, or how `enabled`
+and `confidence_threshold` apply to inherited patterns.
+
 ##### Using the Chain
 
 A chain MAY be any depth.
@@ -2319,8 +2334,6 @@ the ontologies it extends. A reader resolves the chain by the same rules.
 
 A tool that checks concepts against their ontologies MUST report a missing ontology and a
 conflict, as §4.3 says.
-
-This section does not say whether discovery patterns are inherited.
 
 #### 10.8.8 Relationships
 
@@ -2338,8 +2351,8 @@ relationships:
 | Key | Required | Description |
 | --- | --- | --- |
 | `description` | No | What the relationship means |
-| `from` | No | Entity types that the relationship can start from |
-| `to` | No | Entity types that it can lead to |
+| `from` | No | Entity types that the relationship can start from. An empty list allows any |
+| `to` | No | Entity types that it can lead to. An empty list allows any |
 | `symmetric` | No | `true` when the relationship holds in both directions |
 
 A symmetric relationship may run against `from` and `to`: it may also start from
@@ -2352,7 +2365,9 @@ that holds the relationship says what `from` and `to` are. An end fits when its 
 or a type that it is a subtype of (§7.3.1), is in the list. A subtype counts if the chain of
 that ontology or the chain of the ontology that the end itself names defines it.
 
-An absent `from` or `to` sets no limit. This version does not say what an empty list means.
+An absent `from` or `to` sets no limit, and neither does an empty list: the relationship may
+start from, or lead to, any entity type. In a chain the two differ: an empty list replaces an
+inherited one, and an absent one leaves it as it is (§10.8.7).
 
 A concept uses the name as its relationship `type` (§8.1.1), so a name SHOULD be in
 lowercase with hyphens, not underscores. `schema/ontology/ontology.schema.json` is the

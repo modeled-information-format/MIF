@@ -32,7 +32,8 @@ related:
 
 ## Status
 
-Accepted (amended 2026-12-29: `requires` of an extended trait; see Amendment section)
+Accepted (amended 2026-12-29: `requires` of an extended trait; empty `from` and `to`, discovery
+patterns, and the fields of a namespace; see Amendment section)
 
 ## Context
 
@@ -297,6 +298,33 @@ The rest of this record stays as it is, and the text above is kept as written.
 **Rationale for amendment:** a trait already takes over the fields of a trait that it
 extends, and two tools could judge one concept differently. Decided by the owner on
 2026-12-29.
+
+### 2026-12-29: empty `from` and `to`, discovery patterns, and the fields of a namespace
+
+This record left these three points open (Neutral 3). They are now decided:
+
+- An empty `from` or `to` sets no limit, as when it is absent. It is written, so it is a
+  statement: it replaces an inherited list, and differs from a list with types in an
+  unrelated parent.
+- An ontology uses the discovery patterns of every ontology of its chain. Its own add to them.
+- The `description` and the `type_hint` of a namespace path are each taken from the nearest
+  ontology that states them. Two unrelated ontologies that describe a path differently are no
+  conflict to report.
+
+Still not decided: which `type_hint` holds when two unrelated ontologies state different ones;
+what holds when two ontologies of a chain give one pattern different suggestions; and how
+`enabled` and `confidence_threshold` apply to inherited patterns.
+
+The rest of this record stays as it is, and the text above is kept as written.
+
+**Effect:** no result of the reference check changes, because it already read an empty list as
+no limit. Of the 30 published ontologies, `mif-base` has 8 empty lists, and 29 inherit
+patterns. No tool in this repository suggests entity types from patterns. The published
+chains declare 5 paths again with another `description`, and none with another `type_hint`.
+
+**Rationale for amendment:** `mif-base` already uses an empty list for "any entity type", and
+the published ontologies already count on inherited patterns. Decided by the owner on
+2026-12-29. ADR-024, which is proposed, now has the same rule for an empty list.
 
 ## Audit
 

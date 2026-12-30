@@ -31,7 +31,7 @@
         },
         "extends": {
           "type": "array",
-          "description": "List of ontology IDs this ontology extends. It inherits their namespaces, entity types, traits and relationships, across the whole chain. An entity type or a trait defined again replaces the inherited one completely; a relationship defined again changes only the fields it states (SPECIFICATION.md 10.8.7)",
+          "description": "List of ontology IDs this ontology extends. It inherits their namespaces, entity types, traits, relationships and discovery patterns, across the whole chain. An entity type or a trait defined again replaces the inherited one completely; a relationship defined again changes only the fields it states (SPECIFICATION.md 10.8.7)",
           "items": {
             "type": "string",
             "pattern": "^[a-z][a-z0-9-]*$"
@@ -255,14 +255,14 @@
         },
         "from": {
           "type": "array",
-          "description": "Entity types that can be the source",
+          "description": "Entity types that can be the source. An empty list allows any",
           "items": {
             "type": "string"
           }
         },
         "to": {
           "type": "array",
-          "description": "Entity types that can be the target",
+          "description": "Entity types that can be the target. An empty list allows any",
           "items": {
             "type": "string"
           }

@@ -50,11 +50,10 @@ Some rules hold for all cases:
 - A record that names no ontology has none of these problems.
 - If there is no ontology or no record at all, that is the only problem.
 
-The cases leave three things out. A cycle in `extends` makes the ontologies themselves
+The cases leave two things out. A cycle in `extends` makes the ontologies themselves
 unusable, as a file that is not valid does; a tool must still not run without end on one.
-No value depends on a `format`, such as `date`, because JSON Schema leaves it to each
-tool whether to check it. And the specification leaves open what an empty `from` or `to`
-means (§10.8.8).
+And no value depends on a `format`, such as `date`, because JSON Schema leaves it to each
+tool whether to check it.
 
 ## Use the cases in another tool
 
