@@ -58,6 +58,8 @@ npx ajv validate -s schema/citation.schema.json -r "schema/definitions/*.schema.
 - Breaking changes require major version bump
 - A minor version MAY refuse a value that the specification never allowed, if the changelog
   names it. This is no breaking change
+- A change that alters only the RDF made from MIF documents or ontologies, while every valid
+  record stays valid, MAY be part of a minor version. The changelog MUST call it "Breaking for RDF"
 - Use conformance levels to add features progressively
 
 ### Documentation Requirements
