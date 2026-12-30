@@ -243,7 +243,7 @@ class Ontologies:
         values = [entry(one)[field] for one in nearest]
         if field in ("from", "to"):  # the order has no meaning
             values = [sorted(set(value)) for value in values]
-        compared = [{way: sorted(set(texts)) for way, texts in value.items()} for value in values] if field == "phrases" else values
+        compared = [{way: sorted({" ".join(text.lower().split()) for text in texts}) for way, texts in value.items()} for value in values] if field == "phrases" else values
         if not all(_same(value, compared[0]) for value in compared):
             return None, True
         return (values[0] if values else None), False

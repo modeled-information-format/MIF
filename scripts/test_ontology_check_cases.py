@@ -217,16 +217,20 @@ def pending_faults(suite: Path, check) -> list[str]:
     return faults
 
 
+def _plain(phrases: dict) -> dict:
+    return {way: sorted(text.lower() for text in texts) for way, texts in phrases.items()}
+
+
 def phrases_fault(suite: Path, name: str) -> str | None:
-    """Whether _ontology_check.py uses other phrases than the case says. Their order does not count."""
+    """Whether _ontology_check.py uses other phrases than the case says. Order and upper case do not count."""
     case, found = suite / "cases" / name, {}
     expected = load(case / "expected.yaml").get("phrases") or {}
     ontologies = _ontology_check.load(case / "ontologies")[0]
     for oid, relationships in expected.items():
         for relationship in relationships:
             used = ontologies.phrases(oid, relationship)[0]
-            found.setdefault(oid, {})[relationship] = {way: sorted(texts) for way, texts in used.items()}
-    wanted = {o: {r: {way: sorted(texts) for way, texts in p.items()} for r, p in rs.items()} for o, rs in expected.items()}
+            found.setdefault(oid, {})[relationship] = _plain(used)
+    wanted = {o: {r: _plain(p) for r, p in rs.items()} for o, rs in expected.items()}
     return None if found == wanted else f"{name}: {found} is used, not {wanted}"
 
 

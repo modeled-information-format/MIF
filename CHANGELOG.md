@@ -14,10 +14,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **An ontology can hold the ordinary words for a relationship**, in the new optional field
   `phrases` with the lists `forward` and `backward` (§10.8.8, ADR-037). A search tool can use
   them to see which relationship a question means, and in which direction. A child's block
-  replaces the inherited one, and two unrelated ontologies that differ are in conflict. A
-  phrase of small words only, such as "does", and `backward` of a symmetric relationship are
-  reported and not used. No concept becomes valid or invalid. An ontology that already has
-  `phrases` in a relationship, in another form, is no longer valid.
+  replaces the inherited one, and two unrelated ontologies that differ are in conflict, which
+  is an error of the ontology that extends both. A phrase of small words only, such as "does",
+  and `backward` of a symmetric relationship are reported and not used. No concept becomes
+  valid or invalid. An ontology that already has `phrases` in a relationship, in another form,
+  is no longer valid.
 - **The shared cases cover phrases:** nine cases in `test/ontology-check/`, the new code
   `unusable-phrase`, and the folder `invalid/` with ontologies that a tool must refuse.
 - **Schema versions:** the `ontology` schema is 1.3.0 (`phrases`). The other schemas are as in

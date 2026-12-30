@@ -25,7 +25,7 @@ must refuse each of them. The first line of a file says why.
 | --- | --- |
 | `description` | What the case shows |
 | `problems` | The expected problems, in any order. An empty list means that there are none |
-| `phrases` | In some cases, the phrases of a relationship (§10.8.8) that a tool uses, by ontology, relationship and direction. Their order has no meaning. `{}` means none |
+| `phrases` | In some cases, the phrases of a relationship (§10.8.8) that a tool uses, by ontology, relationship and direction. Their order has no meaning, and upper and lower case are the same. `{}` means none |
 | `clean_case` | For a case with problems: a similar case that has none |
 | `empty` | `records` or `ontologies`, where that folder is empty on purpose. It holds only `.gitkeep` |
 

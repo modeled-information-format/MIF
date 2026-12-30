@@ -108,6 +108,14 @@ def test_a_problem_of_an_ontology_is_reported_once_for_two_bundles(bench, tmp_pa
     assert seen.count("ontology harbor:") == 1 and "FAILED with 1 error(s)" in seen
 
 
+def test_a_warning_about_an_ontology_is_reported_once_for_two_bundles(bench, tmp_path):
+    bench.ontology("harbor", NAMESPACES + BERTH + "relationships:\n  moors-at:\n    phrases: {forward: [does]}\n")
+    bench.record()
+    shutil.copytree(bench.records, tmp_path / "second")
+    code, seen = bench.run(str(bench.records), str(tmp_path / "second"), "--ontologies", str(bench.ontologies))
+    assert code == 0 and seen.count("ontology harbor:") == 1 and "relationships.moors-at.phrases.forward[0]" in seen
+
+
 def test_an_empty_folder_of_ontologies_is_no_pass(bench):
     (bench.ontologies / "harbor.ontology.yaml").unlink()
     bench.record()

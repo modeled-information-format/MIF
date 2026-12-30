@@ -1134,7 +1134,10 @@ def main() -> None:
 
     # Two bundles can use one ontology, and it has its problems once.
     about_ontologies = ("ontology ", "ontologies: ")
-    all_errors = [e for i, e in enumerate(all_errors) if not (e.startswith(about_ontologies) and e in all_errors[:i])]
+    all_errors, all_warnings = (
+        [e for i, e in enumerate(found) if not (e.startswith(about_ontologies) and e in found[:i])]
+        for found in (all_errors, all_warnings)
+    )
     for warning in all_warnings:
         print(f"WARN  {warning}")
 

@@ -2317,8 +2317,8 @@ on its own:
   `extends` does not decide it.
 - `metadata` is one field, as `from` and `to` are. A block in an ontology replaces an
   inherited one as a whole. A child that adds a key repeats the inherited ones.
-- `phrases` is one field too, with both directions. The order in its lists has no meaning, so two
-  blocks with the same phrases are the same value.
+- `phrases` is one field too, with both directions. The order in its lists has no meaning, and
+  neither has upper or lower case, so two blocks with the same phrases are the same value.
 - A `description` is for people. Two that differ are no conflict to report.
 
 ```yaml
