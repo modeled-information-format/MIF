@@ -1,0 +1,16 @@
+ontology:
+  id: harbor
+  version: "1.0.0"
+namespaces:
+  _semantic:
+    type_hint: semantic
+    children:
+      harbors: {}
+entity_types:
+  - name: ferry
+    base: semantic
+  - name: berth
+    base: semantic
+relationships:
+  moors-at:
+    from: [ferry]

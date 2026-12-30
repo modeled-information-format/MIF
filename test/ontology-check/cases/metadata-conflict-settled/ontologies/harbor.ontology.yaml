@@ -1,0 +1,9 @@
+ontology:
+  id: harbor
+  version: "1.0.0"
+  extends: [east, west]
+relationships:
+  moors-at:
+    metadata:
+      season: { type: string, enum: [summer, winter] }
+      lines: { type: integer }

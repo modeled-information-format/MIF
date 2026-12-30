@@ -487,6 +487,8 @@ on its own:
 - Where they give different values, the field is in conflict. A tool SHOULD
   report the conflict, and treats the field as not stated. The order of
   `extends` does not decide it.
+- `metadata` is one field, as `from` and `to` are. A block in an ontology replaces an
+  inherited one as a whole. A child that adds a key repeats the inherited ones.
 - A `description` is for people. Two that differ are no conflict to report.
 
 ```yaml
@@ -572,6 +574,35 @@ relationships:
 | `from` | No | Entity types that the relationship can start from. An empty list allows any |
 | `to` | No | Entity types that it can lead to. An empty list allows any |
 | `symmetric` | No | `true` when the relationship holds in both directions |
+| `metadata` | No | The keys that `metadata` can have in a concept, each with its type |
+
+`metadata` declares each key as a field of an entity type is declared: `type` is REQUIRED,
+and `format`, `enum`, and other keywords of JSON Schema can limit the value further.
+
+```yaml
+relationships:
+  tends:
+    from: [keeper]
+    to: [lighthouse]
+    metadata:
+      shift: { type: string, enum: [day, night] }
+      since: { type: string, format: date }
+```
+
+A concept then uses these keys:
+
+```yaml
+relationships:
+  - type: tends
+    target: /semantic/low-light.md
+    metadata:
+      shift: night
+```
+
+Its JSON-LD holds the same `metadata`, and RDF holds it as one JSON value. No key is
+required. A tool that checks a concept against its ontology ([Ontology Reference](/specification/data-model/#ontology-reference)) reports a value that
+does not fit, and a key that is not declared. A relationship without the block takes any
+metadata. One with an empty block takes none.
 
 A symmetric relationship may run against `from` and `to`: it may also start from
 a type that `to` names and lead to one that `from` names. Where it fits in neither

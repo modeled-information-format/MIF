@@ -1086,6 +1086,15 @@
       "rdfs:comment": "Classification tags."
     },
     {
+      "@id": "mif:takesMetadata",
+      "@type": "rdf:Property",
+      "rdfs:label": "takesMetadata",
+      "rdfs:comment": "The metadata keys that a relationship takes, each with its type, as one JSON value.",
+      "rdfs:range": {
+        "@id": "rdf:JSON"
+      }
+    },
+    {
       "@id": "mif:target",
       "@type": "rdf:Property",
       "rdfs:label": "target",

@@ -104,6 +104,10 @@
       "@container": "@set"
     },
     "symmetric": "owl:SymmetricProperty",
+    "metadata": {
+      "@id": "mif:takesMetadata",
+      "@type": "@json"
+    },
 
     "discovery": {
       "@id": "mif:discoveryConfig"

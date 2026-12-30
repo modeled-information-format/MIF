@@ -1,0 +1,8 @@
+description: A child that states the metadata block again replaces it as a whole
+clean_case: metadata-replaced-valid
+problems:
+  - code: undeclared-metadata
+    record: 00000000-0000-4000-8000-000000000002
+    place: relationships[0].metadata.season
+    severity: warning
+    strict: error

@@ -1,0 +1,7 @@
+description: A child that states only `to` inherits the metadata block
+clean_case: metadata-valid
+problems:
+  - code: wrong-value
+    record: 00000000-0000-4000-8000-000000000002
+    place: relationships[0].metadata.lines
+    severity: error

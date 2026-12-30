@@ -199,3 +199,10 @@ def test_every_carried_key_is_in_the_json():
         node = places.get(section) or made[section]["one"]
         assert keys - {"id"} <= node.keys(), section
     assert _mod.PATTERN_KEYS <= made["discovery"]["patterns"][0].keys()
+
+
+def test_the_metadata_of_a_relationship_is_one_json_value():
+    block = {"shift": {"type": "string", "enum": ["day", "night"]}}
+    made = _mod.yaml_to_jsonld({"ontology": {"id": "a"}, "relationships": {"r": {"metadata": block}}})
+    node = jsonld.expand(made, {"base": "https://example.org/"})[0]
+    assert values(values(node, "definesRelationship")[0], "takesMetadata") == [{"@type": "@json", "@value": block}]
