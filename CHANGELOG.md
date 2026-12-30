@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Breaking for RDF: each ontology's relationships have an address of their own** in its
   JSON-LD export, such as `https://mif-spec.dev/ns/ontology/harbor/relationship/tends` in place
-  of `https://mif-spec.dev/ns/relationship/tends` (§10.8.9, ADR-034, proposed). An inherited
+  of `https://mif-spec.dev/ns/relationship/tends` (§10.8.9, ADR-034). An inherited
   relationship keeps the address of its parent, and the nine core ones keep theirs, such as
   `mif:RelatesTo`. An ontology can state another address in the new field `base_uri`. Make the
   exports again, and change queries that name the old addresses.

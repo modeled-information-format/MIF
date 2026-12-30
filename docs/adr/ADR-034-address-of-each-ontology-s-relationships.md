@@ -7,7 +7,7 @@ tags:
   - ontology
   - json-ld
   - relationships
-status: proposed
+status: accepted
 created: 2026-12-30
 updated: 2026-12-30
 author: MIF Maintainers
@@ -22,7 +22,7 @@ related:
 
 ## Status
 
-Proposed
+Accepted
 
 ## Context
 
@@ -153,13 +153,16 @@ Met when the cases `relationship-*` in `test/ontology-rdf/` and the tests in `sc
 ## More Information
 
 - **Date:** 2026-12-30
-- **Source:** Derived from issue #425. The owner has not decided it yet.
+- **Decided by the owner on 2026-12-30:** the form of the addresses, and that an inherited name keeps
+  the address of its parent.
+- **Derived from issue #425, not decided one by one:** `base_uri`, the address of a name that several
+  parents define, and that the core relationships keep theirs.
 
 ## Audit
 
 ### 2026-12-30
 
-The findings describe the state before this proposal.
+The findings describe the state before this decision.
 
 **Audited revision:** `91818596efa44ea381b3b300473fdf1fefef05e8`
 
@@ -173,6 +176,6 @@ The findings describe the state before this proposal.
 | The specification says that two ontologies share an address | `SPECIFICATION.md` | §8.1.1, "Relationships that an ontology defines" | confirmed |
 | 137 relationship names, 13 of them in two or more ontologies | `ontologies` repository, `ontologies/*.ontology.yaml` at `64d8ec3` | `relationships` | confirmed |
 
-**Summary:** The proposal is implemented on the branch that adds this record.
+**Summary:** The decision is implemented on the branch that adds this record.
 
-**Action Required:** Accept or reject the proposal.
+**Action Required:** None.
