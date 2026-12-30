@@ -465,6 +465,13 @@ def test_when_two_definitions_are_the_same(bench, one, other, codes):
     assert [c for c, _ in bench.codes()] == codes
 
 
+def test_a_definition_does_not_conflict_with_itself(bench):
+    traits = "traits:\n  lit:\n    fields:\n      lamp: { type: number, default: .nan }\n"
+    bench.ontology("harbor", NAMESPACES + traits + BERTH.replace("  base: semantic\n", "  base: semantic\n  traits: [lit]\n"))
+    bench.record(entity="{name: Quay, entity_type: berth, depth: 4, lamp: bright}")
+    assert bench.codes() == [("wrong-value", "entity.lamp")]
+
+
 def test_a_conflict_that_a_replaced_trait_brings_belongs_to_the_ontology_that_replaces_it(bench):
     traits = "traits:\n  a: {fields: {depth: {type: number}}}\n  b: {fields: {depth: {type: number}}}\n"
     bench.ontology("coast", NAMESPACES + traits + "entity_types:\n- {name: berth, base: semantic, traits: [a, b]}\n")

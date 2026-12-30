@@ -439,6 +439,8 @@ def _with_extended(traits: dict[str, dict], names: list[str] | None) -> set[str]
 
 def _same(one: object, other: object) -> bool:
     """Whether two values are equal as in JSON Schema: 1 is 1.0, and neither is `true`."""
+    if one is other:  # also for `.nan`, which is not equal to itself
+        return True
     if isinstance(one, dict) and isinstance(other, dict):
         return one.keys() == other.keys() and all(_same(value, other[key]) for key, value in one.items())
     if isinstance(one, list) and isinstance(other, list):
