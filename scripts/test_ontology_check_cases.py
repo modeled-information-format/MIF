@@ -77,6 +77,13 @@ def _ontology_faults(folder: Path, ids: set[str], missing: set[str]) -> list[str
 def _record_faults(folder: Path, ids: set[str]) -> list[str]:
     """What is wrong with the records of a case, apart from their ontology. Adds their ids."""
     faults = list(okf_validate.validate_bundle(folder)[0])
+    for path in sorted((folder / ".mif/entities").rglob("*.yaml")):
+        try:
+            entity = load(path)
+        except yaml.YAMLError:
+            entity = None
+        if not isinstance(entity, dict) or not all(isinstance(entity.get(k), str) for k in ("id", "type", "name")):
+            faults.append(f"{path.name} is not an entity with an id, a type and a name")
     for path in mif_convert.iter_concepts(folder):
         try:
             frontmatter, body = mif_convert.parse_markdown(path.read_text(encoding="utf-8"))
@@ -127,7 +134,8 @@ def case_faults(suite: Path, name: str) -> list[str]:
         found = any((case / folder).rglob(pattern))
         if found == (expected.get("empty") == folder):
             faults.append(f"{folder} is {'not ' if found else ''}empty, and expected.yaml does not say so")
-        others = [f.name for f in (case / folder).rglob("*") if f.is_file() and not f.match(pattern) and f.parent.name != ".mif" and f.name != ".gitkeep"]
+        others = [f.name for f in (case / folder).rglob("*") if f.is_file() and not f.match(pattern) and f.parent.name != ".mif" and f.name != ".gitkeep"
+                  and not (f.match("*.yaml") and (case / "records/.mif/entities") in f.parents)]
         faults += [f"{folder}/{f} does not belong in a case" for f in others]
     ids: dict[str, set[str]] = {"ontology": set(), "record": set()}
     missing = {
@@ -266,6 +274,8 @@ CASE_FAULTS = [
     ("valid-record", "records/quay.md", "type: semantic", "type: solid", "'solid' is not one of"),
     ("valid-record", "records/quay.md", "title:", "titel:", "not MIF fields"),
     ("valid-record", "records/quay.md", "title: North Quay", "title: [", "quay.md"),
+    ("entity-target", "records/.mif/entities/harbor-pilot/ada-reyes.yaml", "id:", "di:", "not an entity"),
+    ("entity-target", "records/.mif/entities/harbor-pilot/ada-reyes.yaml", "id:", "id: [", "not an entity"),
     ("subtype-ends", "records/heron.md", "id: 00000000-0000-4000-8000-000000000002", "id: 00000000-0000-4000-8000-000000000001", "is there twice"),
 ]
 
@@ -277,7 +287,7 @@ def test_a_fault_in_a_case_is_reported(suite, name, file, old, new, needle):
     assert any(needle in fault for fault in faults), faults
 
 
-@pytest.mark.parametrize("path", ["notes.txt", "records/notes.txt", "records/boats/notes.txt", "ontologies/harbor.yaml"])
+@pytest.mark.parametrize("path", ["notes.txt", "records/notes.txt", "records/boats/notes.txt", "records/boats/quay.yaml", "ontologies/harbor.yaml"])
 def test_a_file_that_does_not_belong_is_reported(suite, path):
     (suite / "cases" / "valid-record" / path).parent.mkdir(exist_ok=True)
     (suite / "cases" / "valid-record" / path).write_text("x", encoding="utf-8")

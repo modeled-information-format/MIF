@@ -46,6 +46,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     and without the underscore (§10.2). An organization cannot use these names as its root.
 - **The specification lists the problems that a check of a concept against its ontology
   reports**, and how serious each is (§4.3).
+- **The check of a relationship's ends covers links to entities** (`urn:mif:entity:…`, §7.4,
+  §10.8.8). The entity type in the entity's record is judged like that of a concept, and an
+  entity that is not found is a warning. §7.4 says how a tool finds an entity.
 - **`validate-ontologies.py` and `yaml2jsonld.py` refuse an ontology that has a key twice**, and
   `validate-namespaces.py` leaves it out with a warning. YAML does not allow it, and one of the two values was lost without a
   message. The names of namespaces, such as `2024` and `no`, now stay as they are written.

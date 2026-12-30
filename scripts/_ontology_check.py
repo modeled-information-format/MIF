@@ -337,8 +337,8 @@ class Ontologies:
 
         The body of the concept is its `content`. `relationships` has the index, the type and
         the target of each one. `declared` holds the types that .mif/config.yaml declares, or
-        None if that file cannot be used. `find` gives the concept that a target names, an
-        empty one for a target that is no concept, and None for a missing one.
+        None if that file cannot be used. `find` gives the concept or entity that a target
+        names, an empty one for a target that cannot be judged, and None for a missing one.
 
         With a parent that is not there, nobody can tell what is unknown or undeclared."""
         oid = ontology_id(concept)
@@ -407,7 +407,7 @@ class Ontologies:
             return
 
         def fits(end: dict | None, field: str) -> bool:
-            """Whether the field allows the concept. One without an entity type is not judged."""
+            """Whether the field allows the concept or entity. One without an entity type is not judged."""
             allowed, entity = self.statement(oid, kind, field)[0], (end or {}).get("entity")
             name = entity.get("entity_type") if isinstance(entity, dict) else None
             if not allowed or not isinstance(name, str):

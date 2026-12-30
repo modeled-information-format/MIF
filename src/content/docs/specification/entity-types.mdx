@@ -176,6 +176,22 @@ properties:
 }
 ```
 
+#### Finding an entity
+
+A relationship target `urn:mif:entity:<type>:<id>` names the entity whose record has
+that `type` and that `id`. The type in the target is in lowercase with hyphens, as
+[Entity Type Architecture](#entity-type-architecture) says for a custom type, and the core types are written that way too: a record with
+`type: HarborPilot` and `id: ada-reyes` is `urn:mif:entity:harbor-pilot:ada-reyes`.
+
+A tool looks for the entity in the bundle that holds the relationship: in the records
+of `.mif/entities/`, and in the concepts that describe the entity and give this
+identifier as `entity.entity_id` ([The Entity a Concept Describes](#the-entity-a-concept-describes)). The rule for linked bundles ([Links to Another Bundle](/specification/markdown-format/#links-to-another-bundle)) does not
+cover entities.
+
+This version does not say which one holds when several records or concepts have the same
+identifier. The entity is then found, and a tool does not judge it as the end of a
+relationship ([Relationships](/specification/namespace-model/#relationships-1)).
+
 ### Entity References in Concepts
 
 Entity references are declared in the frontmatter `entities[]` array as `EntityReference` objects.

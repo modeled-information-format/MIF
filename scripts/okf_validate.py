@@ -54,9 +54,10 @@ concept the validator enforces:
    relationships. The folder holds the ``*.ontology.yaml`` files of that ontology
    and of all that it extends. An undeclared namespace or attribute is a warning,
    and an error with ``--strict-ontologies``. A missing target is always a
-   warning. ``test/ontology-check/codes.yaml`` lists the problems. A concept that
-   names no ontology is not checked, and neither is the end of a relationship
-   whose concept has no entity type.
+   warning. ``test/ontology-check/codes.yaml`` lists the problems. An entity
+   (``urn:mif:entity:...``) is found by its record in ``.mif/entities/``, or by a
+   concept that describes it. A concept that names no ontology is not checked, and
+   neither is the end of a relationship whose concept has no entity type.
 
 Exit code 0 means every concept in every bundle conforms.
 
@@ -675,6 +676,33 @@ def _read_concept(path: Path) -> dict:
     return {**frontmatter, "content": body} if body.strip() else frontmatter
 
 
+def _entity_type_token(name: str) -> str:
+    """An entity type in lowercase with hyphens (SPECIFICATION.md 7.1): BoardGame is board-game."""
+    return re.sub(r"[\s_]+", "-", re.sub(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", "-", name)).lower()
+
+
+def _entity_records(bundle: Path) -> tuple[dict[str, list[str]], list[Path]]:
+    """The entity types in the records of .mif/entities/ (SPECIFICATION.md 7.4), by the
+    identifier of the entity, and the files that are no record. Several records can claim one."""
+    records: dict[str, list[str]] = {}
+    unusable = []
+    root = bundle.resolve()
+    for path in sorted((bundle / ".mif/entities").rglob("*")):
+        if path.suffix not in (".yaml", ".yml") or not path.is_file() or not path.resolve().is_relative_to(root):
+            continue
+        try:
+            record = yaml.safe_load(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError, yaml.YAMLError, RecursionError):
+            record = None
+        slug, name = (record.get("id"), record.get("type")) if isinstance(record, dict) else (None, None)
+        if not isinstance(slug, str) or not isinstance(name, str) or not slug.strip() or not name.strip():
+            unusable.append(path)
+            continue
+        kind = _entity_type_token(name.strip())
+        records.setdefault(f"urn:mif:entity:{kind}:{slug.strip()}", []).append(kind)
+    return records, unusable
+
+
 def ontology_problems(records: Path, ontologies: Path, strict: bool = False) -> list[dict]:
     """Check each concept of a bundle against the ontology that it names (SPECIFICATION.md
     4.3). `ontologies` is the folder of the ontology files. Each problem has the keys of
@@ -731,8 +759,22 @@ def _ontology_problems(bundle: Path, ontologies: _ontology_check.Ontologies, str
     for root in roots[1:]:
         concepts.update((path.resolve(), _read_concept(path)) for path in mif_convert.iter_concepts(root) if path.resolve() not in concepts)
 
+    # Each entity, as an end of a relationship: its own record, which names no ontology, or a
+    # concept of this bundle that describes it. Entities are not looked for in linked bundles.
+    entities: dict[str, list[dict]] = {
+        urn: [{"entity": {"entity_type": kind}} for kind in kinds] for urn, kinds in _entity_records(bundle)[0].items()
+    }
+    for resolved in paths.values():
+        entity = concepts[resolved].get("entity")
+        if isinstance(entity, dict) and isinstance(entity.get("entity_id"), str):
+            entities.setdefault(entity["entity_id"], []).append(concepts[resolved])
+
     def find(target: str, source: Path) -> dict | None:
-        """The concept that a target names, {} for a target that is no concept, or None."""
+        """The concept or entity that a target names, {} for a target that cannot be judged,
+        or None."""
+        if target.startswith("urn:mif:entity:"):
+            claims = entities.get(target, [])
+            return (claims[0] if len(claims) == 1 else {}) if claims else None
         if target.startswith("urn:mif:") and not target.startswith(RESERVED_URN_PREFIXES):
             match = CONCEPT_URN_RE.match(target)
             path = next((ids[match[1].lower()] for ids in holders if match[1].lower() in ids), None) if match else None
@@ -823,6 +865,8 @@ def validate_bundle(
         )
     own_ids: dict[str, Path] = {}
     linked: list[tuple[str, dict[str, Path]]] = []
+    if ontologies is not None:
+        warnings.extend(f"{_shown(path)}: not used, because the record of an entity is YAML with an id and a type" for path in _entity_records(bundle)[1])
     if resolve_links or ontologies is not None:
         own_ids = _concept_ids(bundle)
         linked, linked_warnings = _linked_bundle_ids(bundle, rel_types_config)

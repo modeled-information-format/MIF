@@ -457,17 +457,17 @@ these problems, with this severity. An attribute is a field of the `entity` bloc
 | An attribute has a value that its definition does not allow | Error |
 | An attribute that the entity type requires, or a MIF field that one of its traits requires, is missing | Error |
 | The relationship type is not one of the nine core types (§8.2), and neither the chain nor `.mif/config.yaml` (§8.3) declares it | Error |
-| `from` or `to` of the relationship does not allow the concept at that end (§10.8.8) | Error |
+| `from` or `to` of the relationship does not allow the concept or entity at that end (§10.8.8) | Error |
 | The definitions of a trait field (§10.8.6), of a relationship field, or of the `type_hint` of a namespace (§10.8.7) are in conflict | Error |
 | No ontology of the chain declares the concept's namespace | Warning, or an error in strict mode |
 | Neither the entity type nor one of its traits defines an attribute, other than the three fields that every entity can have (§7.6) | Warning, or an error in strict mode |
-| The target of a relationship cannot be found, also not in a linked bundle | Warning, also in strict mode. The concept stays valid (§5.3.1) |
+| The target of a relationship cannot be found: a concept or a file, also not in a linked bundle (§5.3.1), or an entity (§7.4) | Warning, also in strict mode. The concept stays valid (§5.3.1) |
 
 Where an ontology of the chain cannot be found, it may define what the others do not. The
 tool then does not report that something is not defined or not declared, and does not judge
 the ends of a relationship by an entity type that it does not know, or that is a subtype
 of one that it does not know. It judges everything else by the ontologies that are there.
-An end whose concept has no entity type is not judged either.
+An end whose concept or entity has no entity type is not judged either.
 
 An attribute that the entity type names only in `required` counts as defined.
 
@@ -787,7 +787,7 @@ whether or not it resolves. A tool MAY show a resolved target as a link to the
 concept's file.
 
 The reserved sub-namespaces of `urn:mif:` (§6.1) never name a concept, and
-this rule does not apply to them.
+this rule does not apply to them. §7.4 says how an entity is found.
 
 ### 5.4 Citations (Level 3)
 
@@ -1348,6 +1348,22 @@ properties:
   }
 }
 ```
+
+#### Finding an entity
+
+A relationship target `urn:mif:entity:<type>:<id>` names the entity whose record has
+that `type` and that `id`. The type in the target is in lowercase with hyphens, as
+§7.1 says for a custom type, and the core types are written that way too: a record with
+`type: HarborPilot` and `id: ada-reyes` is `urn:mif:entity:harbor-pilot:ada-reyes`.
+
+A tool looks for the entity in the bundle that holds the relationship: in the records
+of `.mif/entities/`, and in the concepts that describe the entity and give this
+identifier as `entity.entity_id` (§7.6). The rule for linked bundles (§5.3.1) does not
+cover entities.
+
+This version does not say which one holds when several records or concepts have the same
+identifier. The entity is then found, and a tool does not judge it as the end of a
+relationship (§10.8.8).
 
 ### 7.5 Entity References in Concepts
 
@@ -2374,6 +2390,11 @@ The two ends of a relationship can name different ontologies. The ontology of th
 that holds the relationship says what `from` and `to` are. An end fits when its entity type,
 or a type that it is a subtype of (§7.3.1), is in the list. A subtype counts if the chain of
 that ontology or the chain of the ontology that the end itself names defines it.
+
+The target can also be an entity (`urn:mif:entity:…`), which §7.4 says how to find. The entity
+type in its record is judged like that of a concept. A record in `.mif/entities/` names no
+ontology, so the ontology of the concept that holds the relationship decides alone. An entity
+that a concept describes has the entity type and the ontology of that concept.
 
 An absent `from` or `to` sets no limit, and neither does an empty list: the relationship may
 start from, or lead to, any entity type. In a chain the two differ: an empty list replaces an
