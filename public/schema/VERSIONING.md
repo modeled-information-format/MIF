@@ -42,8 +42,8 @@ exceptions, and they stay as they are:
 CI compares every other copy with its tag, and these copies with their present state.
 
 `relationship-types-config.schema.json`, which describes `.mif/config.yaml`, is
-served at its canonical URL only. It joins the version folders from the first release
-after 1.6.0.
+in the version folders since 1.7.0. Before that, it was served at its canonical URL
+only.
 
 The internal `$id` of every mirrored copy remains the canonical unversioned URL;
 the version path is an additional access location, not a new schema identity.

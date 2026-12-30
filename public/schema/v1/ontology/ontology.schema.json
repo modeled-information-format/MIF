@@ -17,7 +17,7 @@
         },
         "version": {
           "type": "string",
-          "description": "Semantic version string",
+          "description": "Semantic version. Only the first three numbers are checked; any text may follow them",
           "pattern": "^\\d+\\.\\d+\\.\\d+.*$"
         },
         "description": {
@@ -29,9 +29,14 @@
           "description": "URL to external schema definition",
           "format": "uri"
         },
+        "base_uri": {
+          "type": "string",
+          "description": "Address under which the relationships and attributes of this ontology have theirs in RDF. It ends with a slash. Default: https://mif-spec.dev/ns/ontology/<id>/ (SPECIFICATION.md 10.8.9)",
+          "pattern": "^https?://[^\\s<>\"{}|\\\\^`?#]+/$"
+        },
         "extends": {
           "type": "array",
-          "description": "List of ontology IDs this ontology extends. It inherits their entity types, traits and relationships, across the whole chain (SPECIFICATION.md 10.8.7)",
+          "description": "List of ontology IDs this ontology extends. It inherits their namespaces, entity types, traits, relationships and discovery patterns, across the whole chain. An entity type or a trait defined again replaces the inherited one completely; a relationship defined again changes only the fields it states (SPECIFICATION.md 10.8.7)",
           "items": {
             "type": "string",
             "pattern": "^[a-z][a-z0-9-]*$"
@@ -196,6 +201,10 @@
             "minLength": 1
           }
         },
+        "mappings": {
+          "$ref": "#/$defs/mappings",
+          "description": "Matches of this entity type to terms of outside vocabularies"
+        },
         "schema": {
           "type": "object",
           "description": "JSON Schema for entity fields",
@@ -225,7 +234,7 @@
         },
         "extends": {
           "type": "array",
-          "description": "List of trait names this trait extends (inherits fields from)",
+          "description": "List of trait names this trait extends. It inherits their `fields` and `requires`",
           "items": {
             "type": "string"
           }
@@ -255,14 +264,14 @@
         },
         "from": {
           "type": "array",
-          "description": "Entity types that can be the source",
+          "description": "Entity types that can be the source. An empty list allows any",
           "items": {
             "type": "string"
           }
         },
         "to": {
           "type": "array",
-          "description": "Entity types that can be the target",
+          "description": "Entity types that can be the target. An empty list allows any",
           "items": {
             "type": "string"
           }
@@ -271,6 +280,19 @@
           "type": "boolean",
           "description": "Whether the relationship is symmetric",
           "default": false
+        },
+        "metadata": {
+          "type": "object",
+          "description": "The keys that `relationships[].metadata` of a concept can have for this relationship, each with its type. A relationship without this block takes any metadata, and one with an empty block takes none (SPECIFICATION.md 10.8.8)",
+          "additionalProperties": {
+            "$ref": "#/$defs/propertySchema",
+            "required": ["type"],
+            "not": { "required": ["mappings"] }
+          }
+        },
+        "mappings": {
+          "$ref": "#/$defs/mappings",
+          "description": "Matches of this relationship to terms of outside vocabularies"
         }
       }
     },
@@ -384,7 +406,33 @@
         "enum": {
           "type": "array",
           "description": "Allowed values"
+        },
+        "mappings": {
+          "$ref": "#/$defs/mappings",
+          "description": "Matches of this attribute to terms of outside vocabularies"
         }
+      }
+    },
+    "mappings": {
+      "type": "object",
+      "description": "Matches to terms of outside vocabularies, by the SKOS property that says how close each match is (SPECIFICATION.md 10.8.9)",
+      "additionalProperties": false,
+      "properties": {
+        "exactMatch": { "$ref": "#/$defs/outsideTerms", "description": "The outside term means the same" },
+        "closeMatch": { "$ref": "#/$defs/outsideTerms", "description": "The outside term means nearly the same" },
+        "broadMatch": { "$ref": "#/$defs/outsideTerms", "description": "The outside term has a wider meaning" },
+        "narrowMatch": { "$ref": "#/$defs/outsideTerms", "description": "The outside term has a narrower meaning" },
+        "relatedMatch": { "$ref": "#/$defs/outsideTerms", "description": "The outside term is related, and neither wider nor narrower" }
+      }
+    },
+    "outsideTerms": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "description": "The full address of the outside term, not a short form such as dc:title",
+        "pattern": "^(https?://|urn:)[^\\s<>\"{}|\\\\^`]+$"
       }
     }
   }

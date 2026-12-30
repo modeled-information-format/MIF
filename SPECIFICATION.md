@@ -2,9 +2,9 @@
 
 # MIF — Modeled Information Format
 
-**Version**: 1.6.0
+**Version**: 1.7.0
 **Status**: Released
-**Last Updated**: 2026-12-24
+**Last Updated**: 2026-12-30
 **Authors**: Robert Allen (zircote)
 **Repository**: <https://github.com/modeled-information-format/MIF>
 
@@ -2806,7 +2806,7 @@ Implementations SHOULD declare their conformance level:
 
 ```yaml
 # .mif/config.yaml
-mif_version: "1.6.0"
+mif_version: "1.7.0"
 conformance_level: 2
 extensions:
   - subcog

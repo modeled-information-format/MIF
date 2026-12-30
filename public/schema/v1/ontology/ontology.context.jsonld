@@ -7,7 +7,6 @@
     "skos": "http://www.w3.org/2004/02/skos/core#",
     "owl": "http://www.w3.org/2002/07/owl#",
     "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
-    "xsd": "http://www.w3.org/2001/XMLSchema#",
 
     "ontology": {
       "@id": "mif:Ontology",
@@ -16,27 +15,29 @@
     "id": {
       "@id": "@id"
     },
-    "version": {
-      "@id": "schema:version",
-      "@type": "xsd:string"
-    },
-    "description": {
-      "@id": "schema:description",
-      "@type": "xsd:string"
-    },
+    "version": "schema:version",
+    "description": "schema:description",
     "schema_url": {
       "@id": "rdfs:isDefinedBy",
       "@type": "@id"
+    },
+
+    "base_uri": {
+      "@id": "mif:baseUri",
+      "@type": "@id"
+    },
+
+    "extends": {
+      "@id": "mif:extends",
+      "@type": "@id",
+      "@container": "@list"
     },
 
     "namespaces": {
       "@id": "mif:hasNamespace",
       "@container": "@id"
     },
-    "type_hint": {
-      "@id": "mif:typeHint",
-      "@type": "xsd:string"
-    },
+    "type_hint": "mif:typeHint",
     "replaces": {
       "@id": "mif:replaces",
       "@type": "@id"
@@ -48,12 +49,15 @@
 
     "entity_types": {
       "@id": "mif:definesEntityType",
-      "@container": "@list"
+      "@container": "@list",
+      "@context": {
+        "schema": {
+          "@id": "mif:entitySchema",
+          "@type": "@json"
+        }
+      }
     },
-    "name": {
-      "@id": "schema:name",
-      "@type": "xsd:string"
-    },
+    "name": "schema:name",
     "base": {
       "@id": "mif:baseType",
       "@type": "@vocab"
@@ -85,11 +89,47 @@
     },
     "fields": {
       "@id": "mif:hasField",
-      "@container": "@id"
+      "@type": "@json"
     },
     "requires": {
       "@id": "mif:requiresField",
       "@container": "@list"
+    },
+
+    "attributes": {
+      "@id": "mif:definesAttribute",
+      "@container": "@id"
+    },
+    "mappings": "@nest",
+    "exactMatch": {
+      "@id": "skos:exactMatch",
+      "@type": "@id",
+      "@container": "@set",
+      "@nest": "mappings"
+    },
+    "closeMatch": {
+      "@id": "skos:closeMatch",
+      "@type": "@id",
+      "@container": "@set",
+      "@nest": "mappings"
+    },
+    "broadMatch": {
+      "@id": "skos:broadMatch",
+      "@type": "@id",
+      "@container": "@set",
+      "@nest": "mappings"
+    },
+    "narrowMatch": {
+      "@id": "skos:narrowMatch",
+      "@type": "@id",
+      "@container": "@set",
+      "@nest": "mappings"
+    },
+    "relatedMatch": {
+      "@id": "skos:relatedMatch",
+      "@type": "@id",
+      "@container": "@set",
+      "@nest": "mappings"
     },
 
     "relationships": {
@@ -104,41 +144,35 @@
       "@id": "rdfs:range",
       "@container": "@set"
     },
-    "symmetric": {
-      "@id": "owl:SymmetricProperty",
-      "@type": "xsd:boolean"
+    "symmetric": "owl:SymmetricProperty",
+    "metadata": {
+      "@id": "mif:takesMetadata",
+      "@type": "@json"
     },
 
     "discovery": {
       "@id": "mif:discoveryConfig"
     },
-    "enabled": {
-      "@id": "mif:discoveryEnabled",
-      "@type": "xsd:boolean"
-    },
+    "enabled": "mif:discoveryEnabled",
     "patterns": {
       "@id": "mif:hasDiscoveryPattern",
       "@container": "@list"
     },
-    "confidence_threshold": {
-      "@id": "mif:confidenceThreshold",
-      "@type": "xsd:decimal"
+    "content_patterns": {
+      "@id": "mif:contentPatterns",
+      "@type": "@json"
     },
-    "content_pattern": {
-      "@id": "mif:contentPattern",
-      "@type": "xsd:string"
+    "file_patterns": {
+      "@id": "mif:filePatterns",
+      "@type": "@json"
     },
-    "file_pattern": {
-      "@id": "mif:filePattern",
-      "@type": "xsd:string"
-    },
+    "confidence_threshold": "mif:confidenceThreshold",
+    "content_pattern": "mif:contentPattern",
+    "file_pattern": "mif:filePattern",
     "suggest_entity": {
       "@id": "mif:suggestsEntityType",
       "@type": "@id"
     },
-    "suggest_namespace": {
-      "@id": "mif:suggestsNamespace",
-      "@type": "xsd:string"
-    }
+    "suggest_namespace": "mif:suggestsNamespace"
   }
 }
