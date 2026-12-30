@@ -91,6 +91,9 @@ jobs:
       - name: Ontology JSON-LD export regression suite
         run: python -m pytest scripts/test_yaml2jsonld.py -q
 
+      - name: Cases for ontologies and records in RDF
+        run: python -m pytest scripts/test_ontology_rdf.py -q
+
       - name: Spec page generator regression suite
         run: python -m pytest scripts/test_build_spec_pages.py -q
 

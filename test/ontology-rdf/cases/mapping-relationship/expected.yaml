@@ -1,0 +1,4 @@
+description: A match of a relationship is a statement about its address
+graph:
+  mif:ontology/harbor/relationship/tends:
+    skos:closeMatch: { id: "https://example.org/work/maintains" }

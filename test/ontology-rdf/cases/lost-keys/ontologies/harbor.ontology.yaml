@@ -1,0 +1,34 @@
+ontology:
+  id: harbor
+  version: "1.0.0"
+  license: CC0-1.0
+contact: Invented Harbor Office
+namespaces:
+  _semantic:
+    owner: nobody
+    children:
+      harbors:
+        color: blue
+entity_types:
+  - name: lighthouse
+    base: semantic
+    source_vocab: Invented List of Lights
+    source_class: Light
+    schema:
+      properties:
+        height: { type: number, unit: metre }
+traits:
+  tracked:
+    since: 1.0.0
+    fields:
+      status: { type: string, note: This is part of a JSON value }
+relationships:
+  tends:
+    inverse: tended-by
+discovery:
+  enabled: true
+  strategies: []
+  patterns:
+    - content_pattern: lamp
+      suggest_entity: lighthouse
+      weight: 2

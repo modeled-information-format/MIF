@@ -1,0 +1,7 @@
+ontology:
+  id: cove
+  version: "1.0.0"
+  extends: [island, orchard]
+relationships:
+  tends:
+    description: As on the island

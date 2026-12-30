@@ -1,0 +1,7 @@
+description: The matches of an entity type to outside terms are SKOS statements about it
+graph:
+  mif:entityType/lighthouse:
+    skos:exactMatch: { id: "https://example.org/lights/Lighthouse" }
+    skos:broadMatch:
+      - { id: "https://example.org/lights/Building" }
+      - { id: "https://example.org/lights/Landmark" }

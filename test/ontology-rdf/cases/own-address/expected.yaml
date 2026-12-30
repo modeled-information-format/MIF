@@ -1,0 +1,12 @@
+description: An ontology with an address of its own has its relationships and attributes there
+graph:
+  https://example.org/harbor/relationship/tends:
+    schema:name: tends
+  urn:mif:00000000-0000-4000-8000-000000000001:
+    mif:relationships:
+      has:
+        mif:relationshipType: { id: "https://example.org/harbor/relationship/tends" }
+  urn:mif:00000000-0000-4000-8000-000000000002:
+    mif:entity:
+      has:
+        https://example.org/harbor/attribute/height: 31.5

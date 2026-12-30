@@ -1,0 +1,7 @@
+ontology:
+  id: pier
+  version: "1.0.0"
+  extends: [harbor, coast]
+relationships:
+  tends:
+    symmetric: false

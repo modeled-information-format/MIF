@@ -1,0 +1,7 @@
+description: A match of an attribute, of an entity type or of a trait, is a statement about its address
+graph:
+  mif:ontology/harbor/attribute/height:
+    schema:name: height
+    skos:exactMatch: { id: "https://example.org/lights/height" }
+  mif:ontology/harbor/attribute/status:
+    skos:relatedMatch: { id: "https://example.org/lights/state" }

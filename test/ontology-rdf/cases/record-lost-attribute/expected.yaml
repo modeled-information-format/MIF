@@ -1,0 +1,8 @@
+description: An attribute that the ontology does not define has no address, and is named
+lost:
+  - { record: 00000000-0000-4000-8000-000000000001, key: entity.colour }
+graph:
+  urn:mif:00000000-0000-4000-8000-000000000001:
+    mif:entity:
+      has:
+        schema:name: Low Light

@@ -1,0 +1,5 @@
+description: A record that names no ontology is in RDF as before
+graph:
+  urn:mif:00000000-0000-4000-8000-000000000001:
+    dc:title: Harbor Note
+    mif:tags: harbor

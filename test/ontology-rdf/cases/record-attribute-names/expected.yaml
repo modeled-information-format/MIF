@@ -1,0 +1,15 @@
+description: An attribute with the name of a MIF term has the address of its ontology, and `name` stays the MIF term
+graph:
+  urn:mif:00000000-0000-4000-8000-000000000001:
+    dc:title: Low Light
+    mif:entity:
+      has:
+        schema:name: Low Light
+        mif:ontology/harbor/attribute/title: Keeper of the Bay
+        mif:ontology/harbor/attribute/id: L-7
+        mif:ontology/harbor/attribute/type: stone tower
+absent:
+  urn:mif:00000000-0000-4000-8000-000000000001:
+    mif:entity:
+      has:
+        dc:title: Keeper of the Bay

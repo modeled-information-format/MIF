@@ -1,0 +1,15 @@
+description: Every attribute of a record is in RDF, a list in its order and an object as one JSON value
+graph:
+  urn:mif:00000000-0000-4000-8000-000000000001:
+    mif:entity:
+      has:
+        schema:name: Low Light
+        mif:entity_type: lighthouse
+        mif:entity_id: low-light
+        mif:ontology/harbor/attribute/height: 31.5
+        mif:ontology/harbor/attribute/lit: true
+        mif:ontology/harbor/attribute/signals: { list: [long, short, long] }
+        mif:ontology/harbor/attribute/lamp: { json: { kind: oil, wicks: 2 } }
+        mif:ontology/harbor/attribute/repairs: { json: [{ year: 1901 }] }
+        mif:ontology/harbor/attribute/note: { json: [1, [2]] }
+        mif:ontology/harbor/attribute/status: lit

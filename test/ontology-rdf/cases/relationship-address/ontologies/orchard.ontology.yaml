@@ -1,0 +1,13 @@
+ontology:
+  id: orchard
+  version: "1.0.0"
+entity_types:
+  - name: gardener
+    base: semantic
+  - name: tree
+    base: semantic
+relationships:
+  tends:
+    description: The gardener waters and prunes this tree
+    from: [gardener]
+    to: [tree]

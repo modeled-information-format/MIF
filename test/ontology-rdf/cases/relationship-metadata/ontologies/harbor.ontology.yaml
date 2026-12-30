@@ -1,0 +1,7 @@
+ontology:
+  id: harbor
+  version: "1.0.0"
+relationships:
+  tends:
+    metadata:
+      shift: { type: string, enum: [day, night] }

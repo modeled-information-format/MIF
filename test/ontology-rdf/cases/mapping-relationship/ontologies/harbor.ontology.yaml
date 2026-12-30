@@ -1,0 +1,7 @@
+ontology:
+  id: harbor
+  version: "1.0.0"
+relationships:
+  tends:
+    mappings:
+      closeMatch: ["https://example.org/work/maintains"]

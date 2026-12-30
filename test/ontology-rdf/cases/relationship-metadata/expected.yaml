@@ -1,0 +1,4 @@
+description: The metadata that a relationship takes is in the RDF of the ontology
+graph:
+  mif:ontology/harbor/relationship/tends:
+    mif:takesMetadata: { json: { shift: { type: string, enum: [day, night] } } }
