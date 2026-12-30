@@ -1,0 +1,7 @@
+description: The ontology `harbor` settles the first conflict on a field. The value that `pier` brings is then in conflict with the one of `harbor`, and is reported
+clean_case: relationship-conflict-settled
+problems:
+  - code: relationship-conflict
+    ontology: pier
+    place: relationships.moors-at.to
+    severity: error

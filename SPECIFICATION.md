@@ -475,8 +475,13 @@ An attribute that the entity type names only in `required` counts as defined.
 The inverse of a core type, such as `used-by`, is not a core type itself. A bundle can
 declare it in `.mif/config.yaml`.
 
-A conflict is reported once, for the ontology where it arises. JSON Schema leaves it to a
-tool whether `format` limits a value, and so does this section.
+A conflict is reported once, for the ontology where it arises. An ontology
+gets no report of a further conflict on a field while that field is in conflict in an
+ontology that it names in `extends`. Once the first conflict is settled, the further one is
+reported if the values still differ. This also holds where an ontology in between states
+the field: the field has a value there again (§10.8.7).
+
+JSON Schema leaves it to a tool whether `format` limits a value, and so does this section.
 
 A concept without an `ontology` reference is not checked for these problems. It can still
 claim an entity.

@@ -45,7 +45,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **`semantic`, `episodic` and `procedural` as the root of a namespace** mean the same with
     and without the underscore (§10.2). An organization cannot use these names as its root.
 - **The specification lists the problems that a check of a concept against its ontology
-  reports**, and how serious each is (§4.3).
+  reports**, and how serious each is (§4.3). A further conflict on a
+  field is not reported while the field is in conflict in an ontology named in `extends`.
 - **The check of a relationship's ends covers links to entities** (`urn:mif:entity:…`, §7.4,
   §10.8.8). The entity type in the entity's record is judged like that of a concept, and an
   entity that is not found is a warning. §7.4 says how a tool finds an entity. A short

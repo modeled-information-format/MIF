@@ -1,0 +1,8 @@
+ontology:
+  id: south
+  version: "1.0.0"
+  extends: [coast]
+relationships:
+  moors-at:
+    from: [ferry]
+    to: [ferry]

@@ -1,0 +1,7 @@
+description: Two ontologies that `harbor` extends state a field differently. `pier` extends `harbor` and brings a third value. This second conflict is not reported while the first is there
+clean_case: relationship-conflict-settled
+problems:
+  - code: relationship-conflict
+    ontology: harbor
+    place: relationships.moors-at.to
+    severity: error
