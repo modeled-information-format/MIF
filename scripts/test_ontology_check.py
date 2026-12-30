@@ -515,16 +515,40 @@ def test_an_entity_with_two_records_is_found_and_not_judged(bench):
     bench.record(entity=FERRY, links=[("moors-at", "urn:mif:entity:ferry:heron")])
     assert bench.codes() == [("forbidden-target", "relationships[0]")]
     bench.record("heron", 2, entity="{name: Heron, entity_type: ferry, entity_id: 'urn:mif:entity:ferry:heron'}")
-    assert bench.codes() == []
+    assert bench.codes() == [("repeated-entity", "urn:mif:entity:ferry:heron")]
 
 
-def test_a_short_entity_id_is_neither_missing_nor_judged(bench):
+@pytest.mark.parametrize("fields, codes", [
+    ("entity_type: ferry, entity_id: heron", ["forbidden-target"]),
+    ("entity_type: ferry, entity_id: 'urn:mif:entity:ferry:heron'", ["forbidden-target"]),
+    ("entity_type: ferry, entity_id: 'https://example.org/heron'", ["missing-target"]),
+    ("entity_id: heron", ["missing-target"]),
+    ("entity_type: ferry, entity_id: ' '", ["missing-target"]),
+])
+def test_what_an_entity_id_names(bench, fields, codes):
     bench.ontology("harbor", MOORS)
     bench.record(entity=FERRY, links=[("moors-at", "urn:mif:entity:ferry:heron")])
-    bench.record("heron", 2, entity="{name: Heron, entity_type: ferry, entity_id: heron}")
-    assert bench.codes() == []
+    bench.record("heron", 2, entity=f"{{name: Heron, {fields}}}")
+    assert [c for c, _ in bench.codes()] == codes
+
+
+def test_a_symbolic_link_is_no_second_claim(bench):
+    bench.ontology("harbor", MOORS)
     entity(bench, "one.yaml", "id: heron\ntype: Ferry\nname: Heron\n")
-    assert bench.codes() == [("forbidden-target", "relationships[0]")]
+    (bench.records / ".mif/entities/two.yaml").symlink_to("one.yaml")
+    bench.record("gull", 1, entity="{name: Gull, entity_type: ferry, entity_id: gull}")
+    (bench.records / "again.md").symlink_to("gull.md")
+    assert bench.codes() == []
+
+
+def test_a_repeated_entity_names_its_files(bench):
+    bench.ontology("harbor", MOORS)
+    entity(bench, "one.yaml", "id: heron\ntype: Ferry\nname: Heron\n")
+    bench.record("heron", 2, ontology="", entity="{name: Heron, entity_type: ferry, entity_id: heron}")
+    bench.record(entity=FERRY)
+    code, output = bench.run(str(bench.records), "--ontologies", str(bench.ontologies), "--strict-ontologies")
+    line = next(x for x in output.splitlines() if "[repeated-entity]" in x)
+    assert "urn:mif:entity:ferry:heron" in line and "one.yaml" in line and "heron.md" in line and "ERROR" not in line
 
 
 def test_a_symmetric_relationship_judges_an_entity_by_from_too(bench):

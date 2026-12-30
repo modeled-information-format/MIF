@@ -1,0 +1,6 @@
+description: Two files in `.mif/entities/` claim one entity. A link to it is not judged
+clean_case: entity-target
+problems:
+  - code: repeated-entity
+    place: urn:mif:entity:berth:north-quay
+    severity: warning

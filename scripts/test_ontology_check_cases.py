@@ -111,8 +111,8 @@ def _problem_faults(problem, codes: dict, ids: dict[str, set[str]]) -> list[str]
         if problem.get(key) != codes[code].get(key):
             faults.append(f"{code}: {key} is {problem.get(key)}, and codes.yaml says {codes[code].get(key)}")
     owners = [k for k in ids if k in problem]
-    if len(owners) != (0 if code.startswith("no-") else 1):
-        faults.append(f"{code} must name one record or ontology, and an empty folder none")
+    if len(owners) != (0 if code.startswith("no-") or code == "repeated-entity" else 1):
+        faults.append(f"{code} must name one record or ontology, and an empty folder or a repeated entity none")
     faults += [f"{code}: no {k} has the id {problem[k]}" for k in owners if problem[k] not in ids[k]]
     return faults
 
@@ -276,6 +276,7 @@ CASE_FAULTS = [
     ("valid-record", "records/quay.md", "title: North Quay", "title: [", "quay.md"),
     ("entity-target", "records/.mif/entities/harbor-pilot/ada-reyes.yaml", "id:", "di:", "not an entity"),
     ("entity-target", "records/.mif/entities/harbor-pilot/ada-reyes.yaml", "id:", "id: [", "not an entity"),
+    ("entity-repeated", "expected.yaml", "    place:", "    record: 00000000-0000-4000-8000-000000000002\n    place:", "a repeated entity none"),
     ("subtype-ends", "records/heron.md", "id: 00000000-0000-4000-8000-000000000002", "id: 00000000-0000-4000-8000-000000000001", "is there twice"),
 ]
 

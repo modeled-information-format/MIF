@@ -60,13 +60,13 @@ SYMMETRIC_CORE = frozenset({"relates-to", "conflicts-with"})
 BASE_ROOTS = ("semantic", "episodic", "procedural")
 ENTITY_KEYS = frozenset({"name", "entity_type", "entity_id"})  # SPECIFICATION.md 7.6
 UNKNOWN = frozenset({"unknown-type", "undeclared-attribute", "undeclared-namespace", "undeclared-relationship"})
-WARNINGS = frozenset({"undeclared-attribute", "undeclared-namespace", "missing-target"})
+WARNINGS = frozenset({"undeclared-attribute", "undeclared-namespace", "missing-target", "repeated-entity"})
 
 
 def severity(code: str | None, strict: bool) -> str:
-    """A missing target stays a warning in strict mode (SPECIFICATION.md 5.3.1), and so does
-    a value that was not checked, which has no code."""
-    return "warning" if code in (None, "missing-target") or (code in WARNINGS and not strict) else "error"
+    """A missing target stays a warning in strict mode (SPECIFICATION.md 5.3.1), and so do an
+    entity that is claimed twice and a value that was not checked, which has no code."""
+    return "warning" if code in (None, "missing-target", "repeated-entity") or (code in WARNINGS and not strict) else "error"
 
 
 def _value_problem(definition: tuple[dict, dict], value: object) -> tuple[str | None, str] | None:

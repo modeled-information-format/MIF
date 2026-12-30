@@ -1,0 +1,7 @@
+description: An entity that a concept names with a short `entity_id` is judged
+clean_case: entity-short-id
+problems:
+  - code: forbidden-target
+    record: 00000000-0000-4000-8000-000000000002
+    place: relationships[0]
+    severity: error

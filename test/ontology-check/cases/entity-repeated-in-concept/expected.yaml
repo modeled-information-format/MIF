@@ -1,0 +1,6 @@
+description: A file in `.mif/entities/` and a concept with a short `entity_id` claim one entity. A link to it is not judged
+clean_case: entity-short-id
+problems:
+  - code: repeated-entity
+    place: urn:mif:entity:berth:north-quay
+    severity: warning

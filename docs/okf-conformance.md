@@ -157,6 +157,7 @@ prefix (7), a `urn:mif:` target with `--resolve-links` (9), and a bundle without
   in the bundle and its linked bundles, by `id` or by path, also without `--resolve-links`.
   A file outside of these folders counts as missing. An entity (`urn:mif:entity:…`) is looked
   for only in the bundle itself: in `.mif/entities/`, and in the concepts that describe it.
+- An entity that several of these files claim is always a warning.
 - A conflict between definitions, or a missing parent, is reported only for an ontology
   that a concept names, and for those that it extends.
 
@@ -181,9 +182,7 @@ The warnings about traits and keywords are for every ontology in the folder.
 - whether something is defined or declared, while an ontology of the chain is missing. The
   missing ontology is an error;
 - `from` and `to`, for an end of a relationship whose concept has no entity type, for an
-  entity that several records or concepts claim, or only a concept with a short `entity_id`,
-  or where
-  only a missing ontology can say what the entity type is a subtype of;
+  entity that several records or concepts claim, or where only a missing ontology can say what the entity type is a subtype of;
 - a `format` that the installed Python packages do not know, so the result can differ
   between computers;
 - the rules for `subtype_of` (SPECIFICATION.md §7.3.1), which

@@ -34,7 +34,8 @@ related:
 ## Status
 
 Accepted (amended 2026-12-29: `requires` of an extended trait; empty `from` and `to`, discovery
-patterns, and the fields of a namespace; links to entities; see Amendment section)
+patterns, and the fields of a namespace; links to entities; several claims on one entity; see
+Amendment section)
 
 ## Context
 
@@ -356,6 +357,25 @@ judged, and the entity does not count as missing.
 
 **Rationale for amendment:** a link to an entity of the wrong type is the same mistake as one
 to a concept of the wrong type. Decided by the owner on 2026-12-29.
+
+### 2026-12-29: several claims on one entity
+
+The amendment above left two points open. They are now decided:
+
+- When several records or concepts of a bundle claim one entity, none of them holds. A tool
+  reports the identifier once and does not judge links to it. This is a warning, also in strict
+  mode, as `okf_validate.py` already gives one for a concept `id` that is there twice.
+- A short `entity_id` together with the `entity_type` names the same entity as the full
+  identifier: `entity_type: animal` and `entity_id: ram-001` is
+  `urn:mif:entity:animal:ram-001`. The short and the full form in two files are two claims.
+
+An entity is not looked for in linked bundles.
+
+**Effect:** the reference check has the new code `repeated-entity`, and judges links to an
+entity that a concept describes with a short `entity_id`.
+
+**Rationale for amendment:** picking one of two claims would hide a mistake in the bundle, and
+the examples in this repository write the short form. Decided by the owner on 2026-12-29.
 
 ## Audit
 

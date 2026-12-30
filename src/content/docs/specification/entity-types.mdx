@@ -183,16 +183,19 @@ that `type` and that `id`. The type in the target is in lowercase with hyphens, 
 [Entity Type Architecture](#entity-type-architecture) says for a custom type, and the core types are written that way too: a record with
 `type: HarborPilot` and `id: ada-reyes` is `urn:mif:entity:harbor-pilot:ada-reyes`.
 
-A tool looks for the entity in the bundle that holds the relationship: in the records
-of `.mif/entities/`, and in the concepts that describe the entity and give this
-identifier as `entity.entity_id` ([The Entity a Concept Describes](#the-entity-a-concept-describes)). The rule for linked bundles ([Links to Another Bundle](/specification/markdown-format/#links-to-another-bundle)) does not
-cover entities.
+A concept that describes the entity ([The Entity a Concept Describes](#the-entity-a-concept-describes)) claims it too. Its `entity.entity_id` is the
+full identifier, or only the `<id>`: with `entity_type: harbor-pilot`, the short
+`entity_id: ada-reyes` names the same entity.
 
-This version does not say which one holds when several records or concepts have the same
-identifier. The entity is then found, and a tool does not judge it as the end of a
-relationship ([Relationships](/specification/namespace-model/#relationships-1)). The same holds where only a concept with a short `entity_id`, such
-as `ada-reyes`, fits the target: this version does not say whether the short form names the
-entity as well.
+A tool looks for the entity in the bundle that holds the relationship: in the records
+of `.mif/entities/`, and in the concepts that describe entities. It does not look in
+linked bundles.
+
+One entity SHOULD have one claim in a bundle. Several files claim it when their
+identifiers are the same, whether written short or in full. None of them holds then: the
+entity counts as found, but a tool does not judge it as the end of a relationship
+([Relationships](/specification/namespace-model/#relationships-1)). A tool that checks concepts against their ontologies MUST report the identifier
+([Ontology Reference](/specification/data-model/#ontology-reference)).
 
 ### Entity References in Concepts
 
@@ -245,7 +248,7 @@ lists the entities that a concept mentions.
 | --- | --- | --- | --- |
 | `name` | REQUIRED | String | Human-readable name |
 | `entity_type` | OPTIONAL | String | The entity type, by the name that the ontology gives it ([Entity Type Definition](/specification/namespace-model/#entity-type-definition)): lowercase with hyphens |
-| `entity_id` | OPTIONAL | String | Identifier of the entity |
+| `entity_id` | OPTIONAL | String | Identifier of the entity: the full `urn:mif:entity:<type>:<id>`, or only its `<id>` beside an `entity_type` ([Entity Schema](#entity-schema)) |
 
 All other keys are fields that the ontology's entity type declares, directly or through
 its traits:
@@ -257,6 +260,7 @@ ontology:
 entity:
   name: North pasture
   entity_type: field
+  entity_id: north-pasture     # urn:mif:entity:field:north-pasture
   acres: 30
   farm_id: hillside-farm
 ```

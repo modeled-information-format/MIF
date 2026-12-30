@@ -1,0 +1,7 @@
+description: An entity is not looked for in a linked bundle
+clean_case: entity-short-id
+problems:
+  - code: missing-target
+    record: 00000000-0000-4000-8000-000000000002
+    place: relationships[0]
+    severity: warning

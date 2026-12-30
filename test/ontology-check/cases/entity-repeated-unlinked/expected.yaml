@@ -1,0 +1,6 @@
+description: Two concepts claim one entity, in the short and in the full form. No relationship leads to it
+clean_case: entity-short-id
+problems:
+  - code: repeated-entity
+    place: urn:mif:entity:berth:north-quay
+    severity: warning
