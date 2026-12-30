@@ -39,7 +39,7 @@ python scripts/yaml2jsonld.py --all --path <path-to-directory>
 | `output` | No | Output JSON-LD file path (default: same name with `.jsonld` extension) |
 | `--all` | No | Convert every `*.ontology.yaml` file under `--path` |
 | `--path` | No | Directory to scan with `--all`; see note below on the default |
-| `--ontologies` | No | Folder with the ontologies that the input extends, looked through with its subfolders. The folder of the input itself is always looked through, without its subfolders |
+| `--ontologies` | No | Folder with the ontologies that the input extends, looked through with its subfolders. The folder of the input itself is always looked through, without its subfolders. With `--all`, so is the folder of `--path`, with its subfolders |
 | `--strict` | No | Do not write a file that would lose a key, or whose parent ontology is not found, and exit 1 |
 
 A key that JSON-LD has no place for, such as `source_vocab` in an entity type, is dropped. A

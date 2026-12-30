@@ -389,14 +389,15 @@ def _others(files: Iterable[Path]) -> Dict[str, Dict[str, Any]]:
 
 
 def convert_file(
-    input_path: Path, output_path: Optional[Path] = None, strict: bool = False, ontologies: Optional[Path] = None
+    input_path: Path, output_path: Optional[Path] = None, strict: bool = False,
+    ontologies: Path | Iterable[Path] | None = None,
 ) -> Path:
     """Convert a single YAML file to JSON-LD. A key that would be lost gives a warning on
     standard error, and so does an ontology that it extends and that is not there. With `strict`
     they raise ValueError, and nothing is written.
 
-    The ontologies that it extends are looked for beside the file, and in the folder
-    `ontologies` with its subfolders."""
+    The ontologies that it extends are looked for beside the file, and in the folder or folders
+    `ontologies` with their subfolders."""
     if not input_path.exists():
         raise FileNotFoundError(f"Input file not found: {input_path}")
 
@@ -412,7 +413,8 @@ def convert_file(
 
     lost = _lost_messages(lost_keys(yaml_data))
     # Beside the file last, so that a version folder uses its own version of the others.
-    others = _others([*(ontology_files([ontologies]) if ontologies else []), *sorted(input_path.parent.glob("*.ontology.yaml"))])
+    folders = [ontologies] if isinstance(ontologies, Path) else list(ontologies or [])
+    others = _others([*(path for folder in folders for path in ontology_files([folder])), *sorted(input_path.parent.glob("*.ontology.yaml"))])
     meta = yaml_data.get("ontology", yaml_data)
     absent = Addresses({**others, str(meta.get("id", "unknown")): yaml_data}).missing(str(meta.get("id", "unknown")))
     if (lost or absent) and strict:
@@ -447,8 +449,11 @@ def convert_all_ontologies(ontologies_dir: Path | None = None) -> list:
     return _convert_all(ontologies_dir)[0]
 
 
-def _convert_all(ontologies_dir: Path | None = None, strict: bool = False) -> tuple[list, int]:
-    """(written files, number of failures). A missing folder counts as a failure."""
+def _convert_all(
+    ontologies_dir: Path | None = None, strict: bool = False, ontologies: Path | None = None
+) -> tuple[list, int]:
+    """(written files, number of failures). A missing folder counts as a failure. Parents are
+    looked for in the folder itself, and in `ontologies`."""
     if ontologies_dir is None:
         script_dir = Path(__file__).parent
         ontologies_dir = script_dir.parent / "ontologies"
@@ -457,13 +462,14 @@ def _convert_all(ontologies_dir: Path | None = None, strict: bool = False) -> tu
         print(f"Ontologies directory not found: {ontologies_dir}", file=sys.stderr)
         return [], 1
 
+    folders = [*([ontologies] if ontologies else []), ontologies_dir]
     converted = []
     failed = 0
 
     # Find all .ontology.yaml files
     for yaml_file in ontologies_dir.rglob("*.ontology.yaml"):
         try:
-            output_path = convert_file(yaml_file, strict=strict, ontologies=ontologies_dir)
+            output_path = convert_file(yaml_file, strict=strict, ontologies=folders)
             print(f"Converted: {yaml_file.name} -> {output_path.name}")
             converted.append(output_path)
         except Exception as e:
@@ -503,7 +509,7 @@ def main():
         "--ontologies",
         type=Path,
         default=None,
-        help="Folder with the ontologies that the input extends (default: the folder of the input, without subfolders)"
+        help="Folder with the ontologies that the input extends (always read as well: the folder of the input without subfolders, or with --all the folder of --path)"
     )
     parser.add_argument(
         "--strict",
@@ -514,7 +520,7 @@ def main():
     args = parser.parse_args()
 
     if args.all:
-        converted, failed = _convert_all(args.path, args.strict)
+        converted, failed = _convert_all(args.path, args.strict, args.ontologies)
         print(f"\nConverted {len(converted)} files")
         sys.exit(1 if failed or not converted else 0)
 

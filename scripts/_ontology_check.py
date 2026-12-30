@@ -278,7 +278,7 @@ class Ontologies:
             left = [one for trait, (one, _) in definitions.items() if trait not in overridden]
             if not left:  # traits that extend each other; load() reports them
                 good[field] = ({}, {})
-            elif not all(_same(one, left[0]) for one in left):
+            elif not all(_same(_checked(one), _checked(left[0])) for one in left):
                 conflicts.add(field)
             else:
                 good[field] = (left[0], left[0])
@@ -449,6 +449,11 @@ def _with_extended(traits: dict[str, dict], names: list[str] | None) -> set[str]
             found.add(name)
             todo += (traits.get(name) or {}).get("extends") or []
     return found
+
+
+def _checked(definition: object) -> object:
+    """What a check reads of an attribute: not its matches to outside terms (10.8.9)."""
+    return {key: value for key, value in definition.items() if key != "mappings"} if isinstance(definition, dict) else definition
 
 
 def _same(one: object, other: object) -> bool:

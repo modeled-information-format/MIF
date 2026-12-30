@@ -143,6 +143,19 @@ def test_all_reports_a_failure(folder, tmp_path, monkeypatch):
     assert stop.value.code == 1
 
 
+def test_all_finds_parents_in_the_other_folder(tmp_path, monkeypatch):
+    for name, more in {"kid": ", extends: [coast]", "coast": ""}.items():
+        (tmp_path / name).mkdir()
+        (tmp_path / name / f"{name}.ontology.yaml").write_text(f"ontology: {{ id: {name}, version: 1.0.0{more} }}\n")
+    command = ["yaml2jsonld.py", "--all", "--strict", "--path", str(tmp_path / "kid")]
+    for more, code in ([], 1), (["--ontologies", str(tmp_path / "coast")], 0):
+        monkeypatch.setattr("sys.argv", [*command, *more])
+        with pytest.raises(SystemExit) as stop:
+            _mod.main()
+        assert stop.value.code == code
+    assert not list((tmp_path / "coast").glob("*.jsonld"))
+
+
 def test_a_name_without_content_is_empty():
     made = _mod.yaml_to_jsonld({
         "ontology": {"id": "a"},
