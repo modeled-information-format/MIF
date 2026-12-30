@@ -477,7 +477,9 @@ FERRY = "{name: Heron, entity_type: ferry}"
     ("ftp://example.org/quay", []),
     ("../outside.md", ["missing-target"]),
     ("/index.md", []),
-    ("urn:mif:entity:berth:quay", []),
+    ("urn:mif:entity:berth:quay", ["missing-target"]),
+    ("urn:mif:entity:berth", ["missing-target"]),
+    ("urn:mif:agent:quay", []),
     ("urn:mif:quay", ["missing-target"]),
     ("/gone.md", ["missing-target"]),
     ("/heron.md", ["forbidden-target"]),
@@ -489,6 +491,54 @@ def test_each_form_of_a_target(bench, target, expected):
     shutil.copy(bench.records / "heron.md", bench.records.parent / "outside.md")
     (bench.records / "index.md").write_text("# Index\n", encoding="utf-8")
     assert [c for c, _ in bench.codes()] == expected
+
+
+def entity(bench, name: str, text: str):
+    path = bench.records / ".mif/entities" / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+
+
+@pytest.mark.parametrize("name, token", [
+    ("Berth", "berth"), ("BoardGame", "board-game"), ("board game", "board-game"), ("URLName", "url-name"), ("tug-pilot", "tug-pilot"),
+])
+def test_an_entity_is_found_by_its_type_with_hyphens(bench, name, token):
+    bench.ontology("harbor", MOORS.replace("to: [berth]", "to: []"))
+    entity(bench, "one.yaml", f"id: quay\ntype: {name}\nname: Quay\n")
+    bench.record(entity=FERRY, links=[("moors-at", f"urn:mif:entity:{token}:quay"), ("moors-at", f"urn:mif:entity:{token}x:quay")])
+    assert bench.codes() == [("missing-target", "relationships[1]")]
+
+
+def test_an_entity_with_two_records_is_found_and_not_judged(bench):
+    bench.ontology("harbor", MOORS)
+    entity(bench, "one.yaml", "id: heron\ntype: Ferry\nname: Heron\n")
+    bench.record(entity=FERRY, links=[("moors-at", "urn:mif:entity:ferry:heron")])
+    assert bench.codes() == [("forbidden-target", "relationships[0]")]
+    bench.record("heron", 2, entity="{name: Heron, entity_type: ferry, entity_id: 'urn:mif:entity:ferry:heron'}")
+    assert bench.codes() == []
+
+
+def test_a_short_entity_id_is_neither_missing_nor_judged(bench):
+    bench.ontology("harbor", MOORS)
+    bench.record(entity=FERRY, links=[("moors-at", "urn:mif:entity:ferry:heron")])
+    bench.record("heron", 2, entity="{name: Heron, entity_type: ferry, entity_id: heron}")
+    assert bench.codes() == []
+    entity(bench, "one.yaml", "id: heron\ntype: Ferry\nname: Heron\n")
+    assert bench.codes() == [("forbidden-target", "relationships[0]")]
+
+
+def test_a_symmetric_relationship_judges_an_entity_by_from_too(bench):
+    bench.ontology("harbor", MOORS.replace("to: [berth]}", "to: [berth], symmetric: true}"))
+    entity(bench, "one.yaml", "id: heron\ntype: Ferry\nname: Heron\n")
+    bench.record(entity="{name: Quay, entity_type: berth}", links=[("moors-at", "urn:mif:entity:ferry:heron")])
+    assert bench.codes() == []
+
+
+@pytest.mark.parametrize("text", ["id: [", "- text\n", "id: quay\n", "id: 5\ntype: Berth\n"])
+def test_a_file_that_is_no_entity_gives_a_warning(bench, text):
+    entity(bench, "one.yaml", text)
+    code, output = bench.run(str(bench.records), "--ontologies", str(bench.ontologies))
+    assert "one.yaml: not used, because the record of an entity is YAML with an id and a type, both text" in output
 
 
 def test_a_linked_bundle_can_be_named_by_a_path(bench):

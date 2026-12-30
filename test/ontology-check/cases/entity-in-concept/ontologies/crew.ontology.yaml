@@ -1,0 +1,28 @@
+ontology:
+  id: crew
+  version: "1.0.0"
+namespaces:
+  _semantic:
+    type_hint: semantic
+    children:
+      harbors: {}
+entity_types:
+  - name: harbor-pilot
+    base: semantic
+    schema:
+      required: [name]
+      properties:
+        name: { type: string }
+  - name: cook
+    base: semantic
+    schema:
+      required: [name]
+      properties:
+        name: { type: string }
+  - name: tug-pilot
+    base: semantic
+    subtype_of: [harbor-pilot]
+    schema:
+      required: [name]
+      properties:
+        name: { type: string }

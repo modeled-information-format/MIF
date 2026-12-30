@@ -1,0 +1,7 @@
+description: No record and no concept has the entity that a relationship leads to
+clean_case: entity-target
+problems:
+  - code: missing-target
+    record: 00000000-0000-4000-8000-000000000002
+    place: relationships[0]
+    severity: warning

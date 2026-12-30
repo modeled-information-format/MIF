@@ -1,0 +1,7 @@
+description: A relationship leads to an entity of a type that it does not allow
+clean_case: entity-target
+problems:
+  - code: forbidden-target
+    record: 00000000-0000-4000-8000-000000000002
+    place: relationships[0]
+    severity: error

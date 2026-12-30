@@ -5,12 +5,13 @@ ontologies. The cases are data only, so that a tool in any language can use them
 All content is invented.
 
 A record is what the [specification](../../SPECIFICATION.md) calls a concept. The rules are
-in its §4.3, §10.2, and §10.8.6 to §10.8.8.
+in its §4.3, §7.4, §10.2, and §10.8.6 to §10.8.8. The files of entities are not called records
+here.
 
 | Path in a case | Content |
 | --- | --- |
 | `ontologies/` | The ontologies, one file each |
-| `records/` | The bundle to check, with its `.mif/config.yaml` if it has one |
+| `records/` | The bundle to check. It can have a `.mif/config.yaml`, and entities in `.mif/entities/<type>/<id>.yaml` |
 | `linked/` | In some cases, a bundle that `records/` links to. It is not checked itself |
 | `expected.yaml` | The problems that a tool must report, and no others |
 

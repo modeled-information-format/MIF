@@ -34,7 +34,7 @@ related:
 ## Status
 
 Accepted (amended 2026-12-29: `requires` of an extended trait; empty `from` and `to`, discovery
-patterns, and the fields of a namespace; see Amendment section)
+patterns, and the fields of a namespace; links to entities; see Amendment section)
 
 ## Context
 
@@ -335,6 +335,27 @@ serves as a base can switch its own patterns off, and one that extends it and se
 `enabled: true` still uses them.
 Decided by the owner on 2026-12-29. This replaces the owner's decision of 2026-12-18 to refuse
 an empty list, and ADR-024, which is proposed, now says the same.
+
+### 2026-12-29: links to entities
+
+§4.3 and §10.8.8 spoke only of the concept at an end of a relationship. A relationship can
+also lead to an entity (`urn:mif:entity:<type>:<id>`), and the check covers it:
+
+- `to` judges the entity type in the entity's own record like that of a concept, and so does
+  `from` for a symmetric relationship.
+- An entity that is not found is a target that is not found: always a warning.
+- §7.4 now says how an entity is found: by the type and the `id` of a record in
+  `.mif/entities/`, or by a concept that describes it (§7.6). A record names no ontology, so
+  the ontology of the concept that holds the relationship decides alone.
+
+Still not decided: which one holds when several records or concepts have one identifier, and
+whether a short `entity_id`, such as `ram-001`, names the entity as well. The end is then not
+judged, and the entity does not count as missing.
+
+**Effect:** the reference check reports links to entities that it passed over before.
+
+**Rationale for amendment:** a link to an entity of the wrong type is the same mistake as one
+to a concept of the wrong type. Decided by the owner on 2026-12-29.
 
 ## Audit
 
