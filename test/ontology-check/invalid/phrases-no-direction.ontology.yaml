@@ -1,0 +1,7 @@
+# A phrase stands under `forward` or `backward`.
+ontology:
+  id: harbor
+  version: "1.0.0"
+relationships:
+  moors-at:
+    phrases: [moors at]

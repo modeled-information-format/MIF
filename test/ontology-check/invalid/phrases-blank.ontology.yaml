@@ -1,0 +1,7 @@
+# A phrase has at least one word.
+ontology:
+  id: harbor
+  version: "1.0.0"
+relationships:
+  moors-at:
+    phrases: { forward: [" "] }

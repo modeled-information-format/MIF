@@ -1,0 +1,7 @@
+# `phrases` has neither `forward` nor `backward`.
+ontology:
+  id: harbor
+  version: "1.0.0"
+relationships:
+  moors-at:
+    phrases: {}

@@ -222,6 +222,13 @@ def test_the_metadata_of_a_relationship_is_one_json_value():
     assert values(values(node, "definesRelationship")[0], "takesMetadata") == [{"@type": "@json", "@value": block}]
 
 
+def test_the_phrases_of_a_relationship_are_one_json_value():
+    phrases = {"forward": ["looks after"], "backward": ["is looked after by"]}
+    made = _mod.yaml_to_jsonld({"ontology": {"id": "a"}, "relationships": {"r": {"phrases": phrases}}})
+    node = jsonld.expand(made, {"base": "https://example.org/"})[0]
+    assert values(values(node, "definesRelationship")[0], "phrases") == [{"@type": "@json", "@value": phrases}]
+
+
 FAMILY = {
     "coast": {"traits": {"t": {"fields": {"depth": {"mappings": {"closeMatch": ["urn:x:1"]}}}}}},
     "harbor": {"extends": ["coast"], "entity_types": [

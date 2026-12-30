@@ -1,0 +1,7 @@
+# A list has at least one phrase.
+ontology:
+  id: harbor
+  version: "1.0.0"
+relationships:
+  moors-at:
+    phrases: { forward: [] }

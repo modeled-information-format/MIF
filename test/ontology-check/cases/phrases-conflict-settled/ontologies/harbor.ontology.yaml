@@ -1,0 +1,9 @@
+ontology:
+  id: harbor
+  version: "1.0.0"
+  extends: [east, west]
+relationships:
+  moors-at:
+    phrases:
+      forward: ["moors at", "ties up at"]
+      backward: ["gives a berth to"]

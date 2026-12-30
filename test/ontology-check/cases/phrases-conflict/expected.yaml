@@ -1,0 +1,10 @@
+description: Two unrelated parents state different phrases, so none of them is used
+clean_case: phrases-conflict-settled
+phrases:
+  harbor:
+    moors-at: {}
+problems:
+  - code: relationship-conflict
+    ontology: harbor
+    place: relationships.moors-at.phrases
+    severity: error

@@ -1,0 +1,12 @@
+description: Two relationships may share a phrase, and one may have a phrase in both directions
+phrases:
+  harbor:
+    moors-at:
+      forward: ["moors at", "ties up at"]
+      backward: ["gives a berth to"]
+    anchors-near:
+      forward: ["ties up at"]
+    passes:
+      forward: ["meets"]
+      backward: ["meets"]
+problems: []

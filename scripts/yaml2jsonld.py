@@ -38,7 +38,7 @@ except ImportError as exc:
 
 
 # The keys that the functions below carry. lost_keys() names any other one. What is under
-# `schema`, `fields`, `metadata`, `content_patterns` and `file_patterns` is carried whole.
+# `schema`, `fields`, `metadata`, `phrases`, `content_patterns` and `file_patterns` is carried whole.
 CARRIED = {
     "ontology": {"id", "version", "description", "schema_url", "base_uri", "extends"},
     "namespaces": {"description", "type_hint", "replaces", "children"},
@@ -47,7 +47,7 @@ CARRIED = {
         "subtype_of", "schema", "mappings",
     },
     "traits": {"description", "extends", "fields", "requires"},
-    "relationships": {"description", "from", "to", "symmetric", "metadata", "mappings"},
+    "relationships": {"description", "from", "to", "symmetric", "metadata", "phrases", "mappings"},
     "discovery": {"enabled", "confidence_threshold", "content_patterns", "file_patterns", "patterns"},
 }
 PATTERN_KEYS = {"content_pattern", "file_pattern", "suggest_entity", "suggest_namespace"}
@@ -185,6 +185,8 @@ def transform_relationship(rel_name: str, rel_data: Dict[str, Any], address: str
         result["symmetric"] = rel_data["symmetric"]
     if "metadata" in rel_data:
         result["metadata"] = rel_data["metadata"]
+    if "phrases" in rel_data:
+        result["phrases"] = rel_data["phrases"]
     if "mappings" in rel_data:
         result["mappings"] = rel_data["mappings"]
 

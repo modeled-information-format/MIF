@@ -1,0 +1,7 @@
+ontology:
+  id: harbor
+  version: "1.0.0"
+  extends: [coast]
+relationships:
+  moors-at:
+    symmetric: true

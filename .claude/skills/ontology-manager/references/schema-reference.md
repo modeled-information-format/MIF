@@ -161,6 +161,7 @@ the `type_hint` of a namespace in conflict, for the ontologies that the bundle u
 | `namespace.type_hint` | `semantic\|episodic\|procedural` |
 | `relationship.symmetric` | Boolean, default false |
 | `relationship.metadata` | The keys that `metadata` can have in a document, each with a `type` |
+| `relationship.phrases` | Ordinary words for the relationship: lists `forward` and `backward`, each with at least one phrase |
 | `discovery.confidence_threshold` | 0.0-1.0, default 0.8 |
 | `property.type` | `string\|number\|integer\|boolean\|array\|object\|null` |
 

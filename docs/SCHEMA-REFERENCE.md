@@ -500,6 +500,7 @@ discovery:
 | `to` | Target entity types. Absent or empty: any type |
 | `symmetric` | Whether bidirectional |
 | `metadata` | The keys that `metadata` can have in a concept, each with a required `type` and other JSON Schema keywords. Absent: any metadata |
+| `phrases` | The ordinary words for the relationship, in one language: a list `forward`, a list `backward`, or both. A symmetric relationship has only `forward` |
 | `mappings` | Matches to outside terms, as for an entity type |
 
 ### Discovery Pattern

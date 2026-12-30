@@ -62,6 +62,11 @@ trait-conflict:
 relationship-conflict:
   meaning: Unrelated ontologies state a field of one relationship differently, and nothing settles it
   severity: error
+unusable-phrase:
+  meaning: >-
+    A phrase of a relationship has only small words, such as "does", or a symmetric relationship
+    has `backward`. A tool does not use the phrase
+  severity: warning
 namespace-conflict:
   meaning: Unrelated ontologies state a different `type_hint` for one namespace, and nothing settles it
   severity: error

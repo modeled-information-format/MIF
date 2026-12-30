@@ -963,6 +963,15 @@
       "rdfs:comment": "Container Profile: the content of a record."
     },
     {
+      "@id": "mif:phrases",
+      "@type": "rdf:Property",
+      "rdfs:label": "phrases",
+      "rdfs:comment": "The ordinary words for a relationship in each direction, as one JSON value.",
+      "rdfs:range": {
+        "@id": "rdf:JSON"
+      }
+    },
+    {
       "@id": "mif:properties",
       "@type": "rdf:Property",
       "rdfs:label": "properties",
