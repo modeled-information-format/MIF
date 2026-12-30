@@ -122,9 +122,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The specification describes what the tools already do**: the time zone of a DateTime
   (§4.1), paths without `/` at the start (§5.3), the declaration of relationship types
   (§8.3), a null `validFrom` (§9.1), and what each check refuses (§13.5).
-- **The folder of an ontology release on `mif-spec.dev` never changes.** Before, the folder of
-  the newest release got some of its files only when the next release came out. It now has all
-  of them from the beginning, and `latest/` and `v0/` have the context files too.
 - **The checks behind the site and the releases are stricter.** The provenance and the SBOM of
   an ontology release must come from its release workflow. Every address in the schema
   catalog is checked. A release stops if GitHub cannot say whether it exists.
