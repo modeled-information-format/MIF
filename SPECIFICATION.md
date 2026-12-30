@@ -462,6 +462,7 @@ these problems, with this severity. An attribute is a field of the `entity` bloc
 | No ontology of the chain declares the concept's namespace | Warning, or an error in strict mode |
 | Neither the entity type nor one of its traits defines an attribute, other than the three fields that every entity can have (§7.6) | Warning, or an error in strict mode |
 | The target of a relationship cannot be found: a concept or a file, also not in a linked bundle (§5.3.1), or an entity (§7.4) | Warning, also in strict mode. The concept stays valid (§5.3.1) |
+| Several records or concepts of the bundle claim one entity (§7.4). This is reported once for each identifier, also if no relationship leads to it | Warning, also in strict mode |
 
 Where an ontology of the chain cannot be found, it may define what the others do not. The
 tool then does not report that something is not defined or not declared, and does not judge
@@ -477,7 +478,8 @@ declare it in `.mif/config.yaml`.
 A conflict is reported once, for the ontology where it arises. JSON Schema leaves it to a
 tool whether `format` limits a value, and so does this section.
 
-A concept without an `ontology` reference is not checked for these problems.
+A concept without an `ontology` reference is not checked for these problems. It can still
+claim an entity.
 
 Strict mode is an option of the tool, and not its default. A tool that finds no
 concepts, or no ontologies, MUST NOT report success. It then has no other problem to report.
@@ -1356,16 +1358,20 @@ that `type` and that `id`. The type in the target is in lowercase with hyphens, 
 §7.1 says for a custom type, and the core types are written that way too: a record with
 `type: HarborPilot` and `id: ada-reyes` is `urn:mif:entity:harbor-pilot:ada-reyes`.
 
-A tool looks for the entity in the bundle that holds the relationship: in the records
-of `.mif/entities/`, and in the concepts that describe the entity and give this
-identifier as `entity.entity_id` (§7.6). The rule for linked bundles (§5.3.1) does not
-cover entities.
+A concept that describes the entity (§7.6) claims it too. Its `entity.entity_id` is the
+full identifier, or only the `<id>`: with `entity_type: harbor-pilot`, the short
+`entity_id: ada-reyes` names the same entity. A value that starts with `urn:` or contains
+`://` is never a short form.
 
-This version does not say which one holds when several records or concepts have the same
-identifier. The entity is then found, and a tool does not judge it as the end of a
-relationship (§10.8.8). The same holds where only a concept with a short `entity_id`, such
-as `ada-reyes`, fits the target: this version does not say whether the short form names the
-entity as well.
+A tool looks for the entity in the bundle that holds the relationship: in the records
+of `.mif/entities/`, and in the concepts that describe entities. It does not look in
+linked bundles.
+
+One entity SHOULD have one claim in a bundle. Several files claim it when their
+identifiers are the same, whether written short or in full. None of them holds then: the
+entity counts as found, but a tool does not judge it as the end of a relationship
+(§10.8.8). A tool that checks concepts against their ontologies MUST report the identifier
+(§4.3).
 
 ### 7.5 Entity References in Concepts
 
@@ -1418,7 +1424,7 @@ lists the entities that a concept mentions.
 | --- | --- | --- | --- |
 | `name` | REQUIRED | String | Human-readable name |
 | `entity_type` | OPTIONAL | String | The entity type, by the name that the ontology gives it (§10.8.3): lowercase with hyphens |
-| `entity_id` | OPTIONAL | String | Identifier of the entity |
+| `entity_id` | OPTIONAL | String | Identifier of the entity: the full `urn:mif:entity:<type>:<id>`, or only its `<id>` beside an `entity_type` (§7.4) |
 
 All other keys are fields that the ontology's entity type declares, directly or through
 its traits:
@@ -1430,6 +1436,7 @@ ontology:
 entity:
   name: North pasture
   entity_type: field
+  entity_id: north-pasture     # urn:mif:entity:field:north-pasture
   acres: 30
   farm_id: hillside-farm
 ```

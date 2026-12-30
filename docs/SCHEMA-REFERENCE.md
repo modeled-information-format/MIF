@@ -130,7 +130,7 @@ The entity that the concept describes, typed by its ontology (SPECIFICATION.md Â
 |-------|----------|-------------|
 | `name` | Yes | Display name |
 | `entity_type` | No | Entity type, by its name in the ontology |
-| `entity_id` | No | Identifier of the entity |
+| `entity_id` | No | Identifier of the entity: the full `urn:mif:entity:<type>:<id>`, or only its `<id>` beside an `entity_type` |
 | any other | No | Fields that the entity type defines. The MIF schema does not check them |
 
 #### Documents

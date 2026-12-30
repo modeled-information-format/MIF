@@ -1,0 +1,7 @@
+description: A short `entity_id` can contain a colon. A value with `://` is no short form, so nothing claims the target of the second relationship
+clean_case: entity-short-id
+problems:
+  - code: missing-target
+    record: 00000000-0000-4000-8000-000000000002
+    place: relationships[1]
+    severity: warning

@@ -29,7 +29,7 @@ Each problem has these keys:
 | Key | Meaning |
 | --- | --- |
 | `code` | A code from [`codes.yaml`](codes.yaml), the one list of codes |
-| `record` or `ontology` | The `id` of the record or the ontology with the problem. An empty folder has neither |
+| `record` or `ontology` | The `id` of the record or the ontology with the problem. An empty folder and a `repeated-entity` have neither |
 | `place` | Where it is |
 | `severity` | `error` or `warning` |
 | `strict` | The severity in strict mode, where it differs |
@@ -38,7 +38,8 @@ A place is a path of keys, such as `entity.depth` or `relationships[0]`. In an o
 entity type is named by its name: `entity_types.ferry.side`. A namespace is named by its whole
 path, with the underscore: `namespaces._semantic/harbors.type_hint`. A missing MIF field that a trait
 requires is named by itself, such as `citations`. The place of an empty folder is
-the folder's name. The text of a message is each tool's own, so no case states it.
+the folder's name. The place of a `repeated-entity` is the full identifier, such as
+`urn:mif:entity:berth:north-quay`. The text of a message is each tool's own, so no case states it.
 
 Some rules hold for all cases:
 
@@ -49,7 +50,9 @@ Some rules hold for all cases:
   in conflict is not judged either.
 - If a symmetric relationship fits in neither direction, its ends are judged as if it were
   not symmetric.
-- A record that names no ontology has none of these problems.
+- An entity that is claimed several times is reported once, also if no relationship leads to
+  it. A link to it is neither missing nor judged.
+- A record that names no ontology has none of these problems. It can still claim an entity.
 - If there is no ontology or no record at all, that is the only problem.
 
 The cases leave two things out. A cycle in `extends` makes the ontologies themselves
