@@ -348,8 +348,9 @@ also lead to an entity (`urn:mif:entity:<type>:<id>`), and the check covers it:
   `.mif/entities/`, or by a concept that describes it (§7.6). A record names no ontology, so
   the ontology of the concept that holds the relationship decides alone.
 
-Still not decided: which one holds when several records or concepts have one identifier. The
-end is then not judged.
+Still not decided: which one holds when several records or concepts have one identifier, and
+whether a short `entity_id`, such as `ram-001`, names the entity as well. The end is then not
+judged, and the entity does not count as missing.
 
 **Effect:** the reference check reports links to entities that it passed over before.
 

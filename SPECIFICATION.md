@@ -1363,7 +1363,9 @@ cover entities.
 
 This version does not say which one holds when several records or concepts have the same
 identifier. The entity is then found, and a tool does not judge it as the end of a
-relationship (§10.8.8).
+relationship (§10.8.8). The same holds where only a concept with a short `entity_id`, such
+as `ada-reyes`, fits the target: this version does not say whether the short form names the
+entity as well.
 
 ### 7.5 Entity References in Concepts
 

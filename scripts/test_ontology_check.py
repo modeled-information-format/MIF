@@ -518,6 +518,15 @@ def test_an_entity_with_two_records_is_found_and_not_judged(bench):
     assert bench.codes() == []
 
 
+def test_a_short_entity_id_is_neither_missing_nor_judged(bench):
+    bench.ontology("harbor", MOORS)
+    bench.record(entity=FERRY, links=[("moors-at", "urn:mif:entity:ferry:heron")])
+    bench.record("heron", 2, entity="{name: Heron, entity_type: ferry, entity_id: heron}")
+    assert bench.codes() == []
+    entity(bench, "one.yaml", "id: heron\ntype: Ferry\nname: Heron\n")
+    assert bench.codes() == [("forbidden-target", "relationships[0]")]
+
+
 def test_a_symmetric_relationship_judges_an_entity_by_from_too(bench):
     bench.ontology("harbor", MOORS.replace("to: [berth]}", "to: [berth], symmetric: true}"))
     entity(bench, "one.yaml", "id: heron\ntype: Ferry\nname: Heron\n")
@@ -529,7 +538,7 @@ def test_a_symmetric_relationship_judges_an_entity_by_from_too(bench):
 def test_a_file_that_is_no_entity_gives_a_warning(bench, text):
     entity(bench, "one.yaml", text)
     code, output = bench.run(str(bench.records), "--ontologies", str(bench.ontologies))
-    assert "one.yaml: not used, because the record of an entity is YAML with an id and a type" in output
+    assert "one.yaml: not used, because the record of an entity is YAML with an id and a type, both text" in output
 
 
 def test_a_linked_bundle_can_be_named_by_a_path(bench):

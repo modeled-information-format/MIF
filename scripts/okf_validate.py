@@ -764,10 +764,18 @@ def _ontology_problems(bundle: Path, ontologies: _ontology_check.Ontologies, str
     entities: dict[str, list[dict]] = {
         urn: [{"entity": {"entity_type": kind}} for kind in kinds] for urn, kinds in _entity_records(bundle)[0].items()
     }
+    short = []
     for resolved in paths.values():
         entity = concepts[resolved].get("entity")
         if isinstance(entity, dict) and isinstance(entity.get("entity_id"), str):
-            entities.setdefault(entity["entity_id"], []).append(concepts[resolved])
+            if entity["entity_id"].startswith("urn:"):
+                entities.setdefault(entity["entity_id"], []).append(concepts[resolved])
+            else:
+                short.append(f"urn:mif:entity:{entity.get('entity_type')}:{entity['entity_id']}")
+    # The specification leaves open whether `ram-001` names the entity too. It is then neither
+    # missing nor judged.
+    for urn in short:
+        entities.setdefault(urn, [{}])
 
     def find(target: str, source: Path) -> dict | None:
         """The concept or entity that a target names, {} for a target that cannot be judged,
@@ -866,7 +874,7 @@ def validate_bundle(
     own_ids: dict[str, Path] = {}
     linked: list[tuple[str, dict[str, Path]]] = []
     if ontologies is not None:
-        warnings.extend(f"{_shown(path)}: not used, because the record of an entity is YAML with an id and a type" for path in _entity_records(bundle)[1])
+        warnings.extend(f"{_shown(path)}: not used, because the record of an entity is YAML with an id and a type, both text" for path in _entity_records(bundle)[1])
     if resolve_links or ontologies is not None:
         own_ids = _concept_ids(bundle)
         linked, linked_warnings = _linked_bundle_ids(bundle, rel_types_config)

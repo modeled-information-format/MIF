@@ -171,7 +171,7 @@ prefix (7), a `urn:mif:` target with `--resolve-links` (9), and a bundle without
 - a trait that no ontology of the chain defines;
 - an `ontology` without a usable `id`, and a bundle where no concept names an ontology;
 - an `entity` that is not a mapping, or that has attributes and no `entity_type`;
-- a file in `.mif/entities/` that is not YAML with an `id` and a `type`.
+- a `.yaml` or `.yml` file in `.mif/entities/` without an `id` and a `type` that are text.
 
 The warnings about traits and keywords are for every ontology in the folder.
 
@@ -181,7 +181,8 @@ The warnings about traits and keywords are for every ontology in the folder.
 - whether something is defined or declared, while an ontology of the chain is missing. The
   missing ontology is an error;
 - `from` and `to`, for an end of a relationship whose concept has no entity type, for an
-  entity that several records or concepts claim, or where
+  entity that several records or concepts claim, or only a concept with a short `entity_id`,
+  or where
   only a missing ontology can say what the entity type is a subtype of;
 - a `format` that the installed Python packages do not know, so the result can differ
   between computers;
