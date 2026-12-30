@@ -71,6 +71,7 @@ ADRs follow the **Structured MADR** format — an extension of [MADR](https://ad
 | [ADR-030](ADR-030-definitions-of-one-name-in-an-extends-chain.md) | Which Definition Holds When a Chain Defines a Name Again | Accepted (amended → `requires` of an extended trait; empty `from` and `to`, discovery patterns, fields of a namespace; links to entities; several claims on one entity; a second conflict on one field) | A trait defined again replaces the inherited one whole; a relationship is resolved field by field, the nearest ontology first, and unrelated ontologies that differ are a conflict; an override on one path wins over the unchanged field on another; namespaces are inherited; the three base-type roots mean the same with and without the underscore |
 | [ADR-031](ADR-031-name-keys-lost-in-the-jsonld-export.md) | The JSON-LD Export of an Ontology Names Each Key It Loses | Proposed | An export names each key of an ontology that it does not carry: a warning, and an error with `--strict` |
 | [ADR-032](ADR-032-declared-metadata-of-a-relationship.md) | An Ontology Declares the Metadata That a Relationship Takes | Proposed | A relationship can declare its metadata keys and their types; only then is its metadata checked; the block is one field in a chain |
+| [ADR-033](ADR-033-mappings-to-outside-vocabularies.md) | Mappings of an Ontology to Outside Vocabularies | Proposed | `mappings` on entity types, relationships and attributes, under the five SKOS match properties; `source_vocab` and `source_class` are not converted |
 
 ## Creating New ADRs
 

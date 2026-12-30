@@ -278,7 +278,7 @@ class Ontologies:
             left = [one for trait, (one, _) in definitions.items() if trait not in overridden]
             if not left:  # traits that extend each other; load() reports them
                 good[field] = ({}, {})
-            elif not all(_same(one, left[0]) for one in left):
+            elif not all(_same(_checked(one), _checked(left[0])) for one in left):
                 conflicts.add(field)
             else:
                 good[field] = (left[0], left[0])
@@ -320,7 +320,7 @@ class Ontologies:
                 yield "trait-conflict", f"entity_types.{name}.{field}", "its traits define this field differently"
         for name in self.defined(oid, "relationships"):
             fields = {f for one in self.chain(oid) for f in (self.by_id[one].get("relationships") or {}).get(name) or {}}
-            for field in sorted(fields - {"description"}):  # it is for people
+            for field in sorted(fields - {"description", "mappings"}):  # they change nothing for a concept
                 if self.statement(oid, name, field)[1] and not any(self.statement(p, name, field)[1] for p in parents):
                     yield "relationship-conflict", f"relationships.{name}.{field}", "ontologies that it extends state this field differently"
         for path in sorted(self.namespaces(oid)):
@@ -449,6 +449,11 @@ def _with_extended(traits: dict[str, dict], names: list[str] | None) -> set[str]
             found.add(name)
             todo += (traits.get(name) or {}).get("extends") or []
     return found
+
+
+def _checked(definition: object) -> object:
+    """What a check reads of an attribute: not its matches to outside terms (10.8.9)."""
+    return {key: value for key, value in definition.items() if key != "mappings"} if isinstance(definition, dict) else definition
 
 
 def _same(one: object, other: object) -> bool:

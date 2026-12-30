@@ -39,10 +39,12 @@ python scripts/yaml2jsonld.py --all --path <path-to-directory>
 | `output` | No | Output JSON-LD file path (default: same name with `.jsonld` extension) |
 | `--all` | No | Convert every `*.ontology.yaml` file under `--path` |
 | `--path` | No | Directory to scan with `--all`; see note below on the default |
-| `--strict` | No | Do not write a file that would lose a key, and exit 1 |
+| `--ontologies` | No | Folder with the ontologies that the input extends, looked through with its subfolders. The folder of the input itself is always looked through, without its subfolders. With `--all`, so is the folder of `--path`, with its subfolders |
+| `--strict` | No | Do not write a file that would lose a key, or whose parent ontology is not found, and exit 1 |
 
 A key that JSON-LD has no place for, such as `source_vocab` in an entity type, is dropped. A
-warning on standard error names it.
+warning on standard error names it. Another warning names an ontology that the input extends
+and that is not found: the addresses of inherited attributes come from there.
 
 *Required unless `--all` is specified.
 
@@ -90,7 +92,7 @@ The `yaml2jsonld.py` script provides functions that can be imported and used pro
 
 ### Functions
 
-#### `convert_file(input_path, output_path=None, strict=False) -> Path`
+#### `convert_file(input_path, output_path=None, strict=False, ontologies=None) -> Path`
 
 Convert a single YAML ontology file to JSON-LD.
 
@@ -98,6 +100,7 @@ Convert a single YAML ontology file to JSON-LD.
 - `input_path` (Path): Path to input YAML file
 - `output_path` (Path, optional): Path for output file. Defaults to input path with `.jsonld` extension.
 - `strict` (bool, optional): Raise an error for a key that would be lost. Without it, such a key gives a warning on standard error.
+- `ontologies` (Path, optional): Folder with the ontologies that this one extends.
 
 **Returns:** Path to created JSON-LD file
 
@@ -141,12 +144,13 @@ for path in converted:
     print(f"  - {path}")
 ```
 
-#### `yaml_to_jsonld(yaml_data) -> dict`
+#### `yaml_to_jsonld(yaml_data, others=None) -> dict`
 
 Convert parsed YAML data to JSON-LD format.
 
 **Parameters:**
 - `yaml_data` (dict): Parsed YAML ontology data
+- `others` (dict, optional): The parsed data of the ontologies that it extends, by id
 
 **Returns:** JSON-LD document as dictionary
 

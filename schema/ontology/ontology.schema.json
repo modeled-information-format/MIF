@@ -196,6 +196,10 @@
             "minLength": 1
           }
         },
+        "mappings": {
+          "$ref": "#/$defs/mappings",
+          "description": "Matches of this entity type to terms of outside vocabularies"
+        },
         "schema": {
           "type": "object",
           "description": "JSON Schema for entity fields",
@@ -277,8 +281,13 @@
           "description": "The keys that `relationships[].metadata` of a concept can have for this relationship, each with its type. A relationship without this block takes any metadata, and one with an empty block takes none (SPECIFICATION.md 10.8.8)",
           "additionalProperties": {
             "$ref": "#/$defs/propertySchema",
-            "required": ["type"]
+            "required": ["type"],
+            "not": { "required": ["mappings"] }
           }
+        },
+        "mappings": {
+          "$ref": "#/$defs/mappings",
+          "description": "Matches of this relationship to terms of outside vocabularies"
         }
       }
     },
@@ -392,7 +401,33 @@
         "enum": {
           "type": "array",
           "description": "Allowed values"
+        },
+        "mappings": {
+          "$ref": "#/$defs/mappings",
+          "description": "Matches of this attribute to terms of outside vocabularies"
         }
+      }
+    },
+    "mappings": {
+      "type": "object",
+      "description": "Matches to terms of outside vocabularies, by the SKOS property that says how close each match is (SPECIFICATION.md 10.8.9)",
+      "additionalProperties": false,
+      "properties": {
+        "exactMatch": { "$ref": "#/$defs/outsideTerms", "description": "The outside term means the same" },
+        "closeMatch": { "$ref": "#/$defs/outsideTerms", "description": "The outside term means nearly the same" },
+        "broadMatch": { "$ref": "#/$defs/outsideTerms", "description": "The outside term has a wider meaning" },
+        "narrowMatch": { "$ref": "#/$defs/outsideTerms", "description": "The outside term has a narrower meaning" },
+        "relatedMatch": { "$ref": "#/$defs/outsideTerms", "description": "The outside term is related, and neither wider nor narrower" }
+      }
+    },
+    "outsideTerms": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "description": "The full address of the outside term, not a short form such as dc:title",
+        "pattern": "^(https?://|urn:)[^\\s<>\"{}|\\\\^`]+$"
       }
     }
   }

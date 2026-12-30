@@ -64,6 +64,10 @@ entity_types:
           pattern: "^..."     # optional regex
           items: {}           # for array type
           enum: [a, b, c]     # allowed values
+          mappings: {}        # as below
+    mappings:                 # outside terms, by full address; also on a relationship
+      exactMatch: ["https://schema.org/height"]
+      closeMatch: []          # leave out an empty list; also broadMatch, narrowMatch, relatedMatch
 ```
 
 ## Trait Definition
