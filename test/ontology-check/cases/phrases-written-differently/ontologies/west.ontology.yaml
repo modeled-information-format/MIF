@@ -14,5 +14,5 @@ entity_types:
 relationships:
   moors-at:
     phrases:
-      forward: ["ties up at", "Moors at"]
+      forward: ["ties up at", "Moors  at"]
       backward: ["gives a berth to"]

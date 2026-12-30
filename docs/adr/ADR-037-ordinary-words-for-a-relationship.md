@@ -134,8 +134,8 @@ A relationship in an ontology can have `phrases`, with `forward`, `backward`, or
 - Each list has at least one phrase, and a phrase has at least one word. All are in one language.
 - In a chain the block is one field (ADR-030): the nearest ontology that states it holds, as a whole.
   Two unrelated ontologies that state different phrases are in conflict, and neither is used. The
-  order in a list has no meaning, and neither has upper or lower case. As for every other field,
-  the conflict is an error of the ontology that extends both. The concepts stay valid.
+  order in a list has no meaning, and neither has upper or lower case or the number
+  of spaces. As for every other field, the conflict is an error of the ontology that extends both. The concepts stay valid.
 - A symmetric relationship has only `forward`. A tool reports `backward` and does not use it. The
   schema does not refuse it, because a chain can make a relationship symmetric later.
 - A phrase of small words only, such as "does", is reported and not used. SPECIFICATION.md §10.8.8

@@ -218,11 +218,12 @@ def pending_faults(suite: Path, check) -> list[str]:
 
 
 def _plain(phrases: dict) -> dict:
-    return {way: sorted(text.lower() for text in texts) for way, texts in phrases.items()}
+    return {way: sorted(" ".join(text.lower().split()) for text in texts) for way, texts in phrases.items()}
 
 
 def phrases_fault(suite: Path, name: str) -> str | None:
-    """Whether _ontology_check.py uses other phrases than the case says. Order and upper case do not count."""
+    """Whether _ontology_check.py uses other phrases than the case says. Order, upper case and more
+    than one space do not count."""
     case, found = suite / "cases" / name, {}
     expected = load(case / "expected.yaml").get("phrases") or {}
     ontologies = _ontology_check.load(case / "ontologies")[0]
