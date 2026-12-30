@@ -21,6 +21,7 @@ related:
   - ADR-018-ontology-corpus-dedicated-repository-and-serving.md
   - ADR-020-confidence-tier-entity-type-classification.md
   - ADR-023-relationship-inverse-and-weight.md
+  - ADR-030-definitions-of-one-name-in-an-extends-chain.md
 ---
 
 # ADR-024: Discovery Strategies in an Ontology
@@ -213,15 +214,15 @@ Added on 2026-12-27, and chosen by the owner on 2026-12-29. It is about one poin
 and goes with any of the others.
 
 **Description**: The schema goes on accepting an empty list. The specification says that an
-empty `from` or `to` means the same as an absent one: any entity type is allowed.
+empty `from` or `to` allows any entity type, as an absent one does.
 
 **Advantages**:
 
 - `mif-base` stays valid as it is published, and so do its earlier releases. Four of its
   relationships have empty lists, and its own comment says that an empty list "admits any
   entity type".
-- The YAML form and the projection say the same, because an empty set in the projection
-  sets no restriction either. The conflict that led to the refusal exists only if an empty
+- Within one ontology, the YAML form and the projection say the same, because an empty set in
+  the projection sets no restriction either. The conflict that led to the refusal exists only if an empty
   list is read as "no type".
 - One sentence in §10.8, and no change of the schema for this point.
 
@@ -235,6 +236,8 @@ empty `from` or `to` means the same as an absent one: any entity type is allowed
 - **Technical Risk**: Low.
 - **Schedule Risk**: Low.
 - **Ecosystem Risk**: Low.
+
+Chosen, together with Option 4.
 
 ## Decision
 
@@ -280,10 +283,10 @@ direction:
   defined so nor a core type. Where the type that it reports is a declared
   inverse, it SHOULD name the type to use with `direction: incoming`.
 - A `from` or a `to` that is absent sets no restriction: any entity type is
-  allowed at that end. An empty one means the same (Option 6), in the YAML form
-  and in the projection, where an empty set of `rdfs:domain` or `rdfs:range`
-  leaves no statement. The specification says this in §10.8.8, and ADR-030 what
-  an empty list does to an inherited one.
+  allowed at that end. An empty one allows any entity type too (Option 6), and
+  the specification says so in §10.8.8. In a chain the two differ: an empty list
+  replaces an inherited one (ADR-030). The JSON of the projection keeps the empty
+  list. RDF has no statement for it, so there it looks absent.
 - A route admits types and directions. It does not change what a relationship
   definition allows as `from` and `to`. A step in a route's description that
   no definition allows finds no relationship in a valid bundle, and is for the
@@ -423,6 +426,7 @@ Not implemented. If accepted, the change touches:
 - [ADR-018: Ontology Corpus: Dedicated Repository, Flat Layout, and Versioned Serving](ADR-018-ontology-corpus-dedicated-repository-and-serving.md)
 - [ADR-020: Confidence-Tiered Entity-Type Classification as a MIF Ontology Capability](ADR-020-confidence-tier-entity-type-classification.md)
 - [ADR-023: `inverse` and `weight` on Relationship Definitions](ADR-023-relationship-inverse-and-weight.md): an inverse is a name, and `follow` does not use it.
+- [ADR-030: Which Definition Holds When a Chain Defines a Name Again](ADR-030-definitions-of-one-name-in-an-extends-chain.md): what an empty `from` or `to` means, alone and in a chain.
 
 ## Links
 
@@ -431,7 +435,7 @@ Not implemented. If accepted, the change touches:
 ## More Information
 
 - **Date:** 2026-12-17
-- **Related ADRs:** ADR-018, ADR-020, ADR-023.
+- **Related ADRs:** ADR-018, ADR-020, ADR-023, ADR-030.
 
 ## Audit
 
@@ -466,6 +470,7 @@ Not implemented. If accepted, the change touches:
 | Breaking changes require a major version | `CONTRIBUTING.md` | "Backward Compatibility" | confirmed |
 
 **Summary:** The findings describe the state that the proposal would change.
-None of the proposal is implemented.
+None of the proposal is implemented. (Added on 2026-12-29: what an empty `from` or `to` means
+is now in `SPECIFICATION.md` §10.8.8, by ADR-030. The rest is not implemented.)
 
 **Action Required:** Accept or reject the proposal.

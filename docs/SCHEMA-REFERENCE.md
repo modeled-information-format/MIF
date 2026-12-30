@@ -500,7 +500,8 @@ discovery:
 ### Discovery Pattern
 
 The `discovery` block also has `enabled` (default `false`) and `confidence_threshold`, the
-lowest confidence, from 0 to 1, at which a pattern gives a suggestion (default 0.8).
+lowest confidence, from 0 to 1, at which a pattern gives a suggestion (default 0.8). Both are
+not inherited, and hold for the inherited patterns too.
 
 | Field | Required | Description |
 |-------|----------|-------------|

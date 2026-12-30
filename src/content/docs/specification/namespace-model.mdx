@@ -433,6 +433,7 @@ When two ontologies of a chain define the same name:
 | Entity type | The one read later, as a whole |
 | Trait | The one read later, as a whole |
 | Relationship | For each field, the one in the nearest ontology that states the field |
+| Discovery pattern | All of them. Of two with the same text, the one in the extending ontology |
 | Namespace | A path is declared when at least one ontology of the chain declares it. For its `description` and `type_hint`, the one in the nearest ontology that states it |
 
 ##### Entity Types
@@ -515,15 +516,22 @@ An ontology MAY declare an inherited path again. Its `description` and its
 `type_hint` are each resolved on their own: a statement in an ontology comes before
 a statement in an ontology that it extends, and what it leaves out is inherited.
 Two unrelated ontologies that describe a path differently are no conflict to
-report. This version does not say which `type_hint` holds when two unrelated
-ontologies state different ones.
+report. Where they state a different `type_hint`, it is in conflict, as a
+relationship field is: a tool SHOULD report the conflict, and treats the
+`type_hint` as not stated until the extending ontology states it.
 
 ##### Discovery Patterns
 
 An ontology uses the discovery patterns ([Discovery Patterns](#discovery-patterns)) of every ontology of its chain. Its
-own patterns add to the inherited ones. This version does not say what holds when
-two ontologies of a chain give one pattern different suggestions, or how `enabled`
-and `confidence_threshold` apply to inherited patterns.
+own patterns add to the inherited ones. A pattern with the same text as an inherited
+one, for the same purpose (content or file paths), replaces it, with all that it
+suggests. This version does not say what holds when two unrelated ontologies have the
+same pattern with different suggestions.
+
+`enabled` and `confidence_threshold` are not inherited. Those of the ontology that a
+tool uses hold for all its patterns, also for the inherited ones. Where that ontology
+leaves one out, its default holds: `false` for `enabled`, and 0.8 for
+`confidence_threshold`.
 
 ##### Using the Chain
 
@@ -536,7 +544,9 @@ The `extends` graph MUST be acyclic. A tool MUST NOT loop on a cycle and
 SHOULD report it. A tool SHOULD report an id in `extends` that it cannot find.
 
 The JSON-LD export of an ontology ([Ontology Files](#ontology-files)) holds its own definitions, and names
-the ontologies it extends. A reader resolves the chain by the same rules.
+the ontologies it extends. A reader resolves the chain by the same rules, from the
+JSON. RDF has no statement for an empty list, so a reader of the RDF alone cannot
+see that an empty `from` or `to` replaces an inherited one.
 
 A tool that checks concepts against their ontologies MUST report a missing ontology and a
 conflict, as [Ontology Reference](/specification/data-model/#ontology-reference) says.

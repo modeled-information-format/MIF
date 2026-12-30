@@ -1,0 +1,7 @@
+description: Two unrelated parents state a different `type_hint` for one namespace
+clean_case: namespace-conflict-settled
+problems:
+  - code: namespace-conflict
+    ontology: harbor
+    place: namespaces._semantic/harbors.type_hint
+    severity: error

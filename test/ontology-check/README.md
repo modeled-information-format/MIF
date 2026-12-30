@@ -34,7 +34,8 @@ Each problem has these keys:
 | `strict` | The severity in strict mode, where it differs |
 
 A place is a path of keys, such as `entity.depth` or `relationships[0]`. In an ontology, an
-entity type is named by its name: `entity_types.ferry.side`. A missing MIF field that a trait
+entity type is named by its name: `entity_types.ferry.side`. A namespace is named by its whole
+path, with the underscore: `namespaces._semantic/harbors.type_hint`. A missing MIF field that a trait
 requires is named by itself, such as `citations`. The place of an empty folder is
 the folder's name. The text of a message is each tool's own, so no case states it.
 

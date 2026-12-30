@@ -217,7 +217,8 @@ open, and changes one statement of it:
   how the fields of several traits combine, after the replacement.
 - **Relationships.** Each field comes from the nearest ontology that states it. Unrelated
   ontologies that state it differently are a conflict.
-- **Namespaces.** They are inherited. Discovery patterns are still not decided.
+- **Namespaces.** They are inherited. Discovery patterns are still not decided. (Decided later
+  on 2026-12-29: they are inherited too. See the second amendment of ADR-030.)
 
 The rule for entity types, the order of the chain, and the rest of this record stay as they
 are. The text above is kept as written.

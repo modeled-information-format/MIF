@@ -37,8 +37,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **An empty `from` or `to` sets no limit**, as when it is absent. In a chain it also
     replaces an inherited list.
   - **Namespaces are inherited.** The `description` and `type_hint` of a path come from the
-    nearest ontology that states them.
-  - **Discovery patterns are inherited.** An ontology's own patterns add to them.
+    nearest ontology that states them. Two unrelated ontologies that state a different
+    `type_hint` are in conflict.
+  - **Discovery patterns are inherited.** An ontology's own patterns add to them, and one
+    with the same text replaces the inherited one. `enabled` and `confidence_threshold` are
+    not inherited: those of the ontology that a tool uses hold for all its patterns.
   - **`semantic`, `episodic` and `procedural` as the root of a namespace** mean the same with
     and without the underscore (§10.2). An organization cannot use these names as its root.
 - **The specification lists the problems that a check of a concept against its ontology

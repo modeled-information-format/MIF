@@ -1,0 +1,9 @@
+ontology:
+  id: west
+  version: "1.0.0"
+namespaces:
+  _semantic:
+    children:
+      harbors:
+        description: Harbors in the west
+        type_hint: episodic
