@@ -155,6 +155,7 @@ the `type_hint` of a namespace in conflict, for the ontologies that the bundle u
 |-------|------|
 | `ontology.id` | Required. `^[a-z][a-z0-9-]*$` |
 | `ontology.version` | Required. Semver `^\d+\.\d+\.\d+` |
+| `ontology.base_uri` | Optional. `http(s)` address that ends with `/`, for the addresses in RDF |
 | `entity_types[].name` | Required. `^[a-z][a-z0-9-]*$` |
 | `entity_types[].base` | Required. `semantic\|episodic\|procedural` |
 | `namespace.type_hint` | `semantic\|episodic\|procedural` |

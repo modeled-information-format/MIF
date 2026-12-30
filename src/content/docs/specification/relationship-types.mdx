@@ -107,8 +107,8 @@ of [Core Relationship Types (Recommended)](#core-relationship-types-recommended)
 An ontology file defines relationships of its own ([Relationships](/specification/namespace-model/#relationships-1)). Such a relationship
 is written as the ontology names it, in lowercase with hyphens and without a prefix:
 `uses-claim`, `located-on`. The concept's `ontology` reference ([Ontology Reference](/specification/data-model/#ontology-reference)) gives the name
-its meaning, and the name has no published `mif:` IRI. A name with an underscore
-does not match the token pattern above, so a concept cannot use it.
+its meaning. A name with an underscore does not match the token pattern above, so a concept
+cannot use it.
 
 In RDF, such a name becomes an address in the MIF namespace, for example
 `https://mif-spec.dev/ns/located-on`. The MIF vocabulary does not define that address,

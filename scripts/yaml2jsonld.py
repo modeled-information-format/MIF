@@ -34,7 +34,7 @@ except ImportError as exc:
 # The keys that the functions below carry. lost_keys() names any other one. What is under
 # `schema`, `fields`, `metadata`, `content_patterns` and `file_patterns` is carried whole.
 CARRIED = {
-    "ontology": {"id", "version", "description", "schema_url", "extends"},
+    "ontology": {"id", "version", "description", "schema_url", "base_uri", "extends"},
     "namespaces": {"description", "type_hint", "replaces", "children"},
     "entity_types": {
         "name", "base", "description", "aliases", "exemplars", "negative_examples", "traits",
@@ -160,11 +160,11 @@ def transform_trait(trait_name: str, trait_data: Dict[str, Any]) -> Dict[str, An
     return result
 
 
-def transform_relationship(rel_name: str, rel_data: Dict[str, Any]) -> Dict[str, Any]:
-    """Transform a relationship to JSON-LD format."""
+def transform_relationship(rel_name: str, rel_data: Dict[str, Any], address: str) -> Dict[str, Any]:
+    """Transform a relationship to JSON-LD format. `address` is what names it in RDF."""
     rel_data = rel_data or {}  # a name without content
     result = {
-        "@id": f"mif:relationship/{rel_name}",
+        "@id": address,
         "@type": "mif:Relationship",
         "name": rel_name,
     }
@@ -248,6 +248,8 @@ def yaml_to_jsonld(yaml_data: Dict[str, Any], others: Optional[Dict[str, Dict[st
         jsonld["description"] = ont_data["description"]
     if "schema_url" in ont_data:
         jsonld["schema_url"] = ont_data["schema_url"]
+    if "base_uri" in ont_data:
+        jsonld["base_uri"] = ont_data["base_uri"]
     if parents := _ids(ont_data, "extends", "mif:ontology"):
         jsonld["extends"] = parents
 
@@ -282,8 +284,9 @@ def yaml_to_jsonld(yaml_data: Dict[str, Any], others: Optional[Dict[str, Dict[st
 
     # Transform relationships
     if "relationships" in yaml_data:
+        relationship_addresses = addresses.relationships(oid)
         jsonld["relationships"] = {
-            rel_name: transform_relationship(rel_name, rel_data)
+            rel_name: transform_relationship(rel_name, rel_data, relationship_addresses[rel_name])
             for rel_name, rel_data in yaml_data["relationships"].items()
         }
 
