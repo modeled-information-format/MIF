@@ -451,6 +451,20 @@ def test_a_trait_that_extends_itself_is_an_error(bench, traits, cyclic):
     assert bench.codes() == []  # and it ends
 
 
+@pytest.mark.parametrize("one, other, codes", [
+    ("{ const: true }", "{ const: 1 }", ["trait-conflict"]),
+    ("{ enum: [0, 2] }", "{ enum: [false, 2] }", ["trait-conflict"]),
+    ("{ enum: [1, 2] }", "{ enum: [1] }", ["trait-conflict"]),
+    ("{ const: 1 }", "{ const: 1.0 }", []),
+    ("{ type: string, maxLength: 3 }", "{ maxLength: 3, type: string }", []),
+])
+def test_when_two_definitions_are_the_same(bench, one, other, codes):
+    traits = f"traits:\n  lit:\n    fields:\n      lamp: {one}\n  signed:\n    fields:\n      lamp: {other}\n"
+    bench.ontology("harbor", NAMESPACES + traits + BERTH.replace("  base: semantic\n", "  base: semantic\n  traits: [lit, signed]\n"))
+    bench.record()
+    assert [c for c, _ in bench.codes()] == codes
+
+
 def test_a_conflict_that_a_replaced_trait_brings_belongs_to_the_ontology_that_replaces_it(bench):
     traits = "traits:\n  a: {fields: {depth: {type: number}}}\n  b: {fields: {depth: {type: number}}}\n"
     bench.ontology("coast", NAMESPACES + traits + "entity_types:\n- {name: berth, base: semantic, traits: [a, b]}\n")

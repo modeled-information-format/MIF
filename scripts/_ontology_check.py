@@ -241,7 +241,7 @@ class Ontologies:
         values = [entry(one)[field] for one in nearest]
         if field in ("from", "to"):  # the order has no meaning
             values = [sorted(set(value)) for value in values]
-        if any(value != values[0] for value in values):
+        if not all(_same(value, values[0]) for value in values):
             return None, True
         return (values[0] if values else None), False
 
@@ -276,7 +276,7 @@ class Ontologies:
             left = [one for trait, (one, _) in definitions.items() if trait not in overridden]
             if not left:  # traits that extend each other; load() reports them
                 good[field] = ({}, {})
-            elif any(one != left[0] for one in left):
+            elif not all(_same(one, left[0]) for one in left):
                 conflicts.add(field)
             else:
                 good[field] = (left[0], left[0])
@@ -435,6 +435,15 @@ def _with_extended(traits: dict[str, dict], names: list[str] | None) -> set[str]
             found.add(name)
             todo += (traits.get(name) or {}).get("extends") or []
     return found
+
+
+def _same(one: object, other: object) -> bool:
+    """Whether two values are equal as in JSON Schema: 1 is 1.0, and neither is `true`."""
+    if isinstance(one, dict) and isinstance(other, dict):
+        return one.keys() == other.keys() and all(_same(value, other[key]) for key, value in one.items())
+    if isinstance(one, list) and isinstance(other, list):
+        return len(one) == len(other) and all(map(_same, one, other))
+    return isinstance(one, bool) == isinstance(other, bool) and one == other
 
 
 def _merge(into: dict[str, tuple[dict, frozenset]], more: dict[str, tuple[dict, frozenset]]) -> None:
