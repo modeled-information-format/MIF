@@ -146,9 +146,9 @@ def with_underscore(path: str) -> str:
     return f"_{path}" if path.split("/")[0] in BASE_ROOTS else path
 
 
-def _paths(namespaces: dict | None, above: str = "") -> Iterator[str]:
+def _paths(namespaces: dict | None, above: str = "") -> Iterator[tuple[str, dict]]:
     for name, entry in (namespaces or {}).items():
-        yield above + name
+        yield above + name, entry
         yield from _paths(entry.get("children"), f"{above}{name}/")
 
 
@@ -158,7 +158,7 @@ class Ontologies:
 
     def __init__(self, by_id: dict[str, dict]) -> None:
         self.by_id = by_id
-        for name in ("chain", "defined", "statement", "type_fields", "namespaces"):
+        for name in ("chain", "defined", "statement", "type_fields", "namespaces", "own_namespaces"):
             setattr(self, name, cache(getattr(self, name)))
 
     def parents(self, oid: str) -> list[str]:
@@ -215,14 +215,27 @@ class Ontologies:
         return merged
 
     def namespaces(self, oid: str) -> frozenset[str]:
-        return frozenset(with_underscore(p) for one in self.chain(oid) for p in _paths(self.by_id[one].get("namespaces")))
+        return frozenset(path for one in self.chain(oid) for path in self.own_namespaces(one))
+
+    def own_namespaces(self, oid: str) -> dict[str, dict]:
+        """The namespaces that the ontology itself declares, by path. The two forms of a
+        base-type root are one path, and what either form states counts."""
+        found: dict[str, dict] = {}
+        for path, entry in _paths(self.by_id[oid].get("namespaces")):
+            found.setdefault(with_underscore(path), {}).update(entry)
+        return found
 
     def statement(self, oid: str, relationship: str, field: str) -> tuple[object, bool]:
-        """(value, conflict) of one field of a relationship: from the nearest ontology that
-        states it. It has no value if no ontology states it, or if it is in conflict."""
-        def entry(one: str) -> dict:
-            return (self.by_id[one].get("relationships") or {}).get(relationship) or {}
+        """(value, conflict) of one field of a relationship."""
+        return self._nearest(oid, field, lambda one: (self.by_id[one].get("relationships") or {}).get(relationship) or {})
 
+    def type_hint(self, oid: str, path: str) -> tuple[object, bool]:
+        """(value, conflict) of the `type_hint` of a namespace."""
+        return self._nearest(oid, "type_hint", lambda one: self.own_namespaces(one).get(path) or {})
+
+    def _nearest(self, oid: str, field: str, entry: Callable[[str], dict]) -> tuple[object, bool]:
+        """(value, conflict) of a field: from the nearest ontology that states it in its entry.
+        It has no value if no ontology states it, or if it is in conflict."""
         stating = [one for one in self.chain(oid) if field in entry(one)]
         nearest = [one for one in stating if not any(one != by and one in self.chain(by) for by in stating)]
         values = [entry(one)[field] for one in nearest]
@@ -308,6 +321,9 @@ class Ontologies:
             for field in sorted(fields - {"description"}):  # it is for people
                 if self.statement(oid, name, field)[1] and not any(self.statement(p, name, field)[1] for p in parents):
                     yield "relationship-conflict", f"relationships.{name}.{field}", "ontologies that it extends state this field differently"
+        for path in sorted(self.namespaces(oid)):
+            if self.type_hint(oid, path)[1] and not any(self.type_hint(p, path)[1] for p in parents):
+                yield "namespace-conflict", f"namespaces.{path}.type_hint", "ontologies that it extends state this field differently"
 
     def concept_problems(
         self,

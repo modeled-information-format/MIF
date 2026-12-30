@@ -24,6 +24,7 @@ related:
   - ADR-004-three-tier-trait-inheritance.md
   - ADR-005-underscore-namespace-prefix.md
   - ADR-023-relationship-inverse-and-weight.md
+  - ADR-024-ontology-discovery-strategies.md
   - ADR-028-links-between-bundles.md
   - ADR-029-ontology-extends-inherits-entity-types.md
 ---
@@ -32,7 +33,8 @@ related:
 
 ## Status
 
-Accepted (amended 2026-12-29: `requires` of an extended trait; see Amendment section)
+Accepted (amended 2026-12-29: `requires` of an extended trait; empty `from` and `to`, discovery
+patterns, and the fields of a namespace; see Amendment section)
 
 ## Context
 
@@ -297,6 +299,42 @@ The rest of this record stays as it is, and the text above is kept as written.
 **Rationale for amendment:** a trait already takes over the fields of a trait that it
 extends, and two tools could judge one concept differently. Decided by the owner on
 2026-12-29.
+
+### 2026-12-29: empty `from` and `to`, discovery patterns, and the fields of a namespace
+
+This record left these three points open (Neutral 3). They are now decided:
+
+- An empty `from` or `to` sets no limit, as when it is absent. It is written, so it is a
+  statement: it replaces an inherited list, and differs from a list with types in an
+  unrelated parent. The JSON-LD export keeps it in its JSON. RDF has no statement for an
+  empty list, so a reader of the RDF alone cannot see it.
+- An ontology uses the discovery patterns of every ontology of its chain. Its own add to them.
+- The `description` and the `type_hint` of a namespace path are each taken from the nearest
+  ontology that states them. Two unrelated ontologies that describe a path differently are no
+  conflict to report. If they state a different `type_hint`, it is in conflict, as a
+  relationship field is, and counts as not stated until the extending ontology states it.
+- A pattern with the same text as an inherited one, for the same purpose (content or file
+  paths), replaces it, with all that it suggests.
+- `enabled` and `confidence_threshold` are not inherited. Those of the ontology that a tool
+  uses hold for all its patterns, or their defaults where it leaves them out.
+
+Still not decided: what holds when two unrelated ontologies have the same pattern with
+different suggestions. No published ontology has this case.
+
+The rest of this record stays as it is, and the text above is kept as written.
+
+**Effect:** the reference check reports a `type_hint` in conflict, which no published ontology
+has. It already read an empty list as no limit. Of the 30 published ontologies, `mif-base` has
+8 empty lists, and 29 inherit patterns. One of them, `health`, has the same pattern as an
+ontology that it extends, `clinical-health-base`, with another suggestion. No tool in this repository suggests entity types from patterns. The published
+chains declare 5 paths again with another `description`, and none with another `type_hint`.
+
+**Rationale for amendment:** `mif-base` already uses an empty list for "any entity type", and
+the published ontologies already count on inherited patterns. An ontology that only
+serves as a base can switch its own patterns off, and one that extends it and sets
+`enabled: true` still uses them.
+Decided by the owner on 2026-12-29. This replaces the owner's decision of 2026-12-18 to refuse
+an empty list, and ADR-024, which is proposed, now says the same.
 
 ## Audit
 

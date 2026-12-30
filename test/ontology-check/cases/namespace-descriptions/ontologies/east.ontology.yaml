@@ -1,0 +1,15 @@
+ontology:
+  id: east
+  version: "1.0.0"
+namespaces:
+  _semantic:
+    children:
+      harbors:
+        description: Harbors in the east
+entity_types:
+  - name: berth
+    base: semantic
+    schema:
+      required: [name]
+      properties:
+        name: { type: string }

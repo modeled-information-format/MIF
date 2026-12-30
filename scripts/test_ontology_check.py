@@ -569,6 +569,21 @@ def test_a_conflict_of_a_parent_is_not_reported_again(bench):
     assert [(p["code"], p.get("ontology")) for p in problems] == [("relationship-conflict", "harbor")]
 
 
+@pytest.mark.parametrize("west, codes", [
+    ("semantic", []),  # the same root, without the underscore
+    ("episodic", [("namespace-conflict", "harbor")]),
+    ("episodic}, _semantic: {description: Facts", [("namespace-conflict", "harbor")]),  # both forms
+])
+def test_a_type_hint_is_compared_for_both_forms_of_a_root(bench, west, codes):
+    bench.ontology("east", "namespaces: {_semantic: {type_hint: semantic}}\n" + BERTH)
+    bench.ontology("west", f"namespaces: {{semantic: {{type_hint: {west}}}}}\n")
+    bench.ontology("harbor", extends="east, west")
+    bench.ontology("dock", extends="harbor")
+    bench.record(ontology="dock")
+    problems = okf_validate.ontology_problems(bench.records, bench.ontologies)
+    assert [(p["code"], p.get("ontology")) for p in problems] == codes
+
+
 def test_a_missing_target_is_found_without_the_ontology(bench):
     bench.record(ontology="gone", links=[("relates-to", "/quay.md"), ("relates-to", "/gone.md")])
     assert bench.codes() == [("missing-target", "relationships[1]"), ("ontology-not-found", "ontology.id")]

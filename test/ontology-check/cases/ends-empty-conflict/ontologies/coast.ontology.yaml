@@ -1,0 +1,27 @@
+ontology:
+  id: coast
+  version: "1.0.0"
+namespaces:
+  _semantic:
+    type_hint: semantic
+    children:
+      harbors: {}
+entity_types:
+  - name: berth
+    base: semantic
+    schema:
+      required: [name]
+      properties:
+        name: { type: string }
+  - name: ferry
+    base: semantic
+    schema:
+      required: [name]
+      properties:
+        name: { type: string }
+  - name: lighthouse
+    base: semantic
+    schema:
+      required: [name]
+      properties:
+        name: { type: string }

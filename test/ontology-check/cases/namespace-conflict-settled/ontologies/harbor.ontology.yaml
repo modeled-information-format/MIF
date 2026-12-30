@@ -1,0 +1,9 @@
+ontology:
+  id: harbor
+  version: "1.0.0"
+  extends: [east, west]
+namespaces:
+  _semantic:
+    children:
+      harbors:
+        type_hint: semantic

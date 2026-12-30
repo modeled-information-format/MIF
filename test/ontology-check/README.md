@@ -34,7 +34,8 @@ Each problem has these keys:
 | `strict` | The severity in strict mode, where it differs |
 
 A place is a path of keys, such as `entity.depth` or `relationships[0]`. In an ontology, an
-entity type is named by its name: `entity_types.ferry.side`. A missing MIF field that a trait
+entity type is named by its name: `entity_types.ferry.side`. A namespace is named by its whole
+path, with the underscore: `namespaces._semantic/harbors.type_hint`. A missing MIF field that a trait
 requires is named by itself, such as `citations`. The place of an empty folder is
 the folder's name. The text of a message is each tool's own, so no case states it.
 
@@ -50,11 +51,10 @@ Some rules hold for all cases:
 - A record that names no ontology has none of these problems.
 - If there is no ontology or no record at all, that is the only problem.
 
-The cases leave three things out. A cycle in `extends` makes the ontologies themselves
+The cases leave two things out. A cycle in `extends` makes the ontologies themselves
 unusable, as a file that is not valid does; a tool must still not run without end on one.
-No value depends on a `format`, such as `date`, because JSON Schema leaves it to each
-tool whether to check it. And the specification leaves open what an empty `from` or `to`
-means (§10.8.8).
+And no value depends on a `format`, such as `date`, because JSON Schema leaves it to each
+tool whether to check it.
 
 ## Use the cases in another tool
 

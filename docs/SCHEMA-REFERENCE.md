@@ -454,7 +454,7 @@ discovery:
 | `version` | Yes | Semantic version |
 | `description` | No | Human description |
 | `schema_url` | No | External schema URL |
-| `extends` | No | Array of the ids of the ontologies that this one builds on. It inherits their namespaces, entity types, traits, and relationships. [SPECIFICATION.md §10.8.7](../SPECIFICATION.md#1087-extending-an-ontology) says which definition holds when a name is defined again |
+| `extends` | No | Array of the ids of the ontologies that this one builds on. It inherits their namespaces, entity types, traits, relationships, and discovery patterns. [SPECIFICATION.md §10.8.7](../SPECIFICATION.md#1087-extending-an-ontology) says which definition holds when a name is defined again |
 
 ### Namespace Definition
 
@@ -493,14 +493,15 @@ discovery:
 | Field | Description |
 |-------|-------------|
 | `description` | Relationship description |
-| `from` | Source entity types |
-| `to` | Target entity types |
+| `from` | Source entity types. Absent or empty: any type |
+| `to` | Target entity types. Absent or empty: any type |
 | `symmetric` | Whether bidirectional |
 
 ### Discovery Pattern
 
 The `discovery` block also has `enabled` (default `false`) and `confidence_threshold`, the
-lowest confidence, from 0 to 1, at which a pattern gives a suggestion (default 0.8).
+lowest confidence, from 0 to 1, at which a pattern gives a suggestion (default 0.8). Both are
+not inherited, and hold for the inherited patterns too.
 
 | Field | Required | Description |
 |-------|----------|-------------|

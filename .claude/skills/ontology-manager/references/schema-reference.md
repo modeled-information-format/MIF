@@ -142,8 +142,8 @@ python scripts/validate-ontologies.py --path <folder>
 ```
 
 This is the only tool here that checks `subtype_of` across files. `scripts/okf_validate.py
-<bundle> --ontologies <folder>` also checks `extends`, and reports traits and relationships
-in conflict, for the ontologies that the bundle uses.
+<bundle> --ontologies <folder>` also checks `extends`, and reports traits, relationships, and
+the `type_hint` of a namespace in conflict, for the ontologies that the bundle uses.
 
 ## Validation Rules Summary
 

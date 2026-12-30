@@ -1,0 +1,7 @@
+ontology:
+  id: west
+  version: "1.0.0"
+  extends: [coast]
+relationships:
+  moors-at:
+    to: [berth]

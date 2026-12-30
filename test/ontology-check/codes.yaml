@@ -54,6 +54,9 @@ trait-conflict:
 relationship-conflict:
   meaning: Unrelated ontologies state a field of one relationship differently, and nothing settles it
   severity: error
+namespace-conflict:
+  meaning: Unrelated ontologies state a different `type_hint` for one namespace, and nothing settles it
+  severity: error
 no-records:
   meaning: There is no record to check
   severity: error

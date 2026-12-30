@@ -1,0 +1,7 @@
+description: An empty `to` and one that names a type are different statements of two unrelated parents
+clean_case: ends-empty-conflict-settled
+problems:
+  - code: relationship-conflict
+    ontology: harbor
+    place: relationships.moors-at.to
+    severity: error
