@@ -112,7 +112,7 @@
     "note": {
       "type": "string",
       "maxLength": 1000,
-      "description": "Free-form annotation (recommended under 1000 characters)"
+      "description": "Free-form annotation, at most 1000 characters"
     }
   },
   "additionalProperties": false,

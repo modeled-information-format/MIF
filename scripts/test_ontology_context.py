@@ -69,8 +69,13 @@ def test_the_context_says_what_the_mif_context_says_and_adds_the_names(folder):
     ns = "https://mif-spec.dev/ns/"
     assert terms == {name: mif[name].replace("mif:", ns).replace("schema:", mif["schema"]) for name in ("EntityData", "name", "entity_type", "entity_id")}
     assert made["relationships"]["@context"]["type"]["@context"].pop("moors-at") == f"{base}relationship/moors-at"
-    assert {name: made[name] for name in ("entity", "relationships")} == {name: mif[name] for name in ("entity", "relationships")}
-    assert made.keys() == {"@version", "mif", "entity", "relationships"}
+    about = made["statements"]["@context"]
+    assert about["relationship"]["@context"]["type"]["@context"].pop("moors-at") == f"{base}relationship/moors-at"
+    assert about["attribute"]["@type"] == "@vocab" and about["attribute"]["@context"][1]["depth"] == f"{base}attribute/depth"
+    about["attribute"] = about["attribute"]["@id"]
+    again = ("entity", "relationships", "statements")
+    assert {name: made[name] for name in again} == {name: mif[name] for name in again}
+    assert made.keys() == {"@version", "mif", *again}
     for name in ("attribute 'a:b'", "attribute 'c/d'", "attribute '@e'", "relationship 'x:y'"):
         assert f"the name of the {name}" in err
     code, _, err = run("yaml2jsonld.py", "--context", "--strict", folder / "ont/harbor.ontology.yaml", folder / "new")
@@ -117,6 +122,7 @@ def test_the_namespaces_of_the_bundle_come_last(folder):
     ("bundle/quay.md", "depth: 4", "a:b: 4", "the attribute 'a:b' gets no address of 'harbor' in RDF, because JSON-LD cannot use the name"),
     ("bundle/quay.md", "entity:", "relationships: [{ type: moors-att, target: /a.md }]\nentity:", "the relationship 'moors-att' gets no address of 'harbor' in RDF, because 'harbor' does not define it"),
     ("bundle/quay.md", "entity:", "relationships: [{ type: 'x:y', target: /a.md }]\nentity:", "the relationship 'x:y' gets no address of 'harbor' in RDF, because JSON-LD cannot use the name"),
+    ("bundle/quay.md", "depth: 4", "depth: 4\nprovenance: { statements: [{ attribute: width, confidence: 1 }] }", "the confidence in the attribute 'width' gets no address of 'harbor' in RDF, because 'harbor' does not define it"),
     ("bundle/quay.md", "id: harbor", "id: harbour", "the ontology harbour was not found"),
     ("ont/harbor.ontology.yaml", "version: 1.0.0", "version: 1.0.0, extends: [coast]", "the ontology coast was not found"),
 ])
@@ -218,3 +224,15 @@ def test_an_attribute_with_the_name_entity(folder, definition, value):
     change(folder / "ont/harbor.ontology.yaml", "depth: { type: number }", f"depth: {{ type: number }}, entity: {definition}")
     node, = expanded(load(folder / "ont"), entity={"depth": 4, "entity": value})[f"{NS}entity"]
     assert node[f"{OWN}attribute/depth"] == [{"@value": 4}] and f"{OWN}attribute/entity" in node
+
+
+@pytest.mark.parametrize("more, own", [("", f"{NS}undefined/attribute"), (", attribute: { type: string }", f"{OWN}attribute/attribute")])
+def test_what_a_confidence_is_about(folder, more, own):
+    change(folder / "ont/harbor.ontology.yaml", "depth: { type: number }", "depth: { type: number }" + more)
+    names = {
+        "depth": f"{OWN}attribute/depth", "attribute": own, "name": "https://schema.org/name",
+        "width": f"{NS}undefined/width", "summary": f"{NS}undefined/summary",  # neither is an attribute of the ontology
+    }
+    made = expanded(load(folder / "ont"), provenance={"statements": [{"attribute": one, "confidence": 1} for one in names]})
+    statements = made[f"{NS}provenance"][0][f"{NS}statements"]
+    assert [one[f"{NS}aboutAttribute"] for one in statements] == [[{"@id": address}] for address in names.values()]

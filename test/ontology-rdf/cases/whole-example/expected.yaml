@@ -1,0 +1,39 @@
+description: Every attribute, mapping, declaration and confidence of two linked records is in RDF, with an ontology that extends another
+graph:
+  mif:entityType/keeper:
+    skos:closeMatch: { id: "https://schema.org/Person" }
+  mif:ontology/coast/attribute/height:
+    skos:exactMatch: { id: "https://schema.org/height" }
+  mif:ontology/coast/relationship/tends:
+    skos:broadMatch: { id: "https://example.org/work/maintains" }
+    mif:takesMetadata: { json: { shift: { type: string, enum: [day, night] } } }
+  urn:mif:00000000-0000-4000-8000-000000000001:
+    mif:relationships:
+      has:
+        mif:relationshipType: { id: mif:ontology/coast/relationship/tends }
+        mif:target: { id: urn:mif:00000000-0000-4000-8000-000000000002 }
+        mif:metadata: { json: { shift: night } }
+    mif:provenance:
+      has:
+        mif:confidence: 0.9
+        mif:statements:
+          has:
+            mif:confidence: 0.5
+            mif:aboutRelationship:
+              has:
+                mif:relationshipType: { id: mif:ontology/coast/relationship/tends }
+                mif:target: { id: urn:mif:00000000-0000-4000-8000-000000000002 }
+  urn:mif:00000000-0000-4000-8000-000000000002:
+    mif:entity:
+      has:
+        schema:name: Low Light
+        mif:entity_type: lighthouse
+        mif:ontology/coast/attribute/height: 31.5
+        mif:ontology/coast/attribute/signals: { list: [long, short] }
+        mif:ontology/coast/attribute/built: 1860
+    mif:provenance:
+      has:
+        mif:statements:
+          has:
+            mif:aboutAttribute: { id: mif:ontology/coast/attribute/built }
+            mif:confidence: 0.4

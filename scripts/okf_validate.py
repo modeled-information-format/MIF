@@ -52,13 +52,15 @@ concept the validator enforces:
 11. with ``--ontologies <folder>``, every concept that names an ontology fits it
    (SPECIFICATION.md 4.3): its version, namespace, entity type, attributes and
    relationships. The folder holds the ``*.ontology.yaml`` files of that ontology
-   and of all that it extends. An undeclared namespace or attribute is a warning,
+   and of all that it extends. An undeclared namespace, attribute or metadata key is a warning,
    and an error with ``--strict-ontologies``. A missing target is always a
    warning. ``test/ontology-check/codes.yaml`` lists the problems. An entity
    (``urn:mif:entity:...``) is found by its record in ``.mif/entities/``, or by a
    concept that describes it. One that several files claim is a warning, and links
    to it are not judged. A concept that names no ontology is not checked, and
    neither is the end of a relationship whose concept has no entity type.
+12. each entry of ``provenance.statements`` names an attribute or a relationship that
+   the concept has, and none is named twice (SPECIFICATION.md 12.4).
 
 Exit code 0 means every concept in every bundle conforms.
 
@@ -370,6 +372,36 @@ RESERVED_URN_PREFIXES = (
     "urn:mif:vector:",
     "urn:mif:bundle:",
 )
+
+
+def _statement_errors(frontmatter: dict) -> list[str]:
+    """What `provenance.statements` names that the concept does not have, or names twice
+    (SPECIFICATION.md 12.4). The schema checks the form."""
+    provenance, entity = frontmatter.get("provenance"), frontmatter.get("entity")
+    statements = provenance.get("statements") if isinstance(provenance, dict) else None
+    attributes = entity if isinstance(entity, dict) else {}
+    relationships = _frontmatter_relationships(frontmatter)
+    errors, seen = [], []
+    for i, one in enumerate(statements if isinstance(statements, list) else []):
+        place = f"provenance.statements[{i}]"
+        if not isinstance(one, dict):
+            continue
+        named: object = one.get("attribute")
+        about = f"the attribute {named!r}"
+        there = isinstance(named, str) and named in attributes
+        if "relationship" in one:
+            pairs = _frontmatter_relationships({"relationships": [one["relationship"]]})
+            named = pairs[0] if pairs else None
+            about = f"the relationship {named!r}"
+            there = named in relationships
+        if named is None:
+            continue
+        if not there:
+            errors.append(f"{place}: the concept does not have {about}")
+        elif named in seen:
+            errors.append(f"{place}: {about} is there twice, so its confidence is not clear")
+        seen.append(named)
+    return errors
 
 
 def _linked_bundle_errors(config: dict | None) -> list[str]:
@@ -976,6 +1008,9 @@ def validate_bundle(
                     continue
                 for prop_err in _relationship_metadata_errors(entry, rel.get("metadata")):
                     errors.append(f"{rel_name}: relationship '{rel_type}' {prop_err}")
+
+        # (12) each confidence is about a statement that the concept makes.
+        errors.extend(f"{rel_name}: {e}" for e in _statement_errors(frontmatter))
 
         # (4) broken links -> warnings only.
         for match in MD_LINK_RE.finditer("\n".join(_lines_outside_code(body))):

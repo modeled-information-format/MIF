@@ -537,9 +537,46 @@
           "type": "string",
           "format": "date-time",
           "description": "OPTIONAL prov:invalidatedAtTime — when this unit was withdrawn as a record. Not the end of the fact's validity, which is temporal.validUntil"
+        },
+        "statements": {
+          "type": "array",
+          "description": "OPTIONAL confidence in single statements of this unit. `confidence` beside it holds for all the others (SPECIFICATION.md §12.4)",
+          "items": {
+            "$ref": "#/$defs/StatementConfidence"
+          }
         }
       },
       "additionalProperties": true
+    },
+    "StatementConfidence": {
+      "type": "object",
+      "description": "The confidence in one statement: the value of one attribute of `entity`, or one relationship",
+      "required": ["confidence"],
+      "oneOf": [{ "required": ["attribute"] }, { "required": ["relationship"] }],
+      "properties": {
+        "attribute": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The name of a field of the `entity` block"
+        },
+        "relationship": {
+          "type": "object",
+          "description": "An entry of `relationships`, by its type and target",
+          "required": ["type", "target"],
+          "properties": {
+            "type": { "$ref": "#/$defs/Relationship/properties/type" },
+            "target": { "$ref": "#/$defs/Relationship/properties/target" }
+          },
+          "additionalProperties": false
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How certain the statement is"
+        }
+      },
+      "additionalProperties": false
     },
     "ProvNode": {
       "description": "A W3C-PROV node: either a plain IRI/identifier string or an open node object (e.g. {\"@id\": \"...\", \"@type\": \"prov:Activity\"}). Kept permissive because PROV graphs are open-ended.",

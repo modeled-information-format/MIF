@@ -82,6 +82,10 @@ provenance:
   trustLevel: verified|user_stated|high_confidence|moderate_confidence|low_confidence|uncertain
   # Optional W3C-PROV-aligned layer (see §12.3): wasGeneratedBy, wasAttributedTo,
   # wasDerivedFrom, wasRevisionOf, invalidatedAtTime
+  # Optional confidence in one statement (see §12.4)
+  statements:
+    - attribute: string            # or relationship: {type: string, target: string}
+      confidence: 0.0-1.0
 
 embedding:
   model: string

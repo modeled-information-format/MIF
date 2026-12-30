@@ -1,3 +1,10 @@
+---
+id: a81af99a-2dc9-4c70-8805-5f28668e4249
+type: semantic
+created: '2026-07-01T00:00:00Z'
+diataxis_type: reference
+---
+
 # MIF Ontology Schema
 
 This directory contains the schema definitions for MIF ontology files.
@@ -48,6 +55,9 @@ JSON-LD context for semantic web compatibility. Maps ontology concepts to:
 
 ### Validating an ontology file
 
+Both commands check the form only. They do not see a key that is there twice, which
+`yaml2jsonld.py` refuses. `scripts/validate-ontologies.py --path <folder>` reports it.
+
 ```bash
 # Python validation (handles YAML natively - recommended)
 python3 -c "
@@ -69,7 +79,7 @@ npx ajv validate -s ontology.schema.json -d ontology-to-check.json --spec=draft2
 ### Converting to JSON-LD
 
 ```bash
-python ../../../scripts/yaml2jsonld.py <path-to-ontology>.yaml
+python ../../scripts/yaml2jsonld.py <path-to-ontology>.yaml
 ```
 
 ## Schema Evolution

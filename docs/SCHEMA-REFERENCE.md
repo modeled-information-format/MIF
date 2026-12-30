@@ -249,6 +249,7 @@ These values are pragmatic defaults inspired by Ebbinghaus's forgetting curve re
 | `wasDerivedFrom` | A PROV node, or a list of them | Optional. What the record was derived from (`prov:wasDerivedFrom`) |
 | `wasRevisionOf` | A PROV node, or a list of them | Optional. The earlier version or versions that this record revises (`prov:wasRevisionOf`) |
 | `invalidatedAtTime` | A date-time with a zone | Optional. When this record was withdrawn (`prov:invalidatedAtTime`). Not the end of the fact's validity, which is `temporal.validUntil` |
+| `statements` | A list | Optional. The confidence in single statements: each entry has `confidence`, and either `attribute` or `relationship` with `type` and `target` ([SPECIFICATION.md §12.4](../SPECIFICATION.md#124-confidence-in-one-statement)) |
 
 #### Embedding Reference
 

@@ -74,6 +74,7 @@ ADRs follow the **Structured MADR** format — an extension of [MADR](https://ad
 | [ADR-033](ADR-033-mappings-to-outside-vocabularies.md) | Mappings of an Ontology to Outside Vocabularies | Proposed | `mappings` on entity types, relationships and attributes, under the five SKOS match properties; `source_vocab` and `source_class` are not converted |
 | [ADR-034](ADR-034-address-of-each-ontology-s-relationships.md) | Relationships and Attributes Have the Address of Their Ontology | Accepted | Each relationship and attribute has an address under its ontology; an inherited one keeps the parent address; the core relationships keep theirs; `base_uri` sets another base |
 | [ADR-035](ADR-035-json-ld-context-of-each-ontology.md) | A JSON-LD Context Made From Each Ontology | Proposed | `yaml2jsonld.py --context` makes a context from an ontology and its chain; a projection can name it, so attributes and relationships reach RDF |
+| [ADR-036](ADR-036-confidence-in-one-statement.md) | Confidence in One Statement of a Concept | Proposed | `provenance.statements` gives one attribute or one relationship a confidence of its own; `provenance.confidence` holds for the rest |
 
 ## Creating New ADRs
 

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-30
+
 ### Changed
 
 - **Breaking for RDF: each ontology's relationships have an address of their own** in its
@@ -73,6 +75,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   small bundles, each with the problems that a tool must report. They are data only, so
   that a tool in any language can use them. `okf_validate.py` passes them all
   ([#424](https://github.com/modeled-information-format/MIF/issues/424)).
+- **Schema versions:** the `mif` schema is 1.3.0 (`provenance.statements`), and the `ontology`
+  schema is 1.2.0 (`metadata`, `mappings` and `base_uri`). The `citation` and
+  `relationship-types-config` schemas are 1.0.1: only descriptions changed. The 1.7.0 copy is
+  `public/schema/1.7.0/`.
+- **A concept can say how certain one statement is**, with `provenance.statements` (§12.4,
+  ADR-036, proposed). Each entry names one attribute, or one relationship by type and target.
+  `okf_validate.py` reports an entry that names something the concept does not have. A concept
+  that already has a key `statements` under `provenance`, in another form, is no longer valid.
 - **The attributes and relationships of an ontology reach RDF** (§14.3, ADR-035, proposed).
   `yaml2jsonld.py --context` makes a JSON-LD context from an ontology and all that it extends.
   With `--ontologies <folder>`, `mif_convert.py` lets each concept name the context of its
@@ -956,7 +966,8 @@ See [MIGRATION.md](MIGRATION.md) and run
 - MIF specification draft v0.1
 - Market research framework
 
-[Unreleased]: https://github.com/modeled-information-format/MIF/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/modeled-information-format/MIF/compare/v1.7.0...HEAD
+[1.7.0]: https://github.com/modeled-information-format/MIF/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/modeled-information-format/MIF/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/modeled-information-format/MIF/compare/v1.4.2...v1.5.0
 [1.4.2]: https://github.com/modeled-information-format/MIF/compare/v1.4.0...v1.4.2

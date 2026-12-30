@@ -1,0 +1,10 @@
+ontology:
+  id: harbor
+  version: "1.0.0"
+  extends: [coast]
+entity_types:
+  - name: tug
+    base: semantic
+    schema:
+      properties:
+        title: { type: string }
