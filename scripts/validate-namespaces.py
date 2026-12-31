@@ -13,7 +13,7 @@ from pathlib import Path
 
 import yaml
 
-from _ontology_check import with_underscore
+from _ontology_check import without_underscore
 from _ontology_files import ontology_files, read
 
 
@@ -116,7 +116,7 @@ def main():
         print("Pass --path <dir> to check memory namespaces against a real corpus.")
         return
 
-    declared = {with_underscore(path) for paths in ontologies.values() for path in paths}
+    declared = {without_underscore(path) for paths in ontologies.values() for path in paths}
     undeclared: dict[str, list[str]] = {}
     count = 0
     for memory_dir in memory_dirs:
@@ -127,7 +127,7 @@ def main():
             if not namespace:
                 continue
             count += 1
-            if with_underscore(namespace) not in declared:
+            if without_underscore(namespace) not in declared:
                 undeclared.setdefault(namespace, []).append(str(memory_file.relative_to(repo_root)))
 
     print(f"Read {count} memories with a namespace, and {len(ontologies)} ontologies.")

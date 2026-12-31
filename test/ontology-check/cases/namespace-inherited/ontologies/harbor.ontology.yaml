@@ -3,7 +3,7 @@ ontology:
   version: "1.0.0"
   extends: [shore]
 namespaces:
-  _semantic:
+  semantic:
     type_hint: semantic
     children:
       boats: {}

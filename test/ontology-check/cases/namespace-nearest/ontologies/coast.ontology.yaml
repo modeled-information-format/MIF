@@ -2,7 +2,7 @@ ontology:
   id: coast
   version: "1.0.0"
 namespaces:
-  _semantic:
+  semantic:
     children:
       harbors:
         type_hint: episodic

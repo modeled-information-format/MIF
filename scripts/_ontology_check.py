@@ -162,9 +162,11 @@ def load(folder: Path) -> tuple[Ontologies, list[str], list[str]]:
     return ontologies, errors, warnings
 
 
-def with_underscore(path: str) -> str:
-    """The path with the underscore form of a base-type root (SPECIFICATION.md 10.2)."""
-    return f"_{path}" if path.split("/")[0] in BASE_ROOTS else path
+def without_underscore(path: str) -> str:
+    """The path with its base-type root in the form to write, which has no underscore
+    (SPECIFICATION.md 10.2). `_semantic/x` becomes `semantic/x`; nothing else changes."""
+    root = path.split("/")[0]
+    return path[1:] if root.startswith("_") and root[1:] in BASE_ROOTS else path
 
 
 def _paths(namespaces: dict | None, above: str = "") -> Iterator[tuple[str, dict]]:
@@ -243,7 +245,7 @@ class Ontologies:
         base-type root are one path, and what either form states counts."""
         found: dict[str, dict] = {}
         for path, entry in _paths(self.by_id[oid].get("namespaces")):
-            found.setdefault(with_underscore(path), {}).update(entry)
+            found.setdefault(without_underscore(path), {}).update(entry)
         return found
 
     def statement(self, oid: str, relationship: str, field: str) -> tuple[object, bool]:
@@ -469,7 +471,7 @@ class Ontologies:
         namespace = concept.get("namespace")
         if namespace is not None and not isinstance(namespace, str):
             yield "undeclared-namespace", "namespace", "the namespace is not text. Put it in quotes"
-        elif namespace is not None and with_underscore(namespace) not in self.namespaces(oid):
+        elif namespace is not None and without_underscore(namespace) not in self.namespaces(oid):
             yield "undeclared-namespace", "namespace", f"'{oid}' does not declare the namespace {namespace}"
         entity = concept.get("entity")
         if isinstance(entity, dict) and isinstance(entity.get("entity_type"), str):

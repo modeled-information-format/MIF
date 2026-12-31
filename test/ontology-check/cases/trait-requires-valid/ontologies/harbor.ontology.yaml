@@ -2,7 +2,7 @@ ontology:
   id: harbor
   version: "1.0.0"
 namespaces:
-  _semantic:
+  semantic:
     type_hint: semantic
     children:
       harbors: {}

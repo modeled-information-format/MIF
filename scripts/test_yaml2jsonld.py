@@ -42,7 +42,7 @@ discovery:
   content_patterns:
     - { pattern: "ship", suggest_entity: ship }
   file_patterns:
-    - { pattern: "ships/", namespaces: [_semantic/ships] }
+    - { pattern: "ships/", namespaces: [semantic/ships] }
 """)
 
 
