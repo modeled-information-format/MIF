@@ -1,0 +1,10 @@
+description: With a parent that is not there, nobody can tell which types are unknown
+clean_case: strategies
+strategies:
+  harbor:
+    tugs: { start: tug, follow: { sails-past: either } }
+problems:
+  - code: ontology-not-found
+    ontology: harbor
+    place: ontology.extends[0]
+    severity: error

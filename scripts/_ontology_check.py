@@ -65,7 +65,7 @@ BASE_ROOTS = ("semantic", "episodic", "procedural")
 ENTITY_KEYS = frozenset({"name", "entity_type", "entity_id"})  # SPECIFICATION.md 7.6
 UNKNOWN = frozenset({"unknown-type", "undeclared-attribute", "undeclared-metadata", "undeclared-namespace", "undeclared-relationship"})
 WARNINGS = frozenset({"undeclared-attribute", "undeclared-metadata", "undeclared-namespace"})  # errors in strict mode
-ALWAYS_WARNINGS = frozenset({None, "missing-target", "repeated-entity", "unusable-phrase", "unusable-name", "fixed-core-type", "inverse-of-symmetric"})
+ALWAYS_WARNINGS = frozenset({None, "missing-target", "repeated-entity", "unusable-phrase", "unusable-name", "fixed-core-type", "inverse-of-symmetric", "unknown-in-strategy", "repeated-in-strategy"})
 
 
 def severity(code: str | None, strict: bool) -> str:
@@ -293,6 +293,35 @@ class Ontologies:
         fixed = field in ("symmetric", "inverse") if kind in CORE_INVERSES else field == "inverse" and self.settled(oid, kind)["symmetric"]
         return not fixed and self.statement(oid, kind, field)[1]
 
+    def strategies(self, oid: str) -> dict[str, dict]:
+        """The routes of the chain, by name, each with its `start` and with the direction of each
+        type that it follows (SPECIFICATION.md 10.8.4). One read later replaces one read earlier."""
+        return {
+            one["name"]: {"start": one["start"], "follow": dict(map(_followed, one["follow"]))}
+            for by in self.chain(oid) for one in _own_strategies(self.by_id[by])
+        }
+
+    def _strategy_problems(self, oid: str) -> Iterator[tuple[str, str, str]]:
+        """The problems of the routes that the ontology itself states. With a parent that is not
+        there, nobody can tell what is unknown."""
+        own, names = _own_strategies(self.by_id[oid]), set()
+        types, relationships = self.defined(oid, "entity_types"), self.defined(oid, "relationships")
+        inverses = {self.settled(oid, kind)["inverse"]: kind for kind in [*CORE_INVERSES, *relationships]}
+        for i, one in enumerate(own):
+            place, seen = f"discovery.strategies[{i}]", set()
+            if one["name"] in names:
+                yield "repeated-in-strategy", f"{place}.name", f"there are two strategies with the name '{one['name']}'"
+            names.add(one["name"])
+            if one["start"] not in types and self.is_whole(oid):
+                yield "unknown-in-strategy", f"{place}.start", f"no ontology of the chain defines the entity type '{one['start']}'"
+            for j, (kind, _) in enumerate(map(_followed, one["follow"])):
+                if kind in seen:
+                    yield "repeated-in-strategy", f"{place}.follow[{j}]", f"'{kind}' is in two entries"
+                elif kind not in CORE_INVERSES and kind not in relationships and self.is_whole(oid):
+                    advice = f". It is the inverse of '{inverses[kind]}': follow that one with 'direction: incoming'" if kind in inverses else ""
+                    yield "unknown-in-strategy", f"{place}.follow[{j}]", f"'{kind}' is no core type, and no ontology of the chain defines it" + advice
+                seen.add(kind)
+
     def phrases(self, oid: str, relationship: str) -> tuple[dict[str, list[str]], dict[str, str]]:
         """(the phrases of a relationship that a tool uses, by direction; the reason why it does
         not use another one, by its place in `phrases`) (SPECIFICATION.md 10.8.8)."""
@@ -397,6 +426,7 @@ class Ontologies:
             for place, reason in self.phrases(oid, name)[1].items():
                 if not ("phrases" not in own and any(place in self.phrases(p, name)[1] for p in parents)):
                     yield "unusable-phrase", f"relationships.{name}.phrases.{place}", reason
+        yield from self._strategy_problems(oid)
         for path in sorted(self.namespaces(oid)):
             if self.type_hint(oid, path)[1] and not any(self.type_hint(p, path)[1] for p in parents):
                 yield "namespace-conflict", f"namespaces.{path}.type_hint", "ontologies that it extends state this field differently"
@@ -511,6 +541,15 @@ class Ontologies:
             yield "forbidden-source", f"'{kind}' cannot start from this entity type"
         if not fits(found, "to"):
             yield "forbidden-target", f"'{kind}' cannot lead to the entity type of {target}"
+
+
+def _own_strategies(data: dict) -> list[dict]:
+    return (data.get("discovery") or {}).get("strategies") or []
+
+
+def _followed(entry: str | dict) -> tuple[str, str]:
+    """(type, direction) of an entry of `follow`."""
+    return (entry["type"], entry.get("direction", "either")) if isinstance(entry, dict) else (entry, "either")
 
 
 def _with_extended(traits: dict[str, dict], names: list[str] | None) -> set[str]:

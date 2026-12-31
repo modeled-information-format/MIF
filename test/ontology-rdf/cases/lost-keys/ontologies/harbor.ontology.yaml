@@ -27,7 +27,12 @@ relationships:
     color: blue
 discovery:
   enabled: true
-  strategies: []
+  color: blue
+  strategies:
+    - name: lights
+      start: lighthouse
+      depth: 3
+      follow: [tends]
   patterns:
     - content_pattern: lamp
       suggest_entity: lighthouse

@@ -1,0 +1,8 @@
+ontology:
+  id: coast
+  version: "1.0.0"
+entity_types:
+  - name: lighthouse
+    base: semantic
+relationships:
+  tends: {}

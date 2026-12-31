@@ -854,6 +854,24 @@
       }
     },
     {
+      "@id": "mif:followDirection",
+      "@type": "rdf:Property",
+      "rdfs:label": "followDirection",
+      "rdfs:comment": "Whether a route follows a relationship outgoing, incoming, or from either end."
+    },
+    {
+      "@id": "mif:followedType",
+      "@type": "rdf:Property",
+      "rdfs:label": "followedType",
+      "rdfs:comment": "The relationship type that an entry of a route admits."
+    },
+    {
+      "@id": "mif:followsRelationship",
+      "@type": "rdf:Property",
+      "rdfs:label": "followsRelationship",
+      "rdfs:comment": "A relationship type that a route may follow, with its direction."
+    },
+    {
       "@id": "mif:halfLife",
       "@type": "rdf:Property",
       "rdfs:label": "halfLife",
@@ -876,6 +894,12 @@
       "@type": "rdf:Property",
       "rdfs:label": "negativeExample",
       "rdfs:comment": "A text that resembles an entity type but does not denote it."
+    },
+    {
+      "@id": "mif:hasDiscoveryStrategy",
+      "@type": "rdf:Property",
+      "rdfs:label": "hasDiscoveryStrategy",
+      "rdfs:comment": "A named route through the relationships of an ontology."
     },
     {
       "@id": "mif:hasField",
@@ -1093,6 +1117,12 @@
       "@type": "rdf:Property",
       "rdfs:label": "sourceType",
       "rdfs:comment": "How the concept was created."
+    },
+    {
+      "@id": "mif:startType",
+      "@type": "rdf:Property",
+      "rdfs:label": "startType",
+      "rdfs:comment": "Entity type that a route starts from."
     },
     {
       "@id": "mif:statements",

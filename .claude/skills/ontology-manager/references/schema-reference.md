@@ -139,6 +139,18 @@ discovery:
       suggest_namespace: _procedural/patterns
 ```
 
+### Strategies
+```yaml
+  description: "..."            # what the strategies are for
+  strategies:                   # named routes through the relationships
+    - name: decision-lineage
+      description: "..."
+      start: decision-record    # entity type
+      follow:                   # at least one relationship type, each once
+        - realized-by           # from either end
+        - { type: supersedes, direction: incoming }   # outgoing, incoming, or either
+```
+
 ## Full Validation
 
 ```bash
@@ -167,6 +179,7 @@ the `type_hint` of a namespace in conflict, for the ontologies that the bundle u
 | `relationship.metadata` | The keys that `metadata` can have in a document, each with a `type` |
 | `relationship.phrases` | Ordinary words for the relationship: lists `forward` and `backward`, each with at least one phrase |
 | `discovery.confidence_threshold` | 0.0-1.0, default 0.8 |
+| `discovery.strategies[]` | `name`, `start` and `follow` are required. `direction`: `outgoing\|incoming\|either` |
 | `property.type` | `string\|number\|integer\|boolean\|array\|object\|null` |
 
 ## Existing Ontologies for Reference

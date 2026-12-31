@@ -5,7 +5,7 @@ ontologies. The cases are data only, so that a tool in any language can use them
 All content is invented.
 
 A record is what the [specification](../../SPECIFICATION.md) calls a concept. The rules are
-in its §4.3, §7.4, §8.2, §10.2, and §10.8.6 to §10.8.8. The files of entities are not called records
+in its §4.3, §7.4, §8.2, §10.2, §10.8.4, and §10.8.6 to §10.8.8. The files of entities are not called records
 here.
 
 | Path in a case | Content |
@@ -27,6 +27,7 @@ must refuse each of them. The first line of a file says why.
 | `problems` | The expected problems, in any order. An empty list means that there are none |
 | `phrases` | In some cases, the phrases of a relationship (§10.8.8) that a tool uses, by ontology, relationship and direction. Their order has no meaning, and upper and lower case are the same, as are one space and several. `{}` means none |
 | `types` | In some cases, the `symmetric`, `inverse` and `weight` that hold for a relationship type (§8.2) where a record names the ontology, by ontology and type. `inverse: null` means that it has none |
+| `strategies` | In some cases, all the discovery strategies (§10.8.4) that a tool uses, by ontology and name, each with its `start` and with the direction of each type that it follows |
 | `clean_case` | For a case with problems: a similar case that has none |
 | `empty` | `records` or `ontologies`, where that folder is empty on purpose. It holds only `.gitkeep` |
 
@@ -58,6 +59,8 @@ Some rules hold for all cases:
   child makes the relationship symmetric, the child gets the problem of the inherited `backward`.
 - What `.mif/config.yaml` states against the ontology is a problem of that file, if the ontology
   alone is right.
+- If a strategy has a type in two entries, or an ontology a name for two strategies, the last
+  one holds.
 - An end of a relationship whose record has no entity type is not judged. A value of a field
   in conflict is not judged either.
 - If a symmetric relationship fits in neither direction, its ends are judged as if it were

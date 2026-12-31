@@ -28,7 +28,7 @@ A list under a property names several values, and each of them is there. A value
 | --- | --- |
 | Text, a number, `true` or `false` | A literal. Numbers are equal by value |
 | `{ id: … }` | An address |
-| `{ list: […] }` | An RDF list with these literals, in this order |
+| `{ list: […] }` | An RDF list with these values, in this order |
 | `{ json: … }` | A literal of the type `rdf:JSON` with this value |
 | `{ has: … }` | A node with these properties. All of them belong to one node |
 

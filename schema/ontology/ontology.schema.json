@@ -102,6 +102,15 @@
             "$ref": "#/$defs/filePattern"
           }
         },
+        "description": {
+          "type": "string",
+          "description": "What the strategies are for, for a person or an agent"
+        },
+        "strategies": {
+          "type": "array",
+          "description": "Named routes through the relationships, as hints for a tool that looks for knowledge (SPECIFICATION.md 10.8.4). `enabled` does not govern them",
+          "items": { "$ref": "#/$defs/strategy" }
+        },
         "patterns": {
           "type": "array",
           "description": "Unified patterns array (alternative to separate content/file arrays)",
@@ -328,6 +337,56 @@
       "items": {
         "type": "string",
         "pattern": "\\S"
+      }
+    },
+    "strategy": {
+      "type": "object",
+      "description": "One route: from a concept of the type `start`, along the relationships that `follow` admits",
+      "required": ["name", "start", "follow"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "description": "Name of the route, unique in the ontology"
+        },
+        "description": {
+          "type": "string",
+          "description": "What the route finds, for a person or an agent"
+        },
+        "start": {
+          "type": "string",
+          "description": "The entity type that the route starts from"
+        },
+        "follow": {
+          "type": "array",
+          "description": "The relationship types that may be followed, at any concept that the route reaches. The order has no meaning, and a type is in one entry only",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "A relationship type, followed from either end"
+              },
+              {
+                "type": "object",
+                "required": ["type"],
+                "additionalProperties": false,
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "description": "A relationship type"
+                  },
+                  "direction": {
+                    "type": "string",
+                    "enum": ["outgoing", "incoming", "either"],
+                    "default": "either",
+                    "description": "`outgoing`: from the concept with the relationship to its target. `incoming`: the other way"
+                  }
+                }
+              }
+            ]
+          }
+        }
       }
     },
     "contentPattern": {

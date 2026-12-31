@@ -1,0 +1,10 @@
+description: A child uses the inherited routes. Its own route replaces the inherited one of the same name as a whole
+strategies:
+  coast:
+    berths: { start: ferry, follow: { moors-at: outgoing } }
+    neighbors: { start: berth, follow: { relates-to: either } }
+  harbor:
+    berths: { start: berth, follow: { moors-at: incoming } }
+    neighbors: { start: berth, follow: { relates-to: either } }
+    ferries: { start: ferry, follow: { moors-at: either } }
+problems: []

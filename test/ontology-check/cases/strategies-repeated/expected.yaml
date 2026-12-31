@@ -1,0 +1,14 @@
+description: Two routes have one name, and one route has a type in two entries. The last one holds
+clean_case: strategies
+strategies:
+  harbor:
+    berths: { start: ferry, follow: { moors-at: incoming } }
+problems:
+  - code: repeated-in-strategy
+    ontology: harbor
+    place: discovery.strategies[1].name
+    severity: warning
+  - code: repeated-in-strategy
+    ontology: harbor
+    place: discovery.strategies[1].follow[1]
+    severity: warning

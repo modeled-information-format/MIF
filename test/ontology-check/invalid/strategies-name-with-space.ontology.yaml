@@ -1,0 +1,7 @@
+# The name of a strategy is in lowercase with hyphens.
+ontology:
+  id: harbor
+  version: "1.0.0"
+discovery:
+  strategies:
+    - { name: All Berths, start: ferry, follow: [moors-at] }

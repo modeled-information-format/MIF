@@ -25,10 +25,11 @@ from datetime import date, datetime
 from functools import cache
 from pathlib import Path
 from typing import Any, Dict, Iterable, Optional
+from urllib.parse import quote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 try:
-    from _ontology_addresses import ENTITY_TERMS, Addresses, own_attributes  # noqa: E402  (local modules, path set above)
+    from _ontology_addresses import CORE_RELATIONSHIPS, ENTITY_TERMS, MIF, Addresses, own_attributes  # noqa: E402  (local modules, path set above)
     from _ontology_context import Contexts  # noqa: E402
     from _ontology_files import ontology_files, read  # noqa: E402
 except ImportError as exc:
@@ -48,8 +49,10 @@ CARRIED = {
     },
     "traits": {"description", "extends", "fields", "requires"},
     "relationships": {"description", "from", "to", "symmetric", "inverse", "weight", "metadata", "phrases", "mappings"},
-    "discovery": {"enabled", "confidence_threshold", "content_patterns", "file_patterns", "patterns"},
+    "discovery": {"enabled", "confidence_threshold", "content_patterns", "file_patterns", "patterns", "description", "strategies"},
 }
+STRATEGY_KEYS = {"name", "description", "start", "follow"}
+FOLLOW_KEYS = {"type", "direction"}
 PATTERN_KEYS = {"content_pattern", "file_pattern", "suggest_entity", "suggest_namespace"}
 
 
@@ -233,6 +236,21 @@ def transform_discovery_pattern(pattern: Dict[str, Any], index: int, ontology_id
     return result
 
 
+def transform_strategy(strategy: Dict[str, Any], addresses: Dict[str, str]) -> Dict[str, Any]:
+    """Transform a discovery strategy to JSON-LD format. Each entry of `follow` states its
+    direction. A type that nothing defines gets an address that says so."""
+    result = {key: strategy[key] for key in ("name", "description") if key in strategy}
+    if "start" in strategy:
+        result["start"] = f"mif:entityType/{strategy['start']}"
+    known = {**addresses, **CORE_RELATIONSHIPS}
+    entries = [one if isinstance(one, dict) else {"type": one} for one in strategy.get("follow") or []]
+    result["follow"] = [
+        {"type": known.get(one["type"], f"{MIF}undefined/{quote(str(one['type']), safe='')}"), "direction": one.get("direction", "either")}
+        for one in entries
+    ]
+    return result
+
+
 def yaml_to_jsonld(yaml_data: Dict[str, Any], others: Optional[Dict[str, Dict[str, Any]]] = None) -> Dict[str, Any]:
     """Convert YAML ontology data to JSON-LD format. `others` holds the ontologies that this one
     extends, by id: what it inherits from them keeps its address there."""
@@ -309,7 +327,10 @@ def yaml_to_jsonld(yaml_data: Dict[str, Any], others: Optional[Dict[str, Dict[st
             "enabled": discovery.get("enabled", False),
             "confidence_threshold": discovery.get("confidence_threshold", 0.8),
         }
-        for key in ("content_patterns", "file_patterns"):
+        if discovery.get("strategies") is not None:
+            known = addresses.relationships(oid)
+            jsonld["discovery"]["strategies"] = [transform_strategy(one, known) for one in discovery["strategies"]]
+        for key in ("description", "content_patterns", "file_patterns"):
             if discovery.get(key) is not None:
                 jsonld["discovery"][key] = discovery[key]
         if discovery.get("patterns") is not None:
@@ -359,6 +380,10 @@ def lost_keys(yaml_data: Dict[str, Any]) -> list[tuple[str, str, str]]:
     look("discovery", "", discovery, CARRIED["discovery"])
     for i, pattern in enumerate(discovery.get("patterns") or []):
         look("discovery", f"patterns[{i}]", pattern, PATTERN_KEYS)
+    for i, strategy in enumerate(discovery.get("strategies") or []):
+        look("discovery", f"strategies[{i}]", strategy, STRATEGY_KEYS)
+        for j, one in enumerate(strategy.get("follow") or []):
+            look("discovery", f"strategies[{i}].follow[{j}]", one, FOLLOW_KEYS)
     return lost
 
 

@@ -4,7 +4,7 @@ tool, matching the JSON-LD validation job), plus entity-type subsumption integri
 (cross-ontology `subtype_of` resolution, acyclicity, substitutability) — graph checks
 no JSON Schema validator can express, and the `extends` graph (a cycle is an error, an
 unknown parent a warning), and what the relationships state (SPECIFICATION.md 8.2 and
-10.8.7): a conflict is an error, and a statement or a name that nobody can use a warning.
+10.8.7) and the discovery strategies name (10.8.4): a conflict is an error, and a statement or a name that nobody can use a warning.
 It does not check traits: neither unknown ones, nor two traits that define one field
 differently (SPECIFICATION.md 10.8.6)."""
 
@@ -164,11 +164,11 @@ def load_all(folders: list[Path]) -> tuple[_ontology_check.Ontologies, list[str]
 
 
 def relationship_problems(oid: str, ontologies: _ontology_check.Ontologies) -> tuple[list[str], list[str]]:
-    """(errors, warnings) about the relationships of ontology `oid`. One that the schema refuses
+    """(errors, warnings) about the relationships and strategies of ontology `oid`. One that the schema refuses
     is not among `ontologies`, and has none."""
     found: tuple[list[str], list[str]] = [], []
     for code, place, message in ontologies.problems(oid) if oid in ontologies.by_id else ():
-        if place.startswith("relationships."):
+        if place.startswith(("relationships.", "discovery.")):
             # An ontology that is not there can settle a conflict.
             unsure = code == "relationship-conflict" and not ontologies.is_whole(oid)
             found[unsure or _ontology_check.severity(code, False) == "warning"].append(f"  - {place}: {message}")

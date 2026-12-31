@@ -640,6 +640,15 @@ def test_a_type_that_the_config_does_not_declare_is_reported_once(bench):
     assert code == 1 and "FAILED with 1 error(s)" in seen
 
 
+def test_a_route_that_follows_an_inverse_gets_the_type_to_use(bench):
+    route = "discovery:\n  strategies:\n  - {name: r, start: boat, follow: [gives-berth-to, superseded-by]}\n"
+    bench.ontology("harbor", NAMESPACES + BERTH + "relationships:\n  moors-at: {inverse: gives-berth-to}\n" + route)
+    bench.record()
+    found = [p["message"] for p in okf_validate.ontology_problems(bench.records, bench.ontologies) if ".follow" in p["place"]]
+    assert ["follow that one with 'direction: incoming'" in m for m in found] == [True, True]
+    assert "'moors-at'" in found[0] and "'supersedes'" in found[1]
+
+
 def test_a_name_with_an_underscore_is_named_in_the_message(bench):
     bench.ontology("harbor", MOORS.replace("moors-at", "moors_at"))
     bench.record("heron", 2, entity=FERRY, links=[("moors_at", "/heron.md")])

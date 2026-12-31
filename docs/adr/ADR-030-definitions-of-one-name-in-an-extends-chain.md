@@ -335,7 +335,7 @@ the published ontologies already count on inherited patterns. An ontology that o
 serves as a base can switch its own patterns off, and one that extends it and sets
 `enabled: true` still uses them.
 Decided by the owner on 2026-12-29. This replaces the owner's decision of 2026-12-18 to refuse
-an empty list, and ADR-024, which is proposed, now says the same.
+an empty list, and ADR-024, which is accepted since 2026-12-30, says the same.
 
 ### 2026-12-29: links to entities
 

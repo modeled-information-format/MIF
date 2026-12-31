@@ -1,0 +1,22 @@
+description: A route starts from a type that nothing defines, and follows an unknown type and an inverse
+clean_case: strategies
+strategies:
+  harbor:
+    tugs: { start: tug, follow: { moors-at: either, sails-past: either, gives-berth-to: either, superseded-by: either } }
+problems:
+  - code: unknown-in-strategy
+    ontology: harbor
+    place: discovery.strategies[0].start
+    severity: warning
+  - code: unknown-in-strategy
+    ontology: harbor
+    place: discovery.strategies[0].follow[1]
+    severity: warning
+  - code: unknown-in-strategy
+    ontology: harbor
+    place: discovery.strategies[0].follow[2]
+    severity: warning
+  - code: unknown-in-strategy
+    ontology: harbor
+    place: discovery.strategies[0].follow[3]
+    severity: warning

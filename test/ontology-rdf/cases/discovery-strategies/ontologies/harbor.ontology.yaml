@@ -1,0 +1,17 @@
+ontology:
+  id: harbor
+  version: "1.0.0"
+  extends: [coast]
+relationships:
+  faces: {}
+discovery:
+  description: Ways through the harbor
+  strategies:
+    - name: keepers
+      description: From a lighthouse to its keepers
+      start: lighthouse
+      follow:
+        - { type: tends, direction: incoming }
+        - faces
+        - relates-to
+        - lights-up

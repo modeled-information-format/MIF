@@ -1,0 +1,7 @@
+# A strategy follows at least one relationship type.
+ontology:
+  id: harbor
+  version: "1.0.0"
+discovery:
+  strategies:
+    - { name: berths, start: ferry, follow: [] }

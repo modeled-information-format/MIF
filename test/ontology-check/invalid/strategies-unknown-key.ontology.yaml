@@ -1,0 +1,7 @@
+# An entry of `follow` has no other keys than `type` and `direction`.
+ontology:
+  id: harbor
+  version: "1.0.0"
+discovery:
+  strategies:
+    - { name: berths, start: ferry, follow: [{ type: moors-at, directon: incoming }] }
