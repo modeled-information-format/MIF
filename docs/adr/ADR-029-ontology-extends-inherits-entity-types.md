@@ -129,7 +129,7 @@ ontology it extends, directly or through another.
   type replaces an inherited one of the same name.
 - The replacement rule is for entity types only. Fields of traits combine as
   §10.8.6 says. How two definitions of one relationship in a chain combine is
-  not decided here: ADR-023, which is proposed, resolves `symmetric`,
+  not decided here: ADR-023, which is accepted since 2026-12-30, resolves `symmetric`,
   `inverse` and `weight` field by field and gives the order of `extends` no
   meaning for them.
 - After replacement, the entity types of the chain MUST still meet the

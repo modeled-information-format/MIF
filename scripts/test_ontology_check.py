@@ -644,7 +644,7 @@ def test_a_name_with_an_underscore_is_named_in_the_message(bench):
     bench.ontology("harbor", MOORS.replace("moors-at", "moors_at"))
     bench.record("heron", 2, entity=FERRY, links=[("moors_at", "/heron.md")])
     problems = okf_validate.ontology_problems(bench.records, bench.ontologies)
-    assert [p["code"] for p in problems] == ["undeclared-relationship"] and "'moors_at' is not in lowercase with hyphens" in problems[0]["message"]
+    assert [p["code"] for p in problems] == ["undeclared-relationship", "unusable-name"] and "'moors_at' is not in lowercase with hyphens" in problems[0]["message"]
 
 
 @pytest.mark.parametrize("prefix", ["", "tide:"])

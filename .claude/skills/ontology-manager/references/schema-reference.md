@@ -97,6 +97,8 @@ relationships:
     to:                       # target entity types (empty = any)
       - entity-b
     symmetric: false          # default: false
+    inverse: my-inverse       # its name read from the target, for display
+    weight: 0.6               # 0.0-1.0, default 1.0: how much following it is worth
 ```
 
 ## Discovery Configuration
@@ -160,6 +162,8 @@ the `type_hint` of a namespace in conflict, for the ontologies that the bundle u
 | `entity_types[].base` | Required. `semantic\|episodic\|procedural` |
 | `namespace.type_hint` | `semantic\|episodic\|procedural` |
 | `relationship.symmetric` | Boolean, default false |
+| `relationship.inverse` | Text. A symmetric relationship has no other inverse than itself |
+| `relationship.weight` | 0.0-1.0, default 1 |
 | `relationship.metadata` | The keys that `metadata` can have in a document, each with a `type` |
 | `relationship.phrases` | Ordinary words for the relationship: lists `forward` and `backward`, each with at least one phrase |
 | `discovery.confidence_threshold` | 0.0-1.0, default 0.8 |

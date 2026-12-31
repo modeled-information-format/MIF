@@ -1,0 +1,7 @@
+# A weight is a number.
+ontology:
+  id: harbor
+  version: "1.0.0"
+relationships:
+  moors-at:
+    weight: "0.5"

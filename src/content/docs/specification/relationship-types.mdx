@@ -87,7 +87,9 @@ stored in frontmatter `relationships[].type`, written in the body mirror
    `ConflictsWith` → `conflicts-with`, `Uses` → `uses`.
 2. If the declaration has a `namespace`, prefix the token with
    `<namespace>:`. For example, `name: BreedsWith` with `namespace: farm`
-   becomes `farm:breeds-with`. Core types have no namespace and no prefix.
+   becomes `farm:breeds-with`. Core types have no namespace and no prefix. A
+   declaration without a `namespace` names the core type, or the type that an
+   ontology defines, with the same token: `RealizedBy` names `realized-by`.
 3. An `inverse` maps by the same rule, under the same namespace prefix as its
    type: `Derives` (inverse of `DerivedFrom`) becomes `derives`, and
    `ReinforcedBy` (inverse of `subcog`'s `Reinforces`) becomes
@@ -108,7 +110,7 @@ An ontology file defines relationships of its own ([Relationships](/specificatio
 is written as the ontology names it, in lowercase with hyphens and without a prefix:
 `uses-claim`, `located-on`. The concept's `ontology` reference ([Ontology Reference](/specification/data-model/#ontology-reference)) gives the name
 its meaning. A name with an underscore does not match the token pattern above, so a concept
-cannot use it.
+cannot use it. A tool does not turn `part_of` into `part-of`, and SHOULD report such a name.
 
 In RDF, such a name has an address of its ontology ([Mappings and Addresses](/specification/namespace-model/#mappings-and-addresses)), if the JSON-LD document names
 the context of that ontology ([The Context of an Ontology](/specification/json-ld-context/#the-context-of-an-ontology)). With the MIF context alone, it becomes an address in
@@ -132,6 +134,43 @@ For maximum interoperability, implementations SHOULD recognize these nine core t
 | `Uses` | Utilizes a technology/tool | `UsedBy` | No |
 | `Created` | The concept created the target | `CreatedBy` | No |
 | `MentionedIn` | Referenced in concept | `Mentions` | No |
+
+#### Which Declaration Holds
+
+Both a declaration in `.mif/config.yaml` and the definition in an ontology ([Relationships](/specification/namespace-model/#relationships-1)) can state the
+`symmetric`, the `inverse` and the `weight` of a relationship type. The table above fixes the
+first two for the core types, whatever a bundle or an ontology states. For all else, each field
+comes from the first of these that states it:
+
+1. The declaration in the `.mif/config.yaml` of the bundle, if it gives the same type ([Type Tokens](#type-tokens)).
+2. The ontology of the concept that has the relationship, with its chain ([Extending an Ontology](/specification/namespace-model/#extending-an-ontology)). The
+   ontology of the target has no part in this. A field in conflict counts as not stated.
+3. The default: the type is not symmetric, has no inverse name, and has the weight 1.
+
+A field is stated where it is written. A default in a schema is not a statement.
+
+`symmetric` is settled first. A symmetric type is its own inverse, whatever states another one.
+
+`weight` is a number from 0 to 1. It says how much following a relationship of this type is worth,
+against other types. As 1 is the default, a weight can only put a type below the others:
+
+```yaml
+# .mif/config.yaml
+relationship_types:
+  - name: RelatesTo      # a core type
+    weight: 0.3
+  - name: LocatedOn      # `located-on` of the ontology
+    weight: 0.5
+```
+
+- A tool that ranks by relationship type SHOULD use these weights, and SHOULD NOT put its own
+  in their place unless its user asks for that.
+- `weight` is about the type, and `strength` ([Relationship Properties](#relationship-properties)) about one relationship. A tool that uses both
+  SHOULD multiply them. An absent `strength` counts as 1 here. A weight is no confidence.
+- An `inverse` is a name for display. A tool SHOULD NOT write an inverse relationship into a
+  concept, because it follows from the one that is there.
+- A tool SHOULD report a `symmetric` or an `inverse` that does not hold for a core type, and
+  an `inverse` of a symmetric type that is not the type itself. It SHOULD follow `symmetric`.
 
 ### Custom Relationship Types
 

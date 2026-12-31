@@ -3,8 +3,10 @@
 tool, matching the JSON-LD validation job), plus entity-type subsumption integrity
 (cross-ontology `subtype_of` resolution, acyclicity, substitutability) — graph checks
 no JSON Schema validator can express, and the `extends` graph (a cycle is an error, an
-unknown parent a warning). It does not check traits: neither unknown ones, nor two
-traits that define one field differently (SPECIFICATION.md 10.8.6)."""
+unknown parent a warning), and what the relationships state (SPECIFICATION.md 8.2 and
+10.8.7): a conflict is an error, and a statement or a name that nobody can use a warning.
+It does not check traits: neither unknown ones, nor two traits that define one field
+differently (SPECIFICATION.md 10.8.6)."""
 
 import argparse
 import sys
@@ -14,6 +16,7 @@ from pathlib import Path
 
 import yaml
 
+import _ontology_check
 from _ajv_common import ajv_validate
 from _ontology_addresses import base_of
 from _ontology_files import ontology_files, read
@@ -153,6 +156,16 @@ def extends_problems(oid: str, corpus: dict[str, dict]) -> tuple[list[str], list
     return [], warnings
 
 
+def relationship_problems(oid: str, ontologies: _ontology_check.Ontologies) -> tuple[list[str], list[str]]:
+    """(errors, warnings) about the relationships of ontology `oid`. One that the schema refuses
+    is not among `ontologies`, and has none."""
+    found: tuple[list[str], list[str]] = [], []
+    for code, place, message in ontologies.problems(oid) if oid in ontologies.by_id else ():
+        if place.startswith("relationships."):
+            found[_ontology_check.severity(code, False) == "warning"].append(f"  - {place}: {message}")
+    return found
+
+
 def _subtype_cycles(graph: dict[str, dict]) -> list[str]:
     """Cycle detection over the subtype_of graph via graphlib.TopologicalSorter, which
     reports the ACTUAL cycle nodes (not every type that merely depends on a cycle) and is
@@ -278,8 +291,11 @@ def check_chain_subtypes(
     return errors
 
 
-def validate_ontology(ontology_path: Path, schema_path: Path, corpus: dict[str, dict]) -> list[str]:
-    """Validate a single ontology file against the schema (ajv) and subsumption integrity."""
+def validate_ontology(
+    ontology_path: Path, schema_path: Path, corpus: dict[str, dict], ontologies: _ontology_check.Ontologies
+) -> list[str]:
+    """Validate a single ontology file against the schema (ajv), subsumption integrity, and
+    what its relationships state."""
     errors = []
     try:
         ontology = read(ontology_path)
@@ -294,6 +310,9 @@ def validate_ontology(ontology_path: Path, schema_path: Path, corpus: dict[str, 
         if isinstance(oid, str):
             found, warnings = extends_problems(oid, corpus)
             errors.extend(found)
+            found, more = relationship_problems(oid, ontologies)
+            errors.extend(found)
+            warnings.extend(more)
             for line in warnings:
                 print(f"WARNING: {ontology_path.name}:{line.removeprefix('  -')}", file=sys.stderr)
     except yaml.YAMLError as e:
@@ -338,13 +357,16 @@ def main():
         sys.exit(1)
 
     corpus = load_ontology_corpus(ontology_dirs)
+    ontologies = _ontology_check.Ontologies({
+        oid: data for folder in ontology_dirs if folder.is_dir() for oid, data in _ontology_check.load(folder)[0].by_id.items()
+    })
     all_errors = {}
     files = ontology_files(ontology_dirs)
     total_files = len(files)
     same_id = repeated_ids(files)
 
     for ontology_file in files:
-        errors = validate_ontology(ontology_file, schema_path, corpus)
+        errors = validate_ontology(ontology_file, schema_path, corpus, ontologies)
         if ontology_file in same_id:
             errors.append(same_id[ontology_file])
         if errors:

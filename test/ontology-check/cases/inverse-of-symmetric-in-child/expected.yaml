@@ -1,0 +1,12 @@
+description: A child makes a relationship symmetric whose inherited inverse is another one
+clean_case: type-fields-conflict-settled
+types:
+  coast:
+    passes: { symmetric: false, inverse: passed-by, weight: 1 }
+  harbor:
+    passes: { symmetric: true, inverse: passes, weight: 1 }
+problems:
+  - code: inverse-of-symmetric
+    ontology: harbor
+    place: relationships.passes.inverse
+    severity: warning

@@ -7,9 +7,9 @@ tags:
   - ontology
   - relationships
   - schema
-status: proposed
+status: accepted
 created: 2026-12-17
-updated: 2026-12-29
+updated: 2026-12-30
 author: MIF Maintainers
 project: MIF
 technologies:
@@ -30,7 +30,7 @@ related:
 
 ## Status
 
-Proposed
+Accepted
 
 ## Context
 
@@ -325,7 +325,7 @@ type read later replaces an earlier one whole. For a relationship field, a silen
 between two parents would hide that they disagree, so a conflict is reported instead.
 [ADR-030](ADR-030-definitions-of-one-name-in-an-extends-chain.md), accepted after this was written,
 puts the four rules above into effect for every field of a relationship, so also for `from`
-and `to` (SPECIFICATION.md §10.8.7). Two descriptions that differ are not reported. What stays proposed here is `inverse` and
+and `to` (SPECIFICATION.md §10.8.7). Two descriptions that differ are not reported. What this record adds is `inverse` and
 `weight` themselves, and the place of a bundle declaration before the ontologies.
 
 **Rules.**
@@ -426,8 +426,7 @@ bundle declaration appears in Markdown tooling only.
 ### Decided by the owner on 2026-12-18
 
 Review of this record raised these questions. The owner of the specification
-answered each on 2026-12-18. The record is still proposed: these answers
-settle its content, and accepting it is a separate step.
+answered each on 2026-12-18, and accepted the record on 2026-12-30 for MIF 1.9.0.
 
 1. Weight when nothing is declared: 1 for every type. The specification fixes no weights for the core types. Kept on 2026-12-18 after review showed what follows from it: a declared weight can only lower a type. The example and the Consequences say so.
 2. Relationship keys with an underscore: renamed to kebab-case in the ontologies. Not mapped by tools, and not only reported.
@@ -490,7 +489,9 @@ settle its content, and accepting it is a separate step.
 
 ## Decision Outcome
 
-Not implemented. If accepted, the change touches:
+Implemented for MIF 1.9.0. Two points of the list are not in this repository: the keys with an
+underscore are renamed in `ontologies` (issue #156 there), and `mif-rs` follows when it moves to
+1.9.0. The change touches:
 
 - `schema/ontology/ontology.schema.json`: `$defs.relationship.properties`
 - `schema/ontology/ontology.context.jsonld`: two terms
@@ -527,6 +528,19 @@ Not implemented. If accepted, the change touches:
 - `CHANGELOG.md`: an entry under "Added", and one under "Changed" for the two
   keys that the ontology schema begins to check
 
+### What later records changed
+
+Written before 1.7.0, this record does not fit the current specification in these places. The
+specification holds:
+
+- The JSON-LD above shows `mif:relationship/<name>`. Since ADR-034, the `@id` is the address of the
+  ontology, such as `https://mif-spec.dev/ns/ontology/<id>/relationship/<name>`.
+- ADR-030 already has the order among extended ontologies and the report of a conflict, for every
+  field. It is an error, as for the other fields. All other reports of this record are warnings,
+  also in strict mode, so that they make nothing invalid.
+- `phrases` (ADR-037) holds words for a search in both directions, and `inverse` one name for display.
+  Neither replaces the other.
+
 ## Related Decisions
 
 - [ADR-018: Ontology Corpus: Dedicated Repository, Flat Layout, and Versioned Serving](ADR-018-ontology-corpus-dedicated-repository-and-serving.md)
@@ -549,7 +563,7 @@ Not implemented. If accepted, the change touches:
 
 **Audited revision:** `106f55c37c25aaf5da41ca7cc5b2619a6c903b3b`
 
-**Status:** Pending
+**Status:** Compliant
 
 **Findings:**
 
@@ -581,7 +595,6 @@ Not implemented. If accepted, the change touches:
 | The mapping of an inverse to a token is specified | `SPECIFICATION.md` | §8.1.1, rule 3 | confirmed |
 | A relationship's own `strength` is from 0 to 1 | `schema/mif.schema.json` | `$defs.Relationship.properties.strength` | confirmed |
 
-**Summary:** The findings describe the state that the proposal would change.
-None of the proposal is implemented.
+**Summary:** The findings describe the state before this decision.
 
-**Action Required:** Accept or reject the proposal.
+**Action Required:** None.

@@ -112,8 +112,8 @@ def _problem_faults(problem, codes: dict, ids: dict[str, set[str]]) -> list[str]
         if problem.get(key) != codes[code].get(key):
             faults.append(f"{code}: {key} is {problem.get(key)}, and codes.yaml says {codes[code].get(key)}")
     owners = [k for k in ids if k in problem]
-    if len(owners) != (0 if code.startswith("no-") or code == "repeated-entity" else 1):
-        faults.append(f"{code} must name one record or ontology, and an empty folder or a repeated entity none")
+    if len(owners) != (0 if code.startswith("no-") or code == "repeated-entity" or str(problem.get("place")).startswith("relationship_types[") else 1):
+        faults.append(f"{code} must name one record or ontology, and an empty folder, .mif/config.yaml or a repeated entity none")
     faults += [f"{code}: no {k} has the id {problem[k]}" for k in owners if problem[k] not in ids[k]]
     return faults
 
@@ -127,7 +127,7 @@ def case_faults(suite: Path, name: str) -> list[str]:
         return ["expected.yaml is missing or is not valid YAML"]
     if not isinstance(expected, dict) or not isinstance(expected.get("problems"), list):
         return ["expected.yaml has no list of problems"]
-    faults = [f"expected.yaml has the unknown key {k}" for k in expected.keys() - {"description", "problems", "phrases", "clean_case", "empty"}]
+    faults = [f"expected.yaml has the unknown key {k}" for k in expected.keys() - {"description", "problems", "phrases", "types", "clean_case", "empty"}]
     if not expected.get("description"):
         faults.append("expected.yaml has no description")
     faults += [f"{f.name} does not belong in a case" for f in case.iterdir() if f.name not in (*FOLDERS, "linked", "expected.yaml")]
@@ -235,6 +235,27 @@ def phrases_fault(suite: Path, name: str) -> str | None:
     return None if found == wanted else f"{name}: {found} is used, not {wanted}"
 
 
+def types_fault(suite: Path, name: str) -> str | None:
+    """Whether another `symmetric`, `inverse` or `weight` holds than the case says."""
+    case = suite / "cases" / name
+    wanted = load(case / "expected.yaml")["types"]
+    ontologies = _ontology_check.load(case / "ontologies")[0]
+    declared = okf_validate._declared_types(okf_validate._load_relationship_types_config(case / "records")[0] or {})
+    found = {oid: {kind: ontologies.settled(oid, kind, declared.get(kind)) for kind in types} for oid, types in wanted.items()}
+    return None if found == wanted else f"{name}: {found} holds, not {wanted}"
+
+
+def test_the_fields_that_hold_for_a_type():
+    with_types = [name for name in names(SUITE) if "types" in load(SUITE / "cases" / name / "expected.yaml")]
+    assert with_types
+    assert [fault for name in with_types if (fault := types_fault(SUITE, name))] == []
+
+
+def test_a_wrong_field_of_a_type_is_reported(suite):
+    replace(suite / "cases/type-fields/expected.yaml", "weight: 0.6", "weight: 0.5")
+    assert "'weight': 0.5" in types_fault(suite, "type-fields")
+
+
 def test_the_phrases_that_are_used():
     with_phrases = [name for name in names(SUITE) if "phrases" in load(SUITE / "cases" / name / "expected.yaml")]
     assert with_phrases
@@ -247,19 +268,19 @@ def test_a_wrong_phrase_is_reported(suite):
 
 
 def invalid_faults(path: Path) -> list[str]:
-    """What is wrong with a file that the schema has to refuse, because of its `phrases` alone."""
+    """What is wrong with a file that the schema has to refuse, because of the one key that its name starts with."""
     errors = list(ONTOLOGY.iter_errors(load(path)))
     faults = [] if errors else [f"{path.name} is valid"]
-    return faults + [f"{path.name}: {e.message}" for e in errors if "phrases" not in e.absolute_path]
+    return faults + [f"{path.name}: {e.message}" for e in errors if path.name.split("-")[0] not in e.absolute_path]
 
 
 def test_the_schema_refuses_each_invalid_file(tmp_path):
     files = sorted((SUITE / "invalid").iterdir())
     assert files
     assert [fault for path in files for fault in invalid_faults(path)] == []
-    # With a right block in place of the wrong one, the same file is valid.
+    # With right values in place of the wrong one, the same file is valid.
     data = load(files[0])
-    data["relationships"]["moors-at"]["phrases"] = {"forward": ["moors at"]}
+    data["relationships"]["moors-at"] = {"phrases": {"forward": ["moors at"]}, "inverse": "holds", "weight": 1}
     (tmp_path / "right.yaml").write_text(yaml.safe_dump(data), encoding="utf-8")
     assert invalid_faults(tmp_path / "right.yaml") == ["right.yaml is valid"]
 

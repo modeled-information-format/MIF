@@ -1,0 +1,9 @@
+description: Each field that no declaration states has its default, and a core type keeps its table
+types:
+  harbor:
+    moors-at: { symmetric: false, inverse: gives-berth-to, weight: 0.6 }
+    passes: { symmetric: true, inverse: passes, weight: 1 }
+    sails-past: { symmetric: false, inverse: null, weight: 0 }
+    supersedes: { symmetric: false, inverse: superseded-by, weight: 0.9 }
+    relates-to: { symmetric: true, inverse: relates-to, weight: 1 }
+problems: []

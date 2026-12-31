@@ -340,7 +340,7 @@ another. Its own `requires` adds to them. Where a later ontology of a chain defi
 again ([Extending an Ontology](#extending-an-ontology)), the `requires` and `extends` of the earlier definition no longer count. The
 later definition has its own `requires`, and takes over those of the traits that it extends.
 
-`scripts/validate-ontologies.py` does not check these rules. `scripts/okf_validate.py
+`scripts/validate-ontologies.py` does not check these rules of traits. `scripts/okf_validate.py
 --ontologies` does, for each ontology that a concept of the bundle uses.
 
 ##### Example - Diamond Inheritance
@@ -474,7 +474,7 @@ inherited ones, define a trait with a new name that extends the inherited one.
 
 ##### Relationships
 
-Each field of a relationship, such as `from`, `to` or `symmetric`, is resolved
+Each field of a relationship, such as `from`, `to`, `symmetric` or `weight`, is resolved
 on its own:
 
 - A field is stated where it is written. A default is not a statement. An empty
@@ -577,8 +577,13 @@ relationships:
 | `from` | No | Entity types that the relationship can start from. An empty list allows any |
 | `to` | No | Entity types that it can lead to. An empty list allows any |
 | `symmetric` | No | `true` when the relationship holds in both directions |
+| `inverse` | No | The name of the relationship read from its target, such as `realizes` for `realized-by`. It is written like the name itself, and needs no definition |
+| `weight` | No | A number from 0 to 1: how much following the relationship is worth, against others. The default is 1 |
 | `metadata` | No | The keys that `metadata` can have in a concept, each with its type |
 | `phrases` | No | The ordinary words that people use for the relationship |
+
+[Core Relationship Types (Recommended)](/specification/relationship-types/#core-relationship-types-recommended) says what `inverse` and `weight` are for, and which statement holds when
+`.mif/config.yaml` states `symmetric`, `inverse` or `weight` too.
 
 `metadata` declares each key as a field of an entity type is declared: `type` is REQUIRED,
 and `format`, `enum`, and other keywords of JSON Schema can limit the value further.
@@ -625,7 +630,8 @@ relationships:
   Light". `backward` reads the other way: "Low Light is looked after by Ada".
 - Either list can be left out, but not both. Each has at least one phrase, and a phrase has at
   least one word. All phrases of an ontology are in one language.
-- A symmetric relationship has only `forward`.
+- A symmetric relationship has only `forward`. This also holds where `.mif/config.yaml` makes it
+  symmetric ([Core Relationship Types (Recommended)](/specification/relationship-types/#core-relationship-types-recommended)), which a check of the ontology alone does not see.
 - Two relationships can have the same phrase. It then means either of them. One relationship can
   have the same phrase in both directions. It then does not say the direction.
 
@@ -643,8 +649,9 @@ the longest one holds. `phrases` changes nothing about which concepts are valid.
 
 A symmetric relationship may run against `from` and `to`: it may also start from
 a type that `to` names and lead to one that `from` names. Where it fits in neither
-direction, a tool judges its ends as if it were not symmetric. A core type that [Core Relationship Types (Recommended)](/specification/relationship-types/#core-relationship-types-recommended) lists as
-symmetric is symmetric, also where an ontology defines it without `symmetric`.
+direction, a tool judges its ends as if it were not symmetric. [Core Relationship Types (Recommended)](/specification/relationship-types/#core-relationship-types-recommended) says
+which relationships are symmetric. A core type is only what its table says, also where an ontology
+or a bundle states something else.
 
 The two ends of a relationship can name different ontologies. The ontology of the concept
 that holds the relationship says what `from` and `to` are. An end fits when its entity type,

@@ -1,0 +1,6 @@
+relationship_types:
+- name: Uses
+  symmetric: true
+  weight: 0.5
+- name: RelatesTo
+  inverse: RelatedBy

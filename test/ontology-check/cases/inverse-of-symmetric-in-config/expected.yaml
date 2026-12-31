@@ -1,0 +1,19 @@
+description: >-
+  .mif/config.yaml states another inverse for a symmetric type: in one declaration, and twice
+  together with the ontology. The ontology alone is right
+clean_case: type-fields-in-config
+types:
+  harbor:
+    tide:drifts-by: { symmetric: true, inverse: "tide:drifts-by", weight: 1 }
+    passes: { symmetric: true, inverse: passes, weight: 1 }
+    sails-past: { symmetric: true, inverse: sails-past, weight: 1 }
+problems:
+  - code: inverse-of-symmetric
+    place: relationship_types[0].inverse
+    severity: warning
+  - code: inverse-of-symmetric
+    place: relationship_types[1].inverse
+    severity: warning
+  - code: inverse-of-symmetric
+    place: relationship_types[2].symmetric
+    severity: warning

@@ -464,6 +464,8 @@ these problems, with this severity. An attribute is a field of the `entity` bloc
 | A relationship has a `metadata` key that its ontology does not declare, although it declares the `metadata` of this relationship (§10.8.8) | Warning, or an error in strict mode |
 | The target of a relationship cannot be found: a concept or a file, also not in a linked bundle (§5.3.1), or an entity (§7.4) | Warning, also in strict mode. The concept stays valid (§5.3.1) |
 | A phrase of a relationship is not used, because it has only small words, or because it stands under `backward` of a symmetric relationship (§10.8.8) | Warning, also in strict mode |
+| An ontology or `.mif/config.yaml` states something about a relationship type that does not hold: another `symmetric` or `inverse` for a core type, or another `inverse` for a symmetric type (§8.2) | Warning, also in strict mode |
+| An ontology gives a relationship a name that no concept can use, such as one with an underscore (§8.1.1) | Warning, also in strict mode |
 | Several records or concepts of the bundle claim one entity (§7.4). This is reported once for each identifier, also if no relationship leads to it | Warning, also in strict mode |
 
 Where an ontology of the chain cannot be found, it may define what the others do not. The
@@ -475,7 +477,7 @@ An end whose concept or entity has no entity type is not judged either.
 An attribute that the entity type names only in `required` counts as defined.
 
 The inverse of a core type, such as `used-by`, is not a core type itself. A bundle can
-declare it in `.mif/config.yaml`.
+declare it in `.mif/config.yaml`. An `inverse` that only an ontology states declares no type.
 
 A conflict is reported once, for the ontology where it arises. An ontology
 gets no report of a further conflict on a field while that field is in conflict in an
@@ -1546,7 +1548,9 @@ stored in frontmatter `relationships[].type`, written in the body mirror
    `ConflictsWith` → `conflicts-with`, `Uses` → `uses`.
 2. If the declaration has a `namespace`, prefix the token with
    `<namespace>:`. For example, `name: BreedsWith` with `namespace: farm`
-   becomes `farm:breeds-with`. Core types have no namespace and no prefix.
+   becomes `farm:breeds-with`. Core types have no namespace and no prefix. A
+   declaration without a `namespace` names the core type, or the type that an
+   ontology defines, with the same token: `RealizedBy` names `realized-by`.
 3. An `inverse` maps by the same rule, under the same namespace prefix as its
    type: `Derives` (inverse of `DerivedFrom`) becomes `derives`, and
    `ReinforcedBy` (inverse of `subcog`'s `Reinforces`) becomes
@@ -1567,7 +1571,7 @@ An ontology file defines relationships of its own (§10.8.8). Such a relationshi
 is written as the ontology names it, in lowercase with hyphens and without a prefix:
 `uses-claim`, `located-on`. The concept's `ontology` reference (§4.3) gives the name
 its meaning. A name with an underscore does not match the token pattern above, so a concept
-cannot use it.
+cannot use it. A tool does not turn `part_of` into `part-of`, and SHOULD report such a name.
 
 In RDF, such a name has an address of its ontology (§10.8.9), if the JSON-LD document names
 the context of that ontology (§14.3). With the MIF context alone, it becomes an address in
@@ -1591,6 +1595,43 @@ For maximum interoperability, implementations SHOULD recognize these nine core t
 | `Uses` | Utilizes a technology/tool | `UsedBy` | No |
 | `Created` | The concept created the target | `CreatedBy` | No |
 | `MentionedIn` | Referenced in concept | `Mentions` | No |
+
+#### Which Declaration Holds
+
+Both a declaration in `.mif/config.yaml` and the definition in an ontology (§10.8.8) can state the
+`symmetric`, the `inverse` and the `weight` of a relationship type. The table above fixes the
+first two for the core types, whatever a bundle or an ontology states. For all else, each field
+comes from the first of these that states it:
+
+1. The declaration in the `.mif/config.yaml` of the bundle, if it gives the same type (§8.1.1).
+2. The ontology of the concept that has the relationship, with its chain (§10.8.7). The
+   ontology of the target has no part in this. A field in conflict counts as not stated.
+3. The default: the type is not symmetric, has no inverse name, and has the weight 1.
+
+A field is stated where it is written. A default in a schema is not a statement.
+
+`symmetric` is settled first. A symmetric type is its own inverse, whatever states another one.
+
+`weight` is a number from 0 to 1. It says how much following a relationship of this type is worth,
+against other types. As 1 is the default, a weight can only put a type below the others:
+
+```yaml
+# .mif/config.yaml
+relationship_types:
+  - name: RelatesTo      # a core type
+    weight: 0.3
+  - name: LocatedOn      # `located-on` of the ontology
+    weight: 0.5
+```
+
+- A tool that ranks by relationship type SHOULD use these weights, and SHOULD NOT put its own
+  in their place unless its user asks for that.
+- `weight` is about the type, and `strength` (§8.5) about one relationship. A tool that uses both
+  SHOULD multiply them. An absent `strength` counts as 1 here. A weight is no confidence.
+- An `inverse` is a name for display. A tool SHOULD NOT write an inverse relationship into a
+  concept, because it follows from the one that is there.
+- A tool SHOULD report a `symmetric` or an `inverse` that does not hold for a core type, and
+  an `inverse` of a symmetric type that is not the type itself. It SHOULD follow `symmetric`.
 
 ### 8.3 Custom Relationship Types
 
@@ -2168,7 +2209,7 @@ another. Its own `requires` adds to them. Where a later ontology of a chain defi
 again (§10.8.7), the `requires` and `extends` of the earlier definition no longer count. The
 later definition has its own `requires`, and takes over those of the traits that it extends.
 
-`scripts/validate-ontologies.py` does not check these rules. `scripts/okf_validate.py
+`scripts/validate-ontologies.py` does not check these rules of traits. `scripts/okf_validate.py
 --ontologies` does, for each ontology that a concept of the bundle uses.
 
 ##### Example - Diamond Inheritance
@@ -2302,7 +2343,7 @@ inherited ones, define a trait with a new name that extends the inherited one.
 
 ##### Relationships
 
-Each field of a relationship, such as `from`, `to` or `symmetric`, is resolved
+Each field of a relationship, such as `from`, `to`, `symmetric` or `weight`, is resolved
 on its own:
 
 - A field is stated where it is written. A default is not a statement. An empty
@@ -2405,8 +2446,13 @@ relationships:
 | `from` | No | Entity types that the relationship can start from. An empty list allows any |
 | `to` | No | Entity types that it can lead to. An empty list allows any |
 | `symmetric` | No | `true` when the relationship holds in both directions |
+| `inverse` | No | The name of the relationship read from its target, such as `realizes` for `realized-by`. It is written like the name itself, and needs no definition |
+| `weight` | No | A number from 0 to 1: how much following the relationship is worth, against others. The default is 1 |
 | `metadata` | No | The keys that `metadata` can have in a concept, each with its type |
 | `phrases` | No | The ordinary words that people use for the relationship |
+
+§8.2 says what `inverse` and `weight` are for, and which statement holds when
+`.mif/config.yaml` states `symmetric`, `inverse` or `weight` too.
 
 `metadata` declares each key as a field of an entity type is declared: `type` is REQUIRED,
 and `format`, `enum`, and other keywords of JSON Schema can limit the value further.
@@ -2453,7 +2499,8 @@ relationships:
   Light". `backward` reads the other way: "Low Light is looked after by Ada".
 - Either list can be left out, but not both. Each has at least one phrase, and a phrase has at
   least one word. All phrases of an ontology are in one language.
-- A symmetric relationship has only `forward`.
+- A symmetric relationship has only `forward`. This also holds where `.mif/config.yaml` makes it
+  symmetric (§8.2), which a check of the ontology alone does not see.
 - Two relationships can have the same phrase. It then means either of them. One relationship can
   have the same phrase in both directions. It then does not say the direction.
 
@@ -2471,8 +2518,9 @@ the longest one holds. `phrases` changes nothing about which concepts are valid.
 
 A symmetric relationship may run against `from` and `to`: it may also start from
 a type that `to` names and lead to one that `from` names. Where it fits in neither
-direction, a tool judges its ends as if it were not symmetric. A core type that §8.2 lists as
-symmetric is symmetric, also where an ontology defines it without `symmetric`.
+direction, a tool judges its ends as if it were not symmetric. §8.2 says
+which relationships are symmetric. A core type is only what its table says, also where an ontology
+or a bundle states something else.
 
 The two ends of a relationship can name different ontologies. The ontology of the concept
 that holds the relationship says what `from` and `to` are. An end fits when its entity type,

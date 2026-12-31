@@ -266,7 +266,7 @@ Implemented with this record:
 
 - [ADR-004: Three-Tier Trait Inheritance](ADR-004-three-tier-trait-inheritance.md): traits and the chain.
 - [ADR-005: Underscore Namespace Prefix Convention](ADR-005-underscore-namespace-prefix.md): amended by this record, for the meaning of the roots.
-- [ADR-023: `inverse` and `weight` on Relationship Definitions](ADR-023-relationship-inverse-and-weight.md): proposed. Its order for extended ontologies is the one used here for every field.
+- [ADR-023: `inverse` and `weight` on Relationship Definitions](ADR-023-relationship-inverse-and-weight.md): accepted on 2026-12-30. Its order for extended ontologies is the one used here for every field.
 - [ADR-028: Links Between Bundles](ADR-028-links-between-bundles.md): a target that is not found never makes a concept invalid.
 - [ADR-029: An Ontology Inherits Entity Types Through `extends`](ADR-029-ontology-extends-inherits-entity-types.md): amended by this record, for traits, relationships and namespaces.
 

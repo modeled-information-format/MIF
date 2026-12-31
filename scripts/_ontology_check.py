@@ -55,18 +55,33 @@ def _is_time(value: object) -> bool:
 # The words that alone say no relationship (SPECIFICATION.md 10.8.8).
 SMALL_WORDS = frozenset("a an the am are be been being is was were did do does doing done had has have having".split())
 RELATIONSHIP_NAME = re.compile("([a-z0-9][a-z0-9-]*:)?[a-z0-9][a-z0-9-]*")
-SYMMETRIC_CORE = frozenset({"relates-to", "conflicts-with"})
+# The inverse of each core type (SPECIFICATION.md 8.2). A symmetric one is its own.
+CORE_INVERSES = {
+    "relates-to": "relates-to", "derived-from": "derives", "supersedes": "superseded-by",
+    "conflicts-with": "conflicts-with", "part-of": "contains", "implements": "implemented-by",
+    "uses": "used-by", "created": "created-by", "mentioned-in": "mentions",
+}
 BASE_ROOTS = ("semantic", "episodic", "procedural")
 ENTITY_KEYS = frozenset({"name", "entity_type", "entity_id"})  # SPECIFICATION.md 7.6
 UNKNOWN = frozenset({"unknown-type", "undeclared-attribute", "undeclared-metadata", "undeclared-namespace", "undeclared-relationship"})
-WARNINGS = frozenset({"undeclared-attribute", "undeclared-metadata", "undeclared-namespace", "missing-target", "repeated-entity"})
+WARNINGS = frozenset({"undeclared-attribute", "undeclared-metadata", "undeclared-namespace"})  # errors in strict mode
+ALWAYS_WARNINGS = frozenset({None, "missing-target", "repeated-entity", "unusable-phrase", "unusable-name", "fixed-core-type", "inverse-of-symmetric"})
 
 
 def severity(code: str | None, strict: bool) -> str:
     """A missing target stays a warning in strict mode (SPECIFICATION.md 5.3.1), and so do an
-    entity that is claimed twice, a phrase that is not used, and a value that was not checked,
-    which has no code."""
-    return "warning" if code in (None, "missing-target", "repeated-entity", "unusable-phrase") or (code in WARNINGS and not strict) else "error"
+    entity that is claimed twice, a statement about a relationship that is not used, and a value
+    that was not checked, which has no code."""
+    return "warning" if code in ALWAYS_WARNINGS or (code in WARNINGS and not strict) else "error"
+
+
+def fixed_problems(kind: str, entry: dict) -> Iterator[tuple[str, str]]:
+    """(field, message) for each field in which a declaration of a core type differs from the
+    table in SPECIFICATION.md 8.2. An `inverse` in the entry is a token."""
+    inverse = CORE_INVERSES.get(kind)
+    for field, fixed in (("symmetric", inverse == kind), ("inverse", inverse)) if inverse else ():
+        if entry.get(field, fixed) != fixed:
+            yield field, f"'{kind}' is a core type, so this is always {json.dumps(fixed)}"
 
 
 def _value_problem(definition: tuple[dict, dict], value: object) -> tuple[str | None, str] | None:
@@ -248,10 +263,30 @@ class Ontologies:
             return None, True
         return (values[0] if values else None), False
 
+    def settled(self, oid: str, kind: str, declared: dict | None = None) -> dict:
+        """The `symmetric`, `inverse` and `weight` that hold for a relationship type
+        (SPECIFICATION.md 8.2). `declared` holds the fields that .mif/config.yaml states."""
+        def first(field: str, default: object) -> object:
+            if field in (declared or {}):
+                return declared[field]
+            value = self.statement(oid, kind, field)[0]
+            return default if value is None else value
+
+        weight = first("weight", 1)
+        if kind in CORE_INVERSES:
+            return {"symmetric": CORE_INVERSES[kind] == kind, "inverse": CORE_INVERSES[kind], "weight": weight}
+        symmetric = first("symmetric", False)
+        return {"symmetric": symmetric, "inverse": kind if symmetric else first("inverse", None), "weight": weight}
+
+    def contradicts(self, oid: str, kind: str, declared: dict | None = None) -> bool:
+        """Whether a type is symmetric, and another inverse is stated for it."""
+        inverse = (declared or {}).get("inverse", self.statement(oid, kind, "inverse")[0])
+        return kind not in CORE_INVERSES and self.settled(oid, kind, declared)["symmetric"] and inverse not in (None, kind)
+
     def phrases(self, oid: str, relationship: str) -> tuple[dict[str, list[str]], dict[str, str]]:
         """(the phrases of a relationship that a tool uses, by direction; the reason why it does
         not use another one, by its place in `phrases`) (SPECIFICATION.md 10.8.8)."""
-        symmetric = relationship in SYMMETRIC_CORE or self.statement(oid, relationship, "symmetric")[0]
+        symmetric = self.settled(oid, relationship)["symmetric"]
         used: dict[str, list[str]] = {}
         unused = {}
         for way, texts in (self.statement(oid, relationship, "phrases")[0] or {}).items():
@@ -326,8 +361,8 @@ class Ontologies:
         return any(known) or all(one in self.by_id and self.is_whole(one) for one in (oid, own))
 
     def problems(self, oid: str) -> Iterator[tuple[str, str, str]]:
-        """(code, place, message) for each problem of the ontology itself. A conflict, or a phrase
-        that is not used, that one of its parents has already is the parent's."""
+        """(code, place, message) for each problem of the ontology itself. A conflict, or a
+        statement that is not used, that one of its parents has already is the parent's."""
         parents = [p for p in self.parents(oid) if p in self.by_id]
         for i, parent in enumerate(self.parents(oid)):
             if parent not in self.by_id:
@@ -341,9 +376,16 @@ class Ontologies:
             for field in sorted(fields - {"description", "mappings"}):  # they change nothing for a concept
                 if self.statement(oid, name, field)[1] and not any(self.statement(p, name, field)[1] for p in parents):
                     yield "relationship-conflict", f"relationships.{name}.{field}", "ontologies that it extends state this field differently"
-            inherited = "phrases" not in ((self.by_id[oid].get("relationships") or {}).get(name) or {})
+            relationships = self.by_id[oid].get("relationships") or {}
+            own = relationships.get(name) or {}
+            if name in relationships and not RELATIONSHIP_NAME.fullmatch(name):
+                yield "unusable-name", f"relationships.{name}", "no concept can use this name, because the type of a relationship is in lowercase with hyphens"
+            for field, reason in fixed_problems(name, own):
+                yield "fixed-core-type", f"relationships.{name}.{field}", reason
+            if self.contradicts(oid, name) and (own.keys() & {"symmetric", "inverse"} or not any(self.contradicts(p, name) for p in parents)):
+                yield "inverse-of-symmetric", f"relationships.{name}.inverse", "the relationship is symmetric, so it is its own inverse"
             for place, reason in self.phrases(oid, name)[1].items():
-                if not (inherited and any(place in self.phrases(p, name)[1] for p in parents)):
+                if not ("phrases" not in own and any(place in self.phrases(p, name)[1] for p in parents)):
                     yield "unusable-phrase", f"relationships.{name}.phrases.{place}", reason
         for path in sorted(self.namespaces(oid)):
             if self.type_hint(oid, path)[1] and not any(self.type_hint(p, path)[1] for p in parents):
@@ -353,15 +395,15 @@ class Ontologies:
         self,
         concept: dict,
         relationships: list[tuple[int, str, str]],
-        declared: set[str] | None,
+        declared: dict[str, dict] | None,
         find: Callable[[str], dict | None],
     ) -> Iterator[tuple[str | None, str, str]]:
         """(code, place, message) for each problem of a concept that names an ontology. The
         code is None for a value that was not checked.
 
         The body of the concept is its `content`. `relationships` has the index, the type and
-        the target of each one. `declared` holds the types that .mif/config.yaml declares, or
-        None if that file cannot be used. `find` gives the concept or entity that a target
+        the target of each one. `declared` holds the types that .mif/config.yaml declares, each
+        with the fields that it states, or None if that file cannot be used. `find` gives the concept or entity that a target
         names, an empty one for a target that cannot be judged, and None for a missing one.
 
         With a parent that is not there, nobody can tell what is unknown or undeclared."""
@@ -432,12 +474,12 @@ class Ontologies:
         if found is None:
             yield "missing-target", _missing(target)
         names = self.defined(oid, "relationships")
-        if kind not in names:
+        if kind not in names or not RELATIONSHIP_NAME.fullmatch(kind):
             if kind in CORE_RELATIONSHIPS or declared is None or kind in declared:
                 return
             message = f"nothing declares the relationship type '{kind}'"
             for name in names:
-                if not RELATIONSHIP_NAME.fullmatch(name) and re.sub("[-_]", "", name).lower() == kind.replace("-", ""):
+                if not RELATIONSHIP_NAME.fullmatch(name) and re.sub("[-_]", "", name).lower() == re.sub("[-_]", "", kind):
                     message = f"the ontology's name '{name}' is not in lowercase with hyphens, as the type of a relationship has to be"
             yield "undeclared-relationship", message
             return
@@ -453,8 +495,7 @@ class Ontologies:
                 return True
             return not (self.kinds(oid, name) | self.kinds(own, name)).isdisjoint(allowed)
 
-        symmetric = kind in SYMMETRIC_CORE or self.statement(oid, kind, "symmetric")[0]
-        if symmetric and fits(concept, "to") and fits(found, "from"):
+        if self.settled(oid, kind, (declared or {}).get(kind))["symmetric"] and fits(concept, "to") and fits(found, "from"):
             return
         if not fits(concept, "from"):
             yield "forbidden-source", f"'{kind}' cannot start from this entity type"

@@ -1,2 +1,7 @@
 description: A core type needs no declaration, also where the ontology has its name with an underscore
-problems: []
+clean_case: core-relationships
+problems:
+  - code: unusable-name
+    ontology: harbor
+    place: relationships.part_of
+    severity: warning

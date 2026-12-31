@@ -35,7 +35,9 @@ concept the validator enforces:
    values); a relationship whose type declares them is never checked for a
    matching reciprocal edge. The token of a declared ``inverse`` is itself a
    declared type, though (SPECIFICATION.md 8.1.1). An ``enum`` or ``range`` that
-   does not fit the property's type is never applied, and gives a warning.
+   does not fit the property's type is never applied, and gives a warning. So does a
+   declaration that states what does not hold (SPECIFICATION.md 8.2): another
+   ``symmetric`` or ``inverse`` for a core type, or another ``inverse`` for a symmetric one.
 9. ``linked_bundles`` in ``.mif/config.yaml`` (SPECIFICATION.md 5.3.1) has no
    name twice. With ``--resolve-links``, every ``urn:mif:<uuid>`` relationship
    target is resolved by concept ``id``: against the bundle itself, then
@@ -123,10 +125,11 @@ def _kebab(value: str) -> str:
 
     A leading namespace prefix (``farm:BreedsWith``) must not grow a spurious
     hyphen right after the colon -- ``(?<!:)`` treats ':' as a word boundary
-    the same way ``(?<!^)`` already treats the start of the string.
+    the same way ``(?<!^)`` already treats the start of the string. An underscore
+    stays: ``part_of`` is no core type, and no name that the schema allows.
     """
     value = re.sub(r"(?<!^)(?<!:)(?=[A-Z])", "-", value)
-    value = re.sub(r"[\s_]+", "-", value)
+    value = re.sub(r"\s+", "-", value)
     return value.lower()
 
 
@@ -762,14 +765,39 @@ def ontology_problems(records: Path, ontologies: Path, strict: bool = False) -> 
     return [p for p in _ontology_problems(records, _ontology_check.load(ontologies)[0], strict) if p["code"]]
 
 
-def _declared_types(config: dict) -> set[str]:
+def _declared_types(config: dict) -> dict[str, dict]:
     """Each type that .mif/config.yaml declares, and its inverse, as a concept writes them
-    (SPECIFICATION.md 8.1.1). An entry without a namespace has no prefix."""
-    names = {
-        (entry.get("namespace"), entry[key])
-        for entry in config.get("relationship_types", []) for key in ("name", "inverse") if entry.get(key)
-    }
-    return {f"{prefix}:{_kebab(name)}" if prefix else _kebab(name) for prefix, name in names}
+    (SPECIFICATION.md 8.1.1), with the fields that the declaration of the type states."""
+    entries = [_declaration(entry) for entry in config.get("relationship_types", [])]
+    return {**{stated["inverse"]: {} for _, stated in entries if "inverse" in stated}, **dict(entries)}
+
+
+def _declaration(entry: dict) -> tuple[str, dict]:
+    """(type, the `symmetric`, `inverse` and `weight` that are stated) of one entry. An entry
+    without a namespace has no prefix."""
+    prefix = f"{entry['namespace']}:" if entry.get("namespace") else ""
+    stated = {key: entry[key] for key in ("symmetric", "weight") if key in entry}
+    if entry.get("inverse"):
+        stated["inverse"] = prefix + _kebab(entry["inverse"])
+    return prefix + _kebab(entry["name"]), stated
+
+
+def _declaration_problems(
+    config: dict | None, ontologies: _ontology_check.Ontologies, used: set[str]
+) -> list[tuple[str, str, str]]:
+    """(code, place, message) for each declared type that states what does not hold
+    (SPECIFICATION.md 8.2), by itself or with an ontology that a concept uses."""
+    found = []
+    for i, entry in enumerate((config or {}).get("relationship_types", [])):
+        kind, stated = _declaration(entry)
+        place = f"relationship_types[{i}]"
+        found += [("fixed-core-type", f"{place}.{field}", text) for field, text in _ontology_check.fixed_problems(kind, stated)]
+        others = [oid for oid in sorted(used) if kind in ontologies.defined(oid, "relationships") and not ontologies.contradicts(oid, kind)]
+        by = next((oid for oid in ["", *others] if ontologies.contradicts(oid, kind, stated)), None)
+        if by is not None:
+            field = "inverse" if "inverse" in stated else "symmetric"
+            found.append(("inverse-of-symmetric", f"{place}.{field}", f"'{kind}' is symmetric, so it is its own inverse" + (f", and the ontology '{by}' states the other field" if by else "")))
+    return found
 
 
 def _unchecked_fields(concept: dict) -> list[str]:
@@ -859,6 +887,8 @@ def _ontology_problems(bundle: Path, ontologies: _ontology_check.Ontologies, str
     for oid in sorted(used):
         for code, place, message in ontologies.problems(oid):
             add(code, place, message, ontology=oid)
+    for code, place, message in _declaration_problems(config, ontologies, used):
+        add(code, place, message)
     return problems
 
 
@@ -913,6 +943,9 @@ def validate_bundle(
     errors.extend(_linked_bundle_errors(rel_types_config))
     warnings.extend(_config_key_warnings(rel_types_config))
     warnings.extend(_unused_constraint_warnings(rel_types_config))
+    if ontologies is None:  # else (11) reports them
+        found = _declaration_problems(rel_types_config, _ontology_check.Ontologies({}), set())
+        warnings.extend(f"config.yaml: {place}: {message}" for _, place, message in found)
     if rel_types_config and rel_types_config.get("namespaces") and "uri" not in jsonschema.FormatChecker().checkers:
         warnings.append(
             "config.yaml: the addresses in 'namespaces' were not checked, because the "
@@ -1042,6 +1075,8 @@ def validate_bundle(
                 where = f"{_shown(problem['file'])}: "
             else:
                 where = f"ontology {problem['ontology']}: " if "ontology" in problem else ""
+                if problem["place"].startswith("relationship_types["):
+                    where = "config.yaml: "
             if any(f"{w} ".startswith(f"{where}{problem['message']} ") for w in warnings):
                 continue  # (4) or (9) reports the same missing target
             if f"{where}{problem['message']}" in undeclared:

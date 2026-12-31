@@ -1,0 +1,8 @@
+ontology:
+  id: east
+  version: "1.0.0"
+  extends: [coast]
+relationships:
+  moors-at:
+    weight: 0.4
+    inverse: holds

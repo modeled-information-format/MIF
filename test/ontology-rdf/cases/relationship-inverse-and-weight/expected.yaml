@@ -1,0 +1,10 @@
+description: The inverse of a relationship is text, and its weight a number. Without a weight there is none
+graph:
+  mif:ontology/harbor/relationship/tends:
+    mif:inverseType: tended-by
+    mif:defaultWeight: 0.6
+  mif:RelatesTo:
+    mif:defaultWeight: 1
+absent:
+  mif:ontology/harbor/relationship/lights:
+    mif:defaultWeight: 1

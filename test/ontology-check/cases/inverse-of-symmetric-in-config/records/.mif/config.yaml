@@ -1,0 +1,9 @@
+relationship_types:
+- name: DriftsBy
+  namespace: tide
+  symmetric: true
+  inverse: DriftedBy
+- name: Passes
+  inverse: PassedBy
+- name: SailsPast
+  symmetric: true

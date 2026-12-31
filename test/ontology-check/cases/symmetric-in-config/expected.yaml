@@ -1,0 +1,5 @@
+description: .mif/config.yaml makes a relationship of the ontology symmetric, so it may run against `from` and `to`
+types:
+  harbor:
+    moors-at: { symmetric: true, inverse: moors-at, weight: 1 }
+problems: []

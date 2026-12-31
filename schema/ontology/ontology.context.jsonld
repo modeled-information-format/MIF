@@ -145,6 +145,8 @@
       "@container": "@set"
     },
     "symmetric": "owl:SymmetricProperty",
+    "inverse": "mif:inverseType",
+    "weight": "mif:defaultWeight",
     "metadata": {
       "@id": "mif:takesMetadata",
       "@type": "@json"

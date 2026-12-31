@@ -1,0 +1,7 @@
+# A weight is at least 0.
+ontology:
+  id: harbor
+  version: "1.0.0"
+relationships:
+  moors-at:
+    weight: -0.1

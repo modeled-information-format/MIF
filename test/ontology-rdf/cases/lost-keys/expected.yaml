@@ -7,6 +7,6 @@ lost:
   - { ontology: harbor, key: entity_types.lighthouse.source_vocab }
   - { ontology: harbor, key: entity_types.lighthouse.source_class }
   - { ontology: harbor, key: traits.tracked.since }
-  - { ontology: harbor, key: relationships.tends.inverse }
+  - { ontology: harbor, key: relationships.tends.color }
   - { ontology: harbor, key: discovery.strategies }
   - { ontology: harbor, key: 'discovery.patterns[0].weight' }

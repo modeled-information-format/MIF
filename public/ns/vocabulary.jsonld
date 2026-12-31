@@ -709,6 +709,12 @@
       "rdfs:comment": "Decay model container."
     },
     {
+      "@id": "mif:defaultWeight",
+      "@type": "rdf:Property",
+      "rdfs:label": "defaultWeight",
+      "rdfs:comment": "How much following a relationship of this type is worth by default, from 0 to 1."
+    },
+    {
       "@id": "mif:definesAttribute",
       "@type": "rdf:Property",
       "rdfs:label": "definesAttribute",
@@ -891,6 +897,12 @@
       "@type": "rdf:Property",
       "rdfs:label": "hash",
       "rdfs:comment": "Content hash of a referenced document."
+    },
+    {
+      "@id": "mif:inverseType",
+      "@type": "rdf:Property",
+      "rdfs:label": "inverseType",
+      "rdfs:comment": "Name of the relationship read from its target. It need not be a defined type."
     },
     {
       "@id": "mif:lastAccessed",

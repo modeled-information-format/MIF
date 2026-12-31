@@ -1,0 +1,13 @@
+description: .mif/config.yaml states another `symmetric` or `inverse` for core types. They stay as they are
+clean_case: config-core-inverse
+types:
+  harbor:
+    uses: { symmetric: false, inverse: used-by, weight: 0.5 }
+    relates-to: { symmetric: true, inverse: relates-to, weight: 1 }
+problems:
+  - code: fixed-core-type
+    place: relationship_types[0].symmetric
+    severity: warning
+  - code: fixed-core-type
+    place: relationship_types[1].inverse
+    severity: warning
