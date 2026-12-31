@@ -60,7 +60,7 @@ Every entry is `{ "kind": "memory" | "document", "payload": {...} }`.
   vendor document schema.
 
 Fact/Event distinction is expressed via `namespace` (e.g.
-`_semantic/requirements/facts` vs. `_episodic/events`), the same rule that
+`semantic/requirements/facts` vs. `episodic/events`), the same rule that
 applies to every MIF memory outside a container — there is no
 `memoryCategory` field.
 

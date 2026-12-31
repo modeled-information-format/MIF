@@ -2,7 +2,7 @@
 id: c4b5a6d7-8f90-4123-a456-7b8c9d0e1f23
 type: procedural
 created: 2026-01-12T14:00:00Z
-namespace: _procedural/runbooks
+namespace: procedural/runbooks
 title: Rotate API Keys
 summary: Runbook for rotating a compromised or abusive API key.
 tags:

@@ -3,7 +3,7 @@ id: 9a134393-7a0a-490b-8744-6823deedbc2f
 type: procedural
 created: '2026-01-08T15:30:00Z'
 modified: '2026-01-08T15:30:00Z'
-namespace: _procedural/lab-protocols
+namespace: procedural/lab-protocols
 title: Western Blot Protocol - Standard
 tags:
 - protocol

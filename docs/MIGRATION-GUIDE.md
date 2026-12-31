@@ -35,7 +35,7 @@ MIF uses three base memory types. When migrating, map provider-specific categori
 ```json
 {
   "conceptType": "semantic",
-  "namespace": "_semantic/decisions"
+  "namespace": "semantic/decisions"
 }
 ```
 
@@ -92,9 +92,9 @@ Mem0 stores memories as JSON objects:
 |------------|-----------|-------|
 | `id` | `@id` | Make a UUID with `mif_id()` |
 | `memory` | `content` | Direct mapping |
-| `user_id` | `namespace` | Use base type prefix (e.g., `_semantic/preferences`) |
+| `user_id` | `namespace` | Start with the base type (e.g., `semantic/preferences`) |
 | `metadata.category` | `conceptType` | Map to base types (`semantic`, `episodic`, `procedural`) |
-| `metadata.category` | `namespace` (second part) | Preserve as namespace suffix (e.g., `_semantic/{category}`) |
+| `metadata.category` | `namespace` (second part) | Preserve as namespace suffix (e.g., `semantic/{category}`) |
 | `metadata.created_at` | `created` | Direct mapping |
 | `metadata.*` | `extensions.mem0.*` | Preserve in extensions |
 | `hash` | `extensions.mem0.hash` | Preserve hash |
@@ -111,19 +111,19 @@ def mem0_to_mif(mem0_data: dict) -> dict:
     # MIF uses semantic/episodic/procedural as base types
     # Specific categorization is expressed via namespace
     category_map = {
-        "preference": ("semantic", "_semantic/preferences"),
-        "fact": ("semantic", "_semantic/knowledge"),
-        "context": ("semantic", "_semantic/knowledge"),
-        "decision": ("semantic", "_semantic/decisions"),
-        "conversation": ("episodic", "_episodic/sessions"),
-        "event": ("episodic", "_episodic/sessions"),
-        "pattern": ("procedural", "_procedural/patterns"),
-        "procedure": ("procedural", "_procedural/runbooks"),
-        None: ("semantic", "_semantic/knowledge")
+        "preference": ("semantic", "semantic/preferences"),
+        "fact": ("semantic", "semantic/knowledge"),
+        "context": ("semantic", "semantic/knowledge"),
+        "decision": ("semantic", "semantic/decisions"),
+        "conversation": ("episodic", "episodic/sessions"),
+        "event": ("episodic", "episodic/sessions"),
+        "pattern": ("procedural", "procedural/patterns"),
+        "procedure": ("procedural", "procedural/runbooks"),
+        None: ("semantic", "semantic/knowledge")
     }
 
     category = mem0_data.get("metadata", {}).get("category")
-    memory_type, namespace = category_map.get(category, ("semantic", "_semantic/knowledge"))
+    memory_type, namespace = category_map.get(category, ("semantic", "semantic/knowledge"))
 
     # Build MIF document
     mif = {
@@ -255,7 +255,7 @@ def zep_to_mif(zep_data: dict) -> dict:
         "conceptType": "semantic",  # Default to semantic for factual memories
         "content": zep_data["content"],
         "created": zep_data["created_at"],
-        "namespace": "_semantic/knowledge",  # Categorize via namespace
+        "namespace": "semantic/knowledge",  # Categorize via namespace
         "extensions": {"zep": {"original_id": zep_data["uuid"]}},
     }
 
@@ -415,19 +415,19 @@ def classify_fact(fact: str) -> tuple:
 
     # Procedural: how-to, processes, patterns
     if any(kw in fact_lower for kw in ["step", "process", "how to", "procedure", "workflow"]):
-        return ("procedural", "_procedural/patterns")
+        return ("procedural", "procedural/patterns")
 
     # Episodic: events, sessions, incidents
     elif any(kw in fact_lower for kw in ["happened", "occurred", "yesterday", "today", "session"]):
-        return ("episodic", "_episodic/sessions")
+        return ("episodic", "episodic/sessions")
 
     # Semantic: facts, preferences, decisions (default)
     elif "prefer" in fact_lower or "like" in fact_lower:
-        return ("semantic", "_semantic/preferences")
+        return ("semantic", "semantic/preferences")
     elif "decided" in fact_lower or "chose" in fact_lower:
-        return ("semantic", "_semantic/decisions")
+        return ("semantic", "semantic/decisions")
     else:
-        return ("semantic", "_semantic/knowledge")
+        return ("semantic", "semantic/knowledge")
 ```
 
 ---
@@ -473,21 +473,21 @@ def subcog_to_mif(subcog_data: dict) -> dict:
 
     # Map Subcog namespace to base conceptType and MIF namespace
     namespace_map = {
-        "decisions": ("semantic", "_semantic/decisions"),
-        "patterns": ("procedural", "_procedural/patterns"),
-        "learnings": ("semantic", "_semantic/knowledge"),
-        "preferences": ("semantic", "_semantic/preferences"),
-        "facts": ("semantic", "_semantic/knowledge"),
-        "context": ("semantic", "_semantic/knowledge"),
-        "incidents": ("episodic", "_episodic/incidents"),
-        "sessions": ("episodic", "_episodic/sessions"),
-        "blockers": ("episodic", "_episodic/blockers"),
-        "runbooks": ("procedural", "_procedural/runbooks"),
-        "migrations": ("procedural", "_procedural/migrations"),
+        "decisions": ("semantic", "semantic/decisions"),
+        "patterns": ("procedural", "procedural/patterns"),
+        "learnings": ("semantic", "semantic/knowledge"),
+        "preferences": ("semantic", "semantic/preferences"),
+        "facts": ("semantic", "semantic/knowledge"),
+        "context": ("semantic", "semantic/knowledge"),
+        "incidents": ("episodic", "episodic/incidents"),
+        "sessions": ("episodic", "episodic/sessions"),
+        "blockers": ("episodic", "episodic/blockers"),
+        "runbooks": ("procedural", "procedural/runbooks"),
+        "migrations": ("procedural", "procedural/migrations"),
     }
 
     subcog_ns = subcog_data.get("namespace", "")
-    memory_type, mif_namespace = namespace_map.get(subcog_ns, ("semantic", "_semantic/knowledge"))
+    memory_type, mif_namespace = namespace_map.get(subcog_ns, ("semantic", "semantic/knowledge"))
 
     mif = {
         "@context": "https://mif-spec.dev/schema/context.jsonld",
@@ -584,7 +584,7 @@ def text_to_mif(text_file: str, source: str) -> list:
             "@type": "Concept",
             "@id": mif_id("text", f"{source}:{content}"),
             "conceptType": "semantic",  # Base concept type
-            "namespace": "_semantic/preferences" if ":" in line else "_semantic/knowledge",
+            "namespace": "semantic/preferences" if ":" in line else "semantic/knowledge",
             "content": content,
             "created": now(),
             "provenance": {
@@ -691,11 +691,11 @@ def map_langmem_type(langmem_type: str) -> tuple:
         Tuple of (memory_type, namespace)
     """
     mapping = {
-        "semantic": ("semantic", "_semantic/knowledge"),
-        "episodic": ("episodic", "_episodic/sessions"),
-        "procedural": ("procedural", "_procedural/patterns"),
+        "semantic": ("semantic", "semantic/knowledge"),
+        "episodic": ("episodic", "episodic/sessions"),
+        "procedural": ("procedural", "procedural/patterns"),
     }
-    return mapping.get(langmem_type, ("semantic", "_semantic/knowledge"))
+    return mapping.get(langmem_type, ("semantic", "semantic/knowledge"))
 
 
 def map_langmem_relation(relation: str) -> str:

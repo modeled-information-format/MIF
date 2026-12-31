@@ -3,7 +3,7 @@ id: 0b191afe-df8d-5858-8e1d-438787ebdeee
 type: semantic
 created: '2026-01-10T09:00:00Z'
 modified: '2026-01-12T14:30:00Z'
-namespace: _semantic/decisions
+namespace: semantic/decisions
 title: Use React for Dashboard Frontend
 tags:
 - frontend

@@ -3,7 +3,7 @@ id: 9388ce02-fb25-4365-be28-dc862f24c921
 type: semantic
 created: '2026-01-05T11:00:00Z'
 modified: '2026-01-05T11:00:00Z'
-namespace: _semantic/grants
+namespace: semantic/grants
 title: NIH R01 CA-999999 - Metabolic Reprogramming in Cancer
 tags:
 - grant

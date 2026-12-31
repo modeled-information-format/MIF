@@ -2,7 +2,7 @@
 id: c0507c5d-d179-5b9a-988e-af7b171619a9
 type: semantic
 created: '2026-11-20T10:35:00Z'
-namespace: _semantic/entities/project
+namespace: semantic/entities/project
 title: Project Phoenix
 extensions:
   mempalace:

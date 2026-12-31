@@ -3,7 +3,7 @@ id: d844ce35-57a2-4965-b971-bf303efb62ae
 type: semantic
 created: '2026-04-10T09:00:00Z'
 modified: '2026-04-10T09:00:00Z'
-namespace: _semantic/livestock
+namespace: semantic/livestock
 title: Ewe 002 Breeding Record
 tags:
 - livestock

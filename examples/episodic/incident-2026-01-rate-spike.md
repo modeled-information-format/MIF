@@ -2,7 +2,7 @@
 id: a1d2c3b4-6e7f-4a8b-9c0d-1e2f3a4b5c6d
 type: episodic
 created: 2026-01-08T03:12:00Z
-namespace: _episodic/incidents
+namespace: episodic/incidents
 title: Rate Spike Incident 2026-01
 summary: Gateway saturation caused by an unthrottled batch client.
 tags:

@@ -395,7 +395,7 @@ from datetime import datetime, timezone
 def create_mif_memory(
     content: str,
     memory_type: str = "semantic",
-    namespace: str = "_semantic/knowledge",
+    namespace: str = "semantic/knowledge",
     tags: list = None,
     ontology: dict = None
 ) -> dict:
@@ -404,7 +404,7 @@ def create_mif_memory(
     Args:
         content: The memory content text
         memory_type: Base memory type - "semantic", "episodic", or "procedural"
-        namespace: Hierarchical scope (e.g., "_semantic/decisions", "_episodic/sessions")
+        namespace: Hierarchical scope (e.g., "semantic/decisions", "episodic/sessions")
         tags: Classification tags
         ontology: Optional ontology reference dict with "id" and optional "version"
             (a semantic version or "latest")
@@ -446,7 +446,7 @@ def create_mif_memory(
 memory = create_mif_memory(
     content="User prefers dark mode for all applications.",
     memory_type="semantic",  # Base memory type
-    namespace="_semantic/preferences",  # Specific categorization via namespace
+    namespace="semantic/preferences",  # Specific categorization via namespace
     tags=["ui", "accessibility"],
     ontology={"id": "mif-base", "version": "0.1.0"}
 )
@@ -460,7 +460,7 @@ print(json.dumps(memory, indent=2))
 function createMifMemory(content, options = {}) {
   const {
     memoryType = 'semantic',  // Base types: semantic, episodic, procedural
-    namespace = '_semantic/knowledge',
+    namespace = 'semantic/knowledge',
     tags,
     ontology
   } = options;
@@ -499,7 +499,7 @@ const memory = createMifMemory(
   'User prefers dark mode for all applications.',
   {
     memoryType: 'semantic',  // Base memory type
-    namespace: '_semantic/preferences',  // Specific categorization via namespace
+    namespace: 'semantic/preferences',  // Specific categorization via namespace
     tags: ['ui', 'accessibility'],
     ontology: { id: 'mif-base', version: '0.1.0' }
   }

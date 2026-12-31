@@ -3,7 +3,7 @@ id: 1364723b-7994-406b-9350-06111d654164
 type: semantic
 created: '2026-01-20T14:00:00Z'
 modified: '2026-01-20T14:00:00Z'
-namespace: _semantic/adoptions
+namespace: semantic/adoptions
 title: Texas 2027 Mathematics Adoption - Into Math Submission
 tags:
 - adoption

@@ -3,7 +3,7 @@ id: e997f4a5-1872-4bc9-b1ed-90a04a8b6da5
 type: semantic
 created: '2026-01-15T10:30:00Z'
 modified: '2026-01-15T10:30:00Z'
-namespace: _semantic/land
+namespace: semantic/land
 title: North Field Soil Profile - January 2026
 tags:
 - soil-health

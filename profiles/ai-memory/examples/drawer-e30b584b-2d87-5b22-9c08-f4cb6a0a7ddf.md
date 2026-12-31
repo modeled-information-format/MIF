@@ -2,7 +2,7 @@
 id: e30b584b-2d87-5b22-9c08-f4cb6a0a7ddf
 type: episodic
 created: '2026-11-18T16:05:00Z'
-namespace: _episodic/sessions/phoenix
+namespace: episodic/sessions/phoenix
 tags:
 - incidents
 - technical

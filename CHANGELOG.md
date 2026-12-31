@@ -23,6 +23,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   form on purpose, to show that it is still read: `underscore-below-root`,
   `underscore-in-ontology`, `underscore-in-record`, `underscore-other-prefix` and
   `underscore-other-roots`. A tool that copied the cases takes them over again.
+- **[Docs]**: the specification, the guides, the examples, the AI Memory profile and the
+  `ontology-manager` skill show the form without the underscore.
+- **[AI Memory profile]**: its ontology declares `semantic`, `episodic` and `procedural`, and
+  suggests namespaces in that form. A concept that names it with `_semantic/...` stays valid.
 
 ## [1.9.0] - 2026-12-30
 
