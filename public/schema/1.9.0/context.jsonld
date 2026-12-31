@@ -1,0 +1,330 @@
+{
+  "@context": {
+    "@version": 1.1,
+    "mif": "https://mif-spec.dev/ns/",
+    "dc": "http://purl.org/dc/terms/",
+    "prov": "http://www.w3.org/ns/prov#",
+    "schema": "https://schema.org/",
+
+    "Memory": "mif:Memory",
+    "Entity": "mif:Entity",
+    "Relationship": "mif:Relationship",
+    "TemporalMetadata": "mif:TemporalMetadata",
+    "EmbeddingReference": "mif:EmbeddingReference",
+    "EntityReference": "mif:EntityReference",
+    "OntologyReference": "mif:OntologyReference",
+    "EntityData": "mif:EntityData",
+
+    "Person": "mif:Person",
+    "Organization": "mif:Organization",
+    "Technology": "mif:Technology",
+    "Concept": "mif:Concept",
+    "File": "mif:File",
+
+    "id": "@id",
+    "type": "@type",
+
+    "content": "mif:content",
+    "conceptType": {
+      "@id": "mif:conceptType",
+      "@type": "@vocab",
+      "@context": {
+        "semantic": "mif:SemanticType",
+        "episodic": "mif:EpisodicType",
+        "procedural": "mif:ProceduralType"
+      }
+    },
+    "memoryType": {
+      "@id": "mif:memoryType",
+      "@type": "@vocab",
+      "@context": {
+        "semantic": "mif:SemanticType",
+        "episodic": "mif:EpisodicType",
+        "procedural": "mif:ProceduralType"
+      }
+    },
+    "title": "dc:title",
+    "namespace": "mif:namespace",
+    "tags": {
+      "@id": "mif:tags",
+      "@container": "@set"
+    },
+    "aliases": {
+      "@id": "mif:aliases",
+      "@container": "@set"
+    },
+
+    "created": "dc:created",
+    "modified": "dc:modified",
+    "timestamp": "mif:timestamp",
+    "description": "dc:description",
+    "summary": "mif:summary",
+    "compressedAt": "mif:compressedAt",
+
+    "entities": {
+      "@id": "mif:entities",
+      "@container": "@set"
+    },
+    "entity": {
+      "@id": "mif:entity",
+      "@type": "@id"
+    },
+    "entityType": "mif:entityType",
+    "entity_type": "mif:entity_type",
+    "entity_id": "mif:entity_id",
+    "name": "schema:name",
+    "role": "mif:role",
+
+    "ontology": "mif:ontology",
+    "version": "mif:version",
+    "uri": {
+      "@id": "mif:uri",
+      "@type": "@id"
+    },
+
+    "citations": {
+      "@id": "mif:citations",
+      "@container": "@set"
+    },
+    "Citation": "mif:Citation",
+    "citationType": {
+      "@id": "mif:citationType",
+      "@type": "@vocab",
+      "@context": {
+        "article": "mif:CitationTypeArticle",
+        "book": "mif:CitationTypeBook",
+        "paper": "mif:CitationTypePaper",
+        "website": "mif:CitationTypeWebsite",
+        "documentation": "mif:CitationTypeDocumentation",
+        "repository": "mif:CitationTypeRepository",
+        "video": "mif:CitationTypeVideo",
+        "podcast": "mif:CitationTypePodcast",
+        "specification": "mif:CitationTypeSpecification",
+        "dataset": "mif:CitationTypeDataset",
+        "tool": "mif:CitationTypeTool",
+        "other": "mif:CitationTypeOther"
+      }
+    },
+    "citationRole": {
+      "@id": "mif:citationRole",
+      "@type": "@vocab",
+      "@context": {
+        "supports": "mif:CitationRoleSupports",
+        "refutes": "mif:CitationRoleRefutes",
+        "background": "mif:CitationRoleBackground",
+        "methodology": "mif:CitationRoleMethodology",
+        "contradicts": "mif:CitationRoleContradicts",
+        "extends": "mif:CitationRoleExtends",
+        "derived": "mif:CitationRoleDerived",
+        "source": "mif:CitationRoleSource",
+        "example": "mif:CitationRoleExample",
+        "review": "mif:CitationRoleReview"
+      }
+    },
+    "url": {
+      "@id": "schema:url",
+      "@type": "@id"
+    },
+    "author": "schema:author",
+    "date": "schema:datePublished",
+    "accessed": "mif:accessed",
+    "relevance": "mif:relevance",
+    "note": "mif:note",
+
+    "documents": {
+      "@id": "mif:documents",
+      "@container": "@set",
+      "@context": {
+        "hash": {
+          "@id": "mif:hash",
+          "@context": {
+            "algorithm": "mif:algorithm",
+            "value": "mif:value"
+          }
+        }
+      }
+    },
+    "DocumentReference": "mif:DocumentReference",
+    "documentType": {
+      "@id": "mif:documentType",
+      "@type": "@vocab",
+      "@context": {
+        "pdf": "mif:DocumentTypePdf",
+        "html": "mif:DocumentTypeHtml",
+        "markdown": "mif:DocumentTypeMarkdown",
+        "text": "mif:DocumentTypeText",
+        "transcript": "mif:DocumentTypeTranscript",
+        "dataset": "mif:DocumentTypeDataset",
+        "spreadsheet": "mif:DocumentTypeSpreadsheet",
+        "presentation": "mif:DocumentTypePresentation",
+        "image": "mif:DocumentTypeImage",
+        "audio": "mif:DocumentTypeAudio",
+        "video": "mif:DocumentTypeVideo",
+        "email": "mif:DocumentTypeEmail",
+        "other": "mif:DocumentTypeOther"
+      }
+    },
+    "contentType": "mif:contentType",
+    "byteLength": "mif:byteLength",
+    "retrievedAt": "mif:retrievedAt",
+
+    "relationships": {
+      "@id": "mif:relationships",
+      "@container": "@set",
+      "@context": {
+        "@vocab": "https://mif-spec.dev/ns/",
+        "type": {
+          "@id": "mif:relationshipType",
+          "@type": "@vocab",
+          "@context": {
+            "relates-to": "mif:RelatesTo",
+            "derived-from": "mif:DerivedFrom",
+            "supersedes": "mif:Supersedes",
+            "conflicts-with": "mif:ConflictsWith",
+            "part-of": "mif:PartOf",
+            "implements": "mif:Implements",
+            "uses": "mif:Uses",
+            "created": "mif:Created",
+            "mentioned-in": "mif:MentionedIn"
+          }
+        },
+        "target": {
+          "@id": "mif:target",
+          "@type": "@id"
+        },
+        "metadata": {
+          "@id": "mif:metadata",
+          "@type": "@json"
+        }
+      }
+    },
+    "strength": "mif:strength",
+
+    "temporal": "mif:temporal",
+    "validFrom": "mif:validFrom",
+    "validUntil": "mif:validUntil",
+    "recordedAt": "mif:recordedAt",
+    "ttl": "mif:ttl",
+    "decay": "mif:decay",
+    "model": "mif:model",
+    "halfLife": "mif:halfLife",
+    "currentStrength": "mif:currentStrength",
+    "lastReinforced": "mif:lastReinforced",
+    "accessCount": "mif:accessCount",
+    "lastAccessed": "mif:lastAccessed",
+    "reinforcementHistory": {
+      "@id": "mif:reinforcementHistory",
+      "@container": "@list",
+      "@context": {
+        "event": "mif:reinforcementEvent",
+        "strengthDelta": "mif:strengthDelta",
+        "context": "mif:reinforcementContext"
+      }
+    },
+
+    "provenance": "mif:provenance",
+    "statements": {
+      "@id": "mif:statements",
+      "@container": "@set",
+      "@context": {
+        "attribute": "mif:aboutAttribute",
+        "relationship": {
+          "@id": "mif:aboutRelationship",
+          "@context": {
+            "@vocab": "https://mif-spec.dev/ns/",
+            "type": {
+              "@id": "mif:relationshipType",
+              "@type": "@vocab",
+              "@context": {
+                "relates-to": "mif:RelatesTo",
+                "derived-from": "mif:DerivedFrom",
+                "supersedes": "mif:Supersedes",
+                "conflicts-with": "mif:ConflictsWith",
+                "part-of": "mif:PartOf",
+                "implements": "mif:Implements",
+                "uses": "mif:Uses",
+                "created": "mif:Created",
+                "mentioned-in": "mif:MentionedIn"
+              }
+            },
+            "target": {
+              "@id": "mif:target",
+              "@type": "@id"
+            }
+          }
+        }
+      }
+    },
+    "sourceType": {
+      "@id": "mif:sourceType",
+      "@type": "@vocab",
+      "@context": {
+        "user_explicit": "mif:UserExplicit",
+        "user_implicit": "mif:UserImplicit",
+        "agent_inferred": "mif:AgentInferred",
+        "external_import": "mif:ExternalImport",
+        "system_generated": "mif:SystemGenerated"
+      }
+    },
+    "sourceRef": {
+      "@id": "mif:sourceRef",
+      "@type": "@id"
+    },
+    "agent": "mif:agent",
+    "agentVersion": "mif:agentVersion",
+    "confidence": "mif:confidence",
+    "trustLevel": {
+      "@id": "mif:trustLevel",
+      "@type": "@vocab",
+      "@context": {
+        "verified": "mif:Verified",
+        "user_stated": "mif:UserStated",
+        "high_confidence": "mif:HighConfidence",
+        "moderate_confidence": "mif:ModerateConfidence",
+        "low_confidence": "mif:LowConfidence",
+        "uncertain": "mif:Uncertain"
+      }
+    },
+
+    "wasGeneratedBy": {
+      "@id": "prov:wasGeneratedBy",
+      "@type": "@id"
+    },
+    "wasAttributedTo": {
+      "@id": "prov:wasAttributedTo",
+      "@type": "@id"
+    },
+    "wasDerivedFrom": {
+      "@id": "prov:wasDerivedFrom",
+      "@type": "@id"
+    },
+    "wasAssociatedWith": {
+      "@id": "prov:wasAssociatedWith",
+      "@type": "@id"
+    },
+    "wasRevisionOf": {
+      "@id": "prov:wasRevisionOf",
+      "@type": "@id"
+    },
+    "invalidatedAtTime": "prov:invalidatedAtTime",
+
+    "embedding": "mif:embedding",
+    "modelVersion": "mif:modelVersion",
+    "dimensions": "mif:dimensions",
+    "sourceText": "mif:sourceText",
+    "normalized": "mif:normalized",
+    "vectorUri": {
+      "@id": "mif:vectorUri",
+      "@type": "@id"
+    },
+
+    "properties": {
+      "@id": "mif:properties",
+      "@type": "@json"
+    },
+    "extensions": {
+      "@id": "mif:extensions",
+      "@type": "@json"
+    }
+  }
+}

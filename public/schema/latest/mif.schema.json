@@ -374,6 +374,19 @@
         },
         "metadata": {
           "type": "object",
+          "description": "More about the relationship, with any keys. validFrom and validUntil say when the relationship holds (SPECIFICATION.md §8.5)",
+          "properties": {
+            "validFrom": {
+              "type": ["string", "null"],
+              "format": "date-time",
+              "description": "The relationship holds from this time on. Null or absent sets no limit"
+            },
+            "validUntil": {
+              "type": ["string", "null"],
+              "format": "date-time",
+              "description": "The relationship holds until just before this time. Null or absent sets no limit"
+            }
+          },
           "additionalProperties": true
         }
       },

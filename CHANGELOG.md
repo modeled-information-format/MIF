@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-30
+
 ### Changed
 
 - **[Docs]**: ADR-031, ADR-032, ADR-033, ADR-035 and ADR-036 are accepted. What they describe has
@@ -21,6 +23,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   longer valid**, such as with a weight above 1. No published ontology has either key.
 - **An ontology that already has `strategies` or `description` in `discovery`, in another form, is no
   longer valid.** Of the published ontologies, only `mif-docs` has them, and it stays valid.
+- **The schema checks `validFrom` and `validUntil` in the `metadata` of a relationship** (§8.5). Each has to be a
+  date-time with a zone, or null. A concept that has another form there, such as the bare date
+  `2026-01-01`, is no longer valid: write `2026-01-01T00:00:00Z`. Until now `metadata` took any value.
+- **The end of a concept's validity is not part of it** (§9.1). `validUntil` did not say so.
 - **`okf_validate.py` no longer reads an underscore in a relationship type as a hyphen.** The
   schema never allowed `part_of` in a concept, and the tool now reports it.
 
@@ -30,6 +36,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   optional fields `inverse` and `weight` (§8.2, §10.8.8, ADR-023). `.mif/config.yaml` can state a
   `weight` too. §8.2 says which statement holds. Without any, each type has the weight 1. In RDF
   they are `mif:inverseType` and `mif:defaultWeight`.
+- **A relationship can say when it holds**, with `validFrom` and `validUntil` in its `metadata` (§8.5,
+  ADR-027). It holds until just before `validUntil`, and independently of its two concepts. The two
+  keys are always allowed, also where an ontology lists the metadata of the relationship without
+  them (ADR-032). `okf_validate.py` warns about a relationship that ends before it begins, and about
+  a custom type that declares a property of either name.
 - **An ontology can name routes through its relationships**, with `discovery.strategies`, and say what
   they are for, with `discovery.description` (§10.8.4, ADR-024). A route has a start type and the
   relationship types to follow, each with a direction. An ontology inherits the routes of those
@@ -42,7 +53,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   conflict, as an error, and phrases that are not used. The shared cases have the new codes
   `unusable-name`, `fixed-core-type` and `inverse-of-symmetric`, and the key `types` with the
   fields that hold.
-- **Schema versions:** the `ontology` schema is 1.4.0, and `relationship-types-config` is 1.1.0.
+- **Schema versions:** the `mif` schema is 1.4.0, `ontology` is 1.4.0, and `relationship-types-config` is
+  1.1.0. The other schemas are as in 1.8.0. The 1.9.0 copy is `public/schema/1.9.0/`.
 
 ## [1.8.0] - 2026-12-30
 

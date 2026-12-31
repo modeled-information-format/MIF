@@ -102,6 +102,15 @@
             "$ref": "#/$defs/filePattern"
           }
         },
+        "description": {
+          "type": "string",
+          "description": "What the strategies are for, for a person or an agent"
+        },
+        "strategies": {
+          "type": "array",
+          "description": "Named routes through the relationships, as hints for a tool that looks for knowledge (SPECIFICATION.md 10.8.4). `enabled` does not govern them",
+          "items": { "$ref": "#/$defs/strategy" }
+        },
         "patterns": {
           "type": "array",
           "description": "Unified patterns array (alternative to separate content/file arrays)",
@@ -281,6 +290,16 @@
           "description": "Whether the relationship is symmetric",
           "default": false
         },
+        "inverse": {
+          "type": "string",
+          "description": "The name of the same relationship read from its target, in lowercase with hyphens and without a prefix. It is for display, and needs no definition of its own (SPECIFICATION.md 8.2)"
+        },
+        "weight": {
+          "type": "number",
+          "description": "How much following a relationship of this type is worth, against other types. Without it, the weight is 1 (SPECIFICATION.md 8.2)",
+          "minimum": 0,
+          "maximum": 1
+        },
         "metadata": {
           "type": "object",
           "description": "The keys that `relationships[].metadata` of a concept can have for this relationship, each with its type. A relationship without this block takes any metadata, and one with an empty block takes none (SPECIFICATION.md 10.8.8)",
@@ -318,6 +337,56 @@
       "items": {
         "type": "string",
         "pattern": "\\S"
+      }
+    },
+    "strategy": {
+      "type": "object",
+      "description": "One route: from a concept of the type `start`, along the relationships that `follow` admits",
+      "required": ["name", "start", "follow"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "description": "Name of the route, unique in the ontology"
+        },
+        "description": {
+          "type": "string",
+          "description": "What the route finds, for a person or an agent"
+        },
+        "start": {
+          "type": "string",
+          "description": "The entity type that the route starts from"
+        },
+        "follow": {
+          "type": "array",
+          "description": "The relationship types that may be followed, at any concept that the route reaches. The order has no meaning, and a type is in one entry only",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "A relationship type, followed from either end"
+              },
+              {
+                "type": "object",
+                "required": ["type"],
+                "additionalProperties": false,
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "description": "A relationship type"
+                  },
+                  "direction": {
+                    "type": "string",
+                    "enum": ["outgoing", "incoming", "either"],
+                    "default": "either",
+                    "description": "`outgoing`: from the concept with the relationship to its target. `incoming`: the other way"
+                  }
+                }
+              }
+            ]
+          }
+        }
       }
     },
     "contentPattern": {

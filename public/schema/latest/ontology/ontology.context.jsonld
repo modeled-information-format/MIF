@@ -145,6 +145,8 @@
       "@container": "@set"
     },
     "symmetric": "owl:SymmetricProperty",
+    "inverse": "mif:inverseType",
+    "weight": "mif:defaultWeight",
     "metadata": {
       "@id": "mif:takesMetadata",
       "@type": "@json"
@@ -161,6 +163,25 @@
     "patterns": {
       "@id": "mif:hasDiscoveryPattern",
       "@container": "@list"
+    },
+    "strategies": {
+      "@id": "mif:hasDiscoveryStrategy",
+      "@container": "@list"
+    },
+    "start": {
+      "@id": "mif:startType",
+      "@type": "@id"
+    },
+    "follow": {
+      "@id": "mif:followsRelationship",
+      "@container": "@set",
+      "@context": {
+        "type": {
+          "@id": "mif:followedType",
+          "@type": "@id"
+        },
+        "direction": "mif:followDirection"
+      }
     },
     "content_patterns": {
       "@id": "mif:contentPatterns",
