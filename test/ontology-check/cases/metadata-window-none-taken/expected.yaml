@@ -1,0 +1,8 @@
+description: An empty metadata block takes no metadata but validFrom and validUntil. Null sets no limit
+clean_case: metadata-window
+problems:
+  - code: undeclared-metadata
+    record: 00000000-0000-4000-8000-000000000002
+    place: relationships[0].metadata.season
+    severity: warning
+    strict: error

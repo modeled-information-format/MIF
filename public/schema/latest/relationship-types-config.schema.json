@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://mif-spec.dev/schema/relationship-types-config.schema.json",
   "title": "MIF Relationship Types Configuration",
-  "description": "JSON Schema for a bundle's .mif/config.yaml relationship_types registry (SPECIFICATION.md 8.1). Declares the relationship types a bundle recognizes -- the nine core types (no namespace) for documentation/opt-in-recognition, and domain-specific custom types (with a namespace) that relationships[].type values in this bundle are validated against.",
+  "description": "JSON Schema for a bundle's .mif/config.yaml relationship_types registry (SPECIFICATION.md 8.1). Declares the relationship types a bundle recognizes -- the nine core types and the types that an ontology defines (no namespace), and domain-specific custom types (with a namespace) that relationships[].type values in this bundle are validated against.",
   "type": "object",
   "properties": {
     "relationship_types": {
@@ -43,7 +43,7 @@
     },
     "RelationshipTypeDeclaration": {
       "type": "object",
-      "description": "One declared relationship type. A `namespace` marks it as a custom type: its kebab-cased `name`, prefixed with `namespace:`, is the value used in relationships[].type (e.g. name: BreedsWith, namespace: farm -> \"farm:breeds-with\"). No `namespace` means it documents one of the nine core types (SPECIFICATION.md 8.2); the core types' registration is fixed regardless of what's declared here.",
+      "description": "One declared relationship type. A `namespace` marks it as a custom type: its kebab-cased `name`, prefixed with `namespace:`, is the value used in relationships[].type (e.g. name: BreedsWith, namespace: farm -> \"farm:breeds-with\"). No `namespace` means it names the core type, or the type that an ontology defines, with the same kebab-cased name: its `symmetric`, `inverse` and `weight` come before those of the ontology. The `symmetric` and `inverse` of the nine core types are fixed regardless of what's declared here (SPECIFICATION.md 8.2).",
       "required": ["name"],
       "properties": {
         "name": {
@@ -67,6 +67,12 @@
           "type": "boolean",
           "default": false,
           "description": "True when the relationship reads the same in both directions (e.g. RelatesTo, ConflictsWith). Declaration only: scripts/okf_validate.py does not check that a matching reverse-direction edge actually exists anywhere in the bundle."
+        },
+        "weight": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How much following a relationship of this type is worth, against other types. Without it here or in an ontology, the weight is 1 (SPECIFICATION.md 8.2)."
         },
         "icon": {
           "type": "string",

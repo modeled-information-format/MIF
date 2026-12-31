@@ -2,7 +2,7 @@
 
 # MIF — Modeled Information Format
 
-**Version**: 1.8.0
+**Version**: 1.9.0
 **Status**: Released
 **Last Updated**: 2026-12-30
 **Authors**: Robert Allen (zircote)
@@ -461,7 +461,7 @@ these problems, with this severity. An attribute is a field of the `entity` bloc
 | The definitions of a trait field (§10.8.6), of a relationship field, or of the `type_hint` of a namespace (§10.8.7) are in conflict | Error |
 | No ontology of the chain declares the concept's namespace | Warning, or an error in strict mode |
 | Neither the entity type nor one of its traits defines an attribute, other than the three fields that every entity can have (§7.6) | Warning, or an error in strict mode |
-| A relationship has a `metadata` key that its ontology does not declare, although it declares the `metadata` of this relationship (§10.8.8) | Warning, or an error in strict mode |
+| A relationship has a `metadata` key that its ontology does not declare, although it declares the `metadata` of this relationship (§10.8.8). `validFrom` and `validUntil` are always allowed (§8.5) | Warning, or an error in strict mode |
 | The target of a relationship cannot be found: a concept or a file, also not in a linked bundle (§5.3.1), or an entity (§7.4) | Warning, also in strict mode. The concept stays valid (§5.3.1) |
 | A phrase of a relationship is not used, because it has only small words, or because it stands under `backward` of a symmetric relationship (§10.8.8) | Warning, also in strict mode |
 | An ontology or `.mif/config.yaml` states something about a relationship type that does not hold: another `symmetric` or `inverse` for a core type, or another `inverse` for a symmetric type (§8.2) | Warning, also in strict mode |
@@ -1757,6 +1757,38 @@ is a `urn:mif:<uuid>`:
 | `strength` | Decimal | No | Relationship strength (0.0-1.0) |
 | `metadata` | Object | No | Additional relationship metadata. An ontology can say which keys a relationship takes (§10.8.8) |
 
+#### When a Relationship Holds
+
+Two keys in `metadata` say when the relationship holds. Each is a date-time with a zone, or
+null, as the keys of the same names are for a concept (§9.1). They work for every
+relationship type:
+
+```yaml
+relationships:
+  - type: uses
+    target: /semantic/old-library.md
+    metadata:
+      validFrom: 2026-02-01T00:00:00Z
+      validUntil: 2026-06-01T00:00:00Z
+```
+
+- The relationship holds from `validFrom` until just before `validUntil`. A key that is absent
+  or null sets no limit on its side.
+- If both are there, `validUntil` SHOULD be later than `validFrom`. Otherwise the relationship
+  holds at no time, and a validator SHOULD report it.
+- The two keys are about the relationship alone. They do not change when its concepts hold,
+  and a relationship to a concept that has ended still holds. So `supersedes` goes on pointing
+  at what was replaced.
+- The two keys are always allowed. An ontology that lists the metadata of a relationship (§10.8.8) does
+  not have to name them, and what it states for them changes nothing.
+- A tool that answers for a point in time SHOULD leave out a relationship that does not hold then.
+- A custom type SHOULD NOT declare a property `validFrom` or `validUntil`, and a validator
+  SHOULD report one that does. Such a property is written with a prefix (§8.3), and no tool
+  reads from it when the relationship holds.
+
+The JSON-LD holds the two keys as they are. In RDF they are part of the one JSON value of
+`metadata`, not terms of their own.
+
 ---
 
 ## 9. Temporal Model
@@ -1773,7 +1805,7 @@ between:
 | Property | Type | Description |
 | --- | --- | --- |
 | `validFrom` | DateTime | When fact becomes valid (null = not known) |
-| `validUntil` | DateTime | When fact expires (null = indefinite) |
+| `validUntil` | DateTime | When fact expires (null = indefinite). The fact holds until just before this time |
 | `recordedAt` | DateTime | When recorded (transaction time) |
 | `ttl` | Duration | Time-to-live (ISO 8601 duration) |
 | `decay` | Object | Decay model parameters |
@@ -2536,7 +2568,8 @@ relationships:
 Its JSON-LD holds the same `metadata`, and RDF holds it as one JSON value. No key is
 required. A tool that checks a concept against its ontology (§4.3) reports a value that
 does not fit, and a key that is not declared. A relationship without the block takes any
-metadata. One with an empty block takes none.
+metadata. One with an empty block takes none. `validFrom` and `validUntil` are always allowed,
+with or without a block (§8.5).
 
 `phrases` holds the ordinary words for a relationship. A search tool can use them to see which
 relationship a question means, and in which direction:
@@ -2948,7 +2981,7 @@ Implementations SHOULD declare their conformance level:
 
 ```yaml
 # .mif/config.yaml
-mif_version: "1.8.0"
+mif_version: "1.9.0"
 conformance_level: 2
 extensions:
   - subcog
@@ -3610,13 +3643,14 @@ relationships:
       since_chapter: 4
 ```
 
-Nothing checks those keys: `metadata` is open, and `part-of` is a core type.
+Nothing checks those keys, except the form of `validFrom` and `validUntil` (§8.5): `metadata` is open, and `part-of` is a core type.
 A custom type, which has a namespace, can declare its properties (§8.3). They
 are then written under that namespace's prefix, for example
 `farm:breeding_date`, and a validator checks their values.
 
 **In a concept of its own**, when the statement needs what only a concept has:
-a body, provenance, citations, a validity window, or relationships of its own.
+a body, provenance, citations, or relationships of its own. When a relationship holds needs no
+concept: `validFrom` and `validUntil` in `metadata` say it (§8.5).
 The statement becomes a concept, and it relates to both ends:
 
 ```yaml

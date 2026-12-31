@@ -240,13 +240,14 @@ relationships:
       since_chapter: 4
 ```
 
-Nothing checks those keys: `metadata` is open, and `part-of` is a core type.
+Nothing checks those keys, except the form of `validFrom` and `validUntil` ([Relationship Properties](/specification/relationship-types/#relationship-properties)): `metadata` is open, and `part-of` is a core type.
 A custom type, which has a namespace, can declare its properties ([Custom Relationship Types](/specification/relationship-types/#custom-relationship-types)). They
 are then written under that namespace's prefix, for example
 `farm:breeding_date`, and a validator checks their values.
 
 **In a concept of its own**, when the statement needs what only a concept has:
-a body, provenance, citations, a validity window, or relationships of its own.
+a body, provenance, citations, or relationships of its own. When a relationship holds needs no
+concept: `validFrom` and `validUntil` in `metadata` say it ([Relationship Properties](/specification/relationship-types/#relationship-properties)).
 The statement becomes a concept, and it relates to both ends:
 
 ```yaml

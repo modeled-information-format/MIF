@@ -666,7 +666,8 @@ relationships:
 Its JSON-LD holds the same `metadata`, and RDF holds it as one JSON value. No key is
 required. A tool that checks a concept against its ontology ([Ontology Reference](/specification/data-model/#ontology-reference)) reports a value that
 does not fit, and a key that is not declared. A relationship without the block takes any
-metadata. One with an empty block takes none.
+metadata. One with an empty block takes none. `validFrom` and `validUntil` are always allowed,
+with or without a block ([Relationship Properties](/specification/relationship-types/#relationship-properties)).
 
 `phrases` holds the ordinary words for a relationship. A search tool can use them to see which
 relationship a question means, and in which direction:

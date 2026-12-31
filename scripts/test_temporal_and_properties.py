@@ -222,6 +222,71 @@ def test_schema_rejects_non_scalar_properties(bad):
 
 
 # --------------------------------------------------------------------------- #
+# When a relationship holds (SPECIFICATION.md 8.5).                             #
+# --------------------------------------------------------------------------- #
+FEBRUARY, JUNE = "2026-02-01T00:00:00Z", "2026-06-01T00:00:00Z"
+
+
+@pytest.mark.parametrize("metadata, right", [
+    ({"validFrom": FEBRUARY, "validUntil": JUNE}, True),
+    ({"validFrom": "2026-02-01T00:00:00+02:00", "validUntil": None}, True),
+    ({"season": "summer", "validity": 3}, True),
+    ({"validFrom": "2026-02-01"}, False),
+    ({"validUntil": "2026-02-01"}, False),
+    ({"validFrom": "2026-02-01T00:00:00"}, False),
+    ({"validUntil": 2026}, False),
+])
+def test_the_schema_checks_the_times_of_a_relationship(metadata, right):
+    schema = json.loads((ROOT / "schema" / "mif.schema.json").read_text())["$defs"]["Relationship"]
+    validator = jsonschema.Draft202012Validator(schema, format_checker=okf_validate._ontology_check.FORMATS)
+    assert validator.is_valid({"type": "uses", "target": "/a.md", "metadata": metadata}) == right
+
+
+def _linked(tmp_path: Path, metadata: str, config: str = "") -> tuple[list[str], list[str]]:
+    (tmp_path / "old.md").write_text("---\ntype: semantic\ntemporal: {validUntil: '2026-01-01T00:00:00Z'}\n---\nOld.\n")
+    (tmp_path / "new.md").write_text(
+        f"---\ntype: semantic\nrelationships:\n- type: supersedes\n  target: /old.md\n  metadata: {metadata}\n---\n"
+        "New.\n\n## Relationships\n\n- supersedes [Old](/old.md)\n"
+    )
+    if config:
+        (tmp_path / ".mif").mkdir()
+        (tmp_path / ".mif" / "config.yaml").write_text(config)
+    errors, warnings, _ = okf_validate.validate_bundle(tmp_path)
+    return errors, warnings
+
+
+@pytest.mark.parametrize("begin, end, reported", [
+    (FEBRUARY, JUNE, False),
+    (JUNE, FEBRUARY, True),
+    (JUNE, JUNE, True),  # the end is not part of it
+    ("2026-06-01T00:00:00Z", "2026-06-01T01:00:00+02:00", True),
+    (JUNE, None, False),
+    (None, FEBRUARY, False),
+    ("2026-06-01T00:00:00z", "2026-02-01t00:00:00z", True),
+    ("2017-01-01T00:00:00Z", "2016-12-31T23:59:60Z", True),
+    ("2016-12-31T23:59:59Z", "2016-12-31T23:59:60Z", False),
+])
+def test_a_relationship_that_holds_at_no_time_is_a_warning(tmp_path, begin, end, reported):
+    errors, warnings = _linked(tmp_path, json.dumps({"validFrom": begin, "validUntil": end}))
+    assert errors == []
+    assert ["new.md: relationships[0].metadata: the relationship holds at no time" in w for w in warnings] == [True] * reported
+
+
+@pytest.mark.parametrize("value", ["soon", "2026-01-01", "2026-01-01T00:00:00", "2026-02-30T00:00:00Z", 5])
+def test_a_time_in_another_form_is_an_error(tmp_path, value):
+    errors, warnings = _linked(tmp_path, json.dumps({"validFrom": value, "validUntil": JUNE}))
+    assert warnings == [] and len(errors) == 1
+    assert f"new.md: relationships[0].metadata.validFrom: {value!r} is no date-time with a zone" in errors[0]
+
+
+def test_a_declared_property_with_the_name_of_a_reserved_key_is_a_warning(tmp_path):
+    names = "".join(f"  - {{name: {n}, type: datetime}}\n" for n in ("validFrom", "validUntil", "since"))
+    errors, warnings = _linked(tmp_path, "{}", f"relationship_types:\n- name: Tends\n  namespace: farm\n  properties:\n{names}")
+    assert errors == []
+    assert len(warnings) == 2 and all("'Tends' declares the property 'valid" in w for w in warnings)
+
+
+# --------------------------------------------------------------------------- #
 # No MIF field is clobbered across MIF -> OKF(JSON-LD) -> MIF -> JSON* -> MIF.  #
 # --------------------------------------------------------------------------- #
 FULL_FRONTMATTER = {

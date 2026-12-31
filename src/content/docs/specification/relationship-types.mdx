@@ -294,3 +294,35 @@ is a `urn:mif:<uuid>`:
 | `target` | String | Yes | Bundle-relative path to the target concept, or a `urn:mif:` identifier (resolved as [Links to Another Bundle](/specification/markdown-format/#links-to-another-bundle) says) |
 | `strength` | Decimal | No | Relationship strength (0.0-1.0) |
 | `metadata` | Object | No | Additional relationship metadata. An ontology can say which keys a relationship takes ([Relationships](/specification/namespace-model/#relationships-1)) |
+
+#### When a Relationship Holds
+
+Two keys in `metadata` say when the relationship holds. Each is a date-time with a zone, or
+null, as the keys of the same names are for a concept ([Temporal Properties](/specification/temporal-model/#temporal-properties)). They work for every
+relationship type:
+
+```yaml
+relationships:
+  - type: uses
+    target: /semantic/old-library.md
+    metadata:
+      validFrom: 2026-02-01T00:00:00Z
+      validUntil: 2026-06-01T00:00:00Z
+```
+
+- The relationship holds from `validFrom` until just before `validUntil`. A key that is absent
+  or null sets no limit on its side.
+- If both are there, `validUntil` SHOULD be later than `validFrom`. Otherwise the relationship
+  holds at no time, and a validator SHOULD report it.
+- The two keys are about the relationship alone. They do not change when its concepts hold,
+  and a relationship to a concept that has ended still holds. So `supersedes` goes on pointing
+  at what was replaced.
+- The two keys are always allowed. An ontology that lists the metadata of a relationship ([Relationships](/specification/namespace-model/#relationships-1)) does
+  not have to name them, and what it states for them changes nothing.
+- A tool that answers for a point in time SHOULD leave out a relationship that does not hold then.
+- A custom type SHOULD NOT declare a property `validFrom` or `validUntil`, and a validator
+  SHOULD report one that does. Such a property is written with a prefix ([Custom Relationship Types](#custom-relationship-types)), and no tool
+  reads from it when the relationship holds.
+
+The JSON-LD holds the two keys as they are. In RDF they are part of the one JSON value of
+`metadata`, not terms of their own.
