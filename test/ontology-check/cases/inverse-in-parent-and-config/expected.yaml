@@ -1,0 +1,5 @@
+description: Together with a parent alone, .mif/config.yaml would be wrong. The ontology of the record settles it
+types:
+  harbor:
+    passes: { symmetric: true, inverse: passes, weight: 1 }
+problems: []

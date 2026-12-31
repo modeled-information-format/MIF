@@ -182,6 +182,22 @@ def test_a_declaration_that_does_not_hold_is_a_warning(tmp_path):
     assert "1.5 is greater than the maximum" in okf_validate.validate_bundle(tmp_path)[0][0]
 
 
+def test_an_ontology_whose_relationships_cannot_be_checked_is_named(tmp_path):
+    ontology(tmp_path / "a.ontology.yaml", "a", "entity_types:\n- { name: tug, base: semantic, schema: { properties: { size: { type: string, minLength: '5' } } } }\n")
+    code, seen = run("validate-ontologies.py", "--path", tmp_path)
+    assert code == 0 and "WARNING: a.ontology.yaml: its relationships were not checked: entity_types.tug" in seen
+
+
+def test_the_types_that_a_bundle_declares():
+    declared = okf_validate._declared_types({"relationship_types": [
+        {"name": "MoorsAt", "symmetric": True}, {"name": "MoorsAt", "weight": 0.5},
+        {"name": "Passes", "namespace": "farm", "inverse": "passed_by"},
+    ]})
+    assert declared == {"moors-at": {"symmetric": True, "weight": 0.5}, "farm:passes": {"inverse": "farm:passed-by"}, "farm:passed-by": {}}
+    twice = {"relationship_types": [{"name": "MoorsAt"}, {"name": "MoorsAt"}, {"name": "Uses"}]}
+    assert okf_validate._repeated_type_warnings(twice) == ["config.yaml relationship_types: 'moors-at' is declared more than once"]
+
+
 def test_which_ontology_files_are_read(tmp_path):
     def read(*names):
         root = tmp_path / str(len(list(tmp_path.iterdir())))

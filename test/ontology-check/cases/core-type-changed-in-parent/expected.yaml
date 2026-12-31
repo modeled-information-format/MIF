@@ -1,0 +1,10 @@
+description: One of two parents states another `symmetric` for a core type. The field is fixed, so there is no conflict
+clean_case: core-relationships
+types:
+  harbor:
+    uses: { symmetric: false, inverse: used-by, weight: 1 }
+problems:
+  - code: fixed-core-type
+    ontology: east
+    place: relationships.uses.symmetric
+    severity: warning

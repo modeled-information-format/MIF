@@ -156,6 +156,13 @@ def extends_problems(oid: str, corpus: dict[str, dict]) -> tuple[list[str], list
     return [], warnings
 
 
+def load_all(folders: list[Path]) -> tuple[_ontology_check.Ontologies, list[str]]:
+    """The ontologies whose relationships can be checked, and why others cannot."""
+    loaded = [_ontology_check.load(folder) for folder in folders if folder.is_dir()]
+    by_id = {oid: data for ontologies, _, _ in loaded for oid, data in ontologies.by_id.items()}
+    return _ontology_check.Ontologies(by_id), [e for _, errors, _ in loaded for e in errors]
+
+
 def relationship_problems(oid: str, ontologies: _ontology_check.Ontologies) -> tuple[list[str], list[str]]:
     """(errors, warnings) about the relationships of ontology `oid`. One that the schema refuses
     is not among `ontologies`, and has none."""
@@ -292,10 +299,11 @@ def check_chain_subtypes(
 
 
 def validate_ontology(
-    ontology_path: Path, schema_path: Path, corpus: dict[str, dict], ontologies: _ontology_check.Ontologies
+    ontology_path: Path, schema_path: Path, corpus: dict[str, dict], ontologies: _ontology_check.Ontologies,
+    unusable: list[str],
 ) -> list[str]:
     """Validate a single ontology file against the schema (ajv), subsumption integrity, and
-    what its relationships state."""
+    what its relationships state. `unusable` says why that is not known for some files."""
     errors = []
     try:
         ontology = read(ontology_path)
@@ -313,6 +321,9 @@ def validate_ontology(
             found, more = relationship_problems(oid, ontologies)
             errors.extend(found)
             warnings.extend(more)
+            if oid not in ontologies.by_id and not errors:
+                reasons = [e.removeprefix(f"{ontology_path}: ") for e in unusable if e.startswith(f"{ontology_path}: ")]
+                warnings.append(f"  - its relationships were not checked: {'; '.join(reasons)}")
             for line in warnings:
                 print(f"WARNING: {ontology_path.name}:{line.removeprefix('  -')}", file=sys.stderr)
     except yaml.YAMLError as e:
@@ -357,16 +368,14 @@ def main():
         sys.exit(1)
 
     corpus = load_ontology_corpus(ontology_dirs)
-    ontologies = _ontology_check.Ontologies({
-        oid: data for folder in ontology_dirs if folder.is_dir() for oid, data in _ontology_check.load(folder)[0].by_id.items()
-    })
+    ontologies, unusable = load_all(ontology_dirs)
     all_errors = {}
     files = ontology_files(ontology_dirs)
     total_files = len(files)
     same_id = repeated_ids(files)
 
     for ontology_file in files:
-        errors = validate_ontology(ontology_file, schema_path, corpus, ontologies)
+        errors = validate_ontology(ontology_file, schema_path, corpus, ontologies, unusable)
         if ontology_file in same_id:
             errors.append(same_id[ontology_file])
         if errors:

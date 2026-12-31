@@ -133,6 +133,12 @@ def _kebab(value: str) -> str:
     return value.lower()
 
 
+def _inverse_token(entry: dict) -> str:
+    """The `inverse` of a declaration as a type, without a prefix. The schema does not check its
+    form, so an underscore counts as a hyphen here."""
+    return _kebab(entry["inverse"].replace("_", "-"))
+
+
 def _lines_outside_code(body: str):
     """The lines of the body that are not in a fenced code block. A block without
     an end does not count, so that it cannot hide the rest of the body."""
@@ -269,7 +275,7 @@ def _custom_relationship_type_registry(config: dict) -> tuple[dict[str, dict], l
     inverses: dict[str, dict] = {}
     for entry in registry.values():
         if entry.get("inverse"):
-            key = f"{entry['namespace']}:{_kebab(entry['inverse'])}"
+            key = f"{entry['namespace']}:{_inverse_token(entry)}"
             # The inverse of two types: whose properties it has is not known.
             inverses[key] = {**entry, "properties": []} if key in inverses else entry
     return {**inverses, **registry}, errors
@@ -289,6 +295,13 @@ def _unused_constraint_warnings(config: dict | None) -> list[str]:
                         f"for the type {' or '.join(types)}, not {prop['type']}"
                     )
     return warnings
+
+
+def _repeated_type_warnings(config: dict | None) -> list[str]:
+    """A type without a namespace that is declared more than once. For one with a namespace,
+    _custom_relationship_type_registry() gives an error."""
+    kinds = Counter(_kebab(entry["name"]) for entry in (config or {}).get("relationship_types", []) if not entry.get("namespace"))
+    return [f"config.yaml relationship_types: '{kind}' is declared more than once" for kind, n in kinds.items() if n > 1]
 
 
 def _check_property_type(value: object, expected_type: str) -> tuple[bool, str]:
@@ -767,9 +780,13 @@ def ontology_problems(records: Path, ontologies: Path, strict: bool = False) -> 
 
 def _declared_types(config: dict) -> dict[str, dict]:
     """Each type that .mif/config.yaml declares, and its inverse, as a concept writes them
-    (SPECIFICATION.md 8.1.1), with the fields that the declaration of the type states."""
+    (SPECIFICATION.md 8.1.1), with the fields that the declaration of the type states. If a type
+    is there twice, each field comes from the last one that states it."""
     entries = [_declaration(entry) for entry in config.get("relationship_types", [])]
-    return {**{stated["inverse"]: {} for _, stated in entries if "inverse" in stated}, **dict(entries)}
+    declared: dict[str, dict] = {stated["inverse"]: {} for _, stated in entries if "inverse" in stated}
+    for kind, stated in entries:
+        declared[kind] = {**declared.get(kind, {}), **stated}
+    return declared
 
 
 def _declaration(entry: dict) -> tuple[str, dict]:
@@ -778,21 +795,21 @@ def _declaration(entry: dict) -> tuple[str, dict]:
     prefix = f"{entry['namespace']}:" if entry.get("namespace") else ""
     stated = {key: entry[key] for key in ("symmetric", "weight") if key in entry}
     if entry.get("inverse"):
-        stated["inverse"] = prefix + _kebab(entry["inverse"])
+        stated["inverse"] = prefix + _inverse_token(entry)
     return prefix + _kebab(entry["name"]), stated
 
 
 def _declaration_problems(
-    config: dict | None, ontologies: _ontology_check.Ontologies, used: set[str]
+    config: dict | None, ontologies: _ontology_check.Ontologies, named: set[str]
 ) -> list[tuple[str, str, str]]:
     """(code, place, message) for each declared type that states what does not hold
-    (SPECIFICATION.md 8.2), by itself or with an ontology that a concept uses."""
+    (SPECIFICATION.md 8.2), by itself or with an ontology that a concept names."""
     found = []
     for i, entry in enumerate((config or {}).get("relationship_types", [])):
         kind, stated = _declaration(entry)
         place = f"relationship_types[{i}]"
         found += [("fixed-core-type", f"{place}.{field}", text) for field, text in _ontology_check.fixed_problems(kind, stated)]
-        others = [oid for oid in sorted(used) if kind in ontologies.defined(oid, "relationships") and not ontologies.contradicts(oid, kind)]
+        others = [oid for oid in sorted(named) if kind in ontologies.defined(oid, "relationships") and not ontologies.contradicts(oid, kind)]
         by = next((oid for oid in ["", *others] if ontologies.contradicts(oid, kind, stated)), None)
         if by is not None:
             field = "inverse" if "inverse" in stated else "symmetric"
@@ -873,21 +890,21 @@ def _ontology_problems(bundle: Path, ontologies: _ontology_check.Ontologies, str
         # Without a usable config, nobody can tell what the linked bundles are.
         return concepts.get(path, {} if config_errors or any(path.is_relative_to(root) for root in roots) else None)
 
-    used: set[str] = set()
+    named: set[str] = set()
     for path, resolved in paths.items():
         concept = concepts[resolved]
         oid = _ontology_check.ontology_id(concept)
         if oid is None:
             continue
-        used.update(ontologies.chain(oid))
+        named.add(oid)
         for code, place, message in ontologies.concept_problems(
             concept, _numbered_relationships(concept), declared, lambda target: find(target, path)
         ):
             add(code, place, message, record=concept.get("id"), file=path)
-    for oid in sorted(used):
+    for oid in sorted({one for name in named for one in ontologies.chain(name)}):
         for code, place, message in ontologies.problems(oid):
             add(code, place, message, ontology=oid)
-    for code, place, message in _declaration_problems(config, ontologies, used):
+    for code, place, message in _declaration_problems(config, ontologies, named):
         add(code, place, message)
     return problems
 
@@ -943,6 +960,7 @@ def validate_bundle(
     errors.extend(_linked_bundle_errors(rel_types_config))
     warnings.extend(_config_key_warnings(rel_types_config))
     warnings.extend(_unused_constraint_warnings(rel_types_config))
+    warnings.extend(_repeated_type_warnings(rel_types_config))
     if ontologies is None:  # else (11) reports them
         found = _declaration_problems(rel_types_config, _ontology_check.Ontologies({}), set())
         warnings.extend(f"config.yaml: {place}: {message}" for _, place, message in found)

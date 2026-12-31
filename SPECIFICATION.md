@@ -2355,7 +2355,8 @@ on its own:
   the same types are the same value.
 - Where they give different values, the field is in conflict. A tool SHOULD
   report the conflict, and treats the field as not stated. The order of
-  `extends` does not decide it.
+  `extends` does not decide it. A field that §8.2 fixes, such as `symmetric` of a core type,
+  is never in conflict.
 - `metadata` is one field, as `from` and `to` are. A block in an ontology replaces an
   inherited one as a whole. A child that adds a key repeats the inherited ones.
 - `phrases` is one field too, with both directions. The order in its lists has no meaning, and
