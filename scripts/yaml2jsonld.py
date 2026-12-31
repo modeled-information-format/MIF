@@ -47,7 +47,7 @@ CARRIED = {
         "subtype_of", "schema", "mappings",
     },
     "traits": {"description", "extends", "fields", "requires"},
-    "relationships": {"description", "from", "to", "symmetric", "metadata", "phrases", "mappings"},
+    "relationships": {"description", "from", "to", "symmetric", "inverse", "weight", "metadata", "phrases", "mappings"},
     "discovery": {"enabled", "confidence_threshold", "content_patterns", "file_patterns", "patterns"},
 }
 PATTERN_KEYS = {"content_pattern", "file_pattern", "suggest_entity", "suggest_namespace"}
@@ -183,6 +183,10 @@ def transform_relationship(rel_name: str, rel_data: Dict[str, Any], address: str
         result["to"] = _ids(rel_data, "to", "mif:entityType")
     if "symmetric" in rel_data:
         result["symmetric"] = rel_data["symmetric"]
+    if "inverse" in rel_data:
+        result["inverse"] = rel_data["inverse"]
+    if "weight" in rel_data:
+        result["weight"] = rel_data["weight"]
     if "metadata" in rel_data:
         result["metadata"] = rel_data["metadata"]
     if "phrases" in rel_data:

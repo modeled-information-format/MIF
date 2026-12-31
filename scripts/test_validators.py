@@ -156,6 +156,63 @@ def test_ontologies(tmp_path):
     assert seen.count("'same' is also in") == 2 and "'tug' is defined 2 times" in seen
 
 
+def test_what_the_relationships_of_an_ontology_state(tmp_path):
+    ontology(tmp_path / "a.ontology.yaml", "a", "relationships:\n  next-to: { weight: 0.4 }\n  uses: { symmetric: true }\n  tied_to: {}\n")
+    ontology(tmp_path / "b.ontology.yaml", "b", "relationships:\n  next-to: { weight: 0.4, symmetric: true, inverse: beside }\n")
+    ontology(tmp_path / "c.ontology.yaml", "c", "  extends: [a, b]\n")
+    code, seen = run("validate-ontologies.py", "--path", tmp_path)
+    assert code == 0, seen
+    for place in ("a.ontology.yaml: relationships.uses.symmetric", "a.ontology.yaml: relationships.tied_to", "b.ontology.yaml: relationships.next-to.inverse"):
+        assert seen.count(f"WARNING: {place}: ") == 1, seen
+    assert seen.count("WARNING") == 3
+
+    ontology(tmp_path / "b.ontology.yaml", "b", "relationships:\n  next-to: { weight: 0.5 }\n")
+    code, seen = run("validate-ontologies.py", "--path", tmp_path)
+    assert code == 1 and "c.ontology.yaml:\n  - relationships.next-to.weight: " in seen
+
+
+def test_a_declaration_that_does_not_hold_is_a_warning(tmp_path):
+    concept(tmp_path, "a")
+    (tmp_path / ".mif").mkdir()
+    config = tmp_path / ".mif/config.yaml"
+    config.write_text("relationship_types:\n- { name: Uses, inverse: Serves, weight: 0.5 }\n- { name: NextTo, namespace: farm, symmetric: true, inverse: Beside }\n")
+    errors, warnings, _ = okf_validate.validate_bundle(tmp_path)
+    assert errors == [] and [w.split(": ")[1] for w in warnings] == ["relationship_types[0].inverse", "relationship_types[1].inverse"]
+    config.write_text("relationship_types: [{ name: Uses, weight: 1.5 }]\n")
+    assert "1.5 is greater than the maximum" in okf_validate.validate_bundle(tmp_path)[0][0]
+
+
+def test_an_ontology_whose_relationships_cannot_be_checked_is_named(tmp_path):
+    ontology(tmp_path / "a.ontology.yaml", "a", "entity_types:\n- { name: tug, base: semantic, schema: { properties: { size: { type: string, minLength: '5' } } } }\n")
+    code, seen = run("validate-ontologies.py", "--path", tmp_path)
+    assert code == 0 and "WARNING: a.ontology.yaml: its relationships were not checked: entity_types.tug" in seen
+
+
+def test_the_types_that_a_bundle_declares():
+    declared = okf_validate._declared_types({"relationship_types": [
+        {"name": "MoorsAt", "symmetric": True}, {"name": "MoorsAt", "weight": 0.5},
+        {"name": "Passes", "namespace": "farm", "inverse": "passed_by"},
+    ]})
+    assert declared == {"moors-at": {"symmetric": True, "weight": 0.5}, "farm:passes": {"inverse": "farm:passed-by"}, "farm:passed-by": {}}
+    twice = {"relationship_types": [{"name": "MoorsAt"}, {"name": "MoorsAt"}, {"name": "Uses"}]}
+    assert okf_validate._repeated_type_warnings(twice) == ["config.yaml relationship_types: 'moors-at' is declared more than once"]
+
+
+def test_a_conflict_that_a_missing_ontology_could_settle_is_a_warning(tmp_path):
+    ontology(tmp_path / "x.ontology.yaml", "x", "  extends: [m]\nrelationships:\n  next-to: { weight: 0.5 }\n")
+    ontology(tmp_path / "y.ontology.yaml", "y", "relationships:\n  next-to: { weight: 0.4 }\n")
+    ontology(tmp_path / "z.ontology.yaml", "z", "  extends: [x, y]\n")
+    code, seen = run("validate-ontologies.py", "--path", tmp_path)
+    assert code == 0 and "WARNING: z.ontology.yaml: relationships.next-to.weight: " in seen, seen
+
+
+@pytest.mark.parametrize("inverse", ["SupersededBy", "Superseded_By", "Superseded By", "superseded_by"])
+def test_an_inverse_is_read_in_each_form(inverse):
+    config = {"relationship_types": [{"name": "Supersedes", "inverse": inverse}]}
+    assert okf_validate._declared_types(config)["supersedes"] == {"inverse": "superseded-by"}
+    assert okf_validate._declaration_problems(config, okf_validate._ontology_check.Ontologies({}), set()) == []
+
+
 def test_which_ontology_files_are_read(tmp_path):
     def read(*names):
         root = tmp_path / str(len(list(tmp_path.iterdir())))

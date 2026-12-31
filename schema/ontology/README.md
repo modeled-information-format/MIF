@@ -84,7 +84,10 @@ python ../../scripts/yaml2jsonld.py <path-to-ontology>.yaml
 
 ## Schema Evolution
 
-- **v1.1** (current): Optional entity-type classification fields (`aliases`,
+- **v1.4** (current): `inverse` and `weight` of a relationship (ADR-023)
+- **v1.3**: `phrases` of a relationship (ADR-037)
+- **v1.2**: `base_uri`, `mappings`, and the `metadata` of a relationship (ADR-034, ADR-033, ADR-032)
+- **v1.1**: Optional entity-type classification fields (`aliases`,
   `exemplars`, `negative_examples`) supporting confidence-tiered
   embedding-based classification (ADR-020)
 - **v1.0**: Three-type hierarchy with nested namespaces

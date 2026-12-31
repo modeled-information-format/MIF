@@ -109,6 +109,8 @@ bundle:
    An `enum` or `range` that does not fit the property's type gives a warning.
    No check looks for the matching edge of an `inverse` or `symmetric` type (they
    describe a cross-relationship graph shape, not a single relationship's own values).
+   A declaration that states what does not hold gives a warning: another `symmetric` or
+   `inverse` for a core type, or another `inverse` for a symmetric type (SPECIFICATION.md §8.2).
 9. **Links to another bundle (warnings, with `--resolve-links`).** A bundle's
    `.mif/config.yaml` may declare `linked_bundles` (SPECIFICATION.md §5.3.1);
    a name declared twice there is an error. With `--resolve-links`, every

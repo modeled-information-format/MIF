@@ -499,6 +499,8 @@ discovery:
 | `from` | Source entity types. Absent or empty: any type |
 | `to` | Target entity types. Absent or empty: any type |
 | `symmetric` | Whether bidirectional |
+| `inverse` | The name of the relationship read from its target, for display. Written like the name itself |
+| `weight` | How much following the relationship is worth, from 0 to 1. Absent: 1. [SPECIFICATION.md §8.2](../SPECIFICATION.md#82-core-relationship-types-recommended) says which statement holds when `.mif/config.yaml` has one too |
 | `metadata` | The keys that `metadata` can have in a concept, each with a required `type` and other JSON Schema keywords. Absent: any metadata |
 | `phrases` | The ordinary words for the relationship, in one language: a list `forward`, a list `backward`, or both. A symmetric relationship has only `forward` |
 | `mappings` | Matches to outside terms, as for an entity type |

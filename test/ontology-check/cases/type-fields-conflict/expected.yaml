@@ -1,0 +1,10 @@
+description: Two unrelated parents state another `weight`, so it is not stated. They agree on `inverse`
+clean_case: type-fields-conflict-settled
+types:
+  harbor:
+    moors-at: { symmetric: false, inverse: holds, weight: 1 }
+problems:
+  - code: relationship-conflict
+    ontology: harbor
+    place: relationships.moors-at.weight
+    severity: error

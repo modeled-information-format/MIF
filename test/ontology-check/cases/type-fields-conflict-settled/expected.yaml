@@ -1,0 +1,7 @@
+description: An ontology states the `weight` on which its parents differ
+types:
+  harbor:
+    moors-at: { symmetric: false, inverse: holds, weight: 0.5 }
+  west:
+    moors-at: { symmetric: false, inverse: holds, weight: 0.8 }
+problems: []

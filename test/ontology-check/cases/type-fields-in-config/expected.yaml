@@ -1,0 +1,11 @@
+description: >-
+  A declaration in .mif/config.yaml comes before the ontology, field by field. One with a
+  namespace is another type
+types:
+  harbor:
+    moors-at: { symmetric: false, inverse: holds, weight: 0.5 }
+    passes: { symmetric: false, inverse: null, weight: 0.4 }
+    sails-past: { symmetric: false, inverse: null, weight: 0.7 }
+    relates-to: { symmetric: true, inverse: relates-to, weight: 0.3 }
+    tide:sails-past: { symmetric: true, inverse: "tide:sails-past", weight: 0.1 }
+problems: []

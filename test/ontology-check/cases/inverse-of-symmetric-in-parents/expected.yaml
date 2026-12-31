@@ -1,0 +1,10 @@
+description: Two parents state different inverses, and the ontology makes the relationship symmetric
+clean_case: type-fields-conflict-settled
+types:
+  harbor:
+    passes: { symmetric: true, inverse: passes, weight: 1 }
+problems:
+  - code: inverse-of-symmetric
+    ontology: harbor
+    place: relationships.passes.inverse
+    severity: warning

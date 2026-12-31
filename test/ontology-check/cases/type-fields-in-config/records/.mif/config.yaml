@@ -1,0 +1,11 @@
+relationship_types:
+- name: MoorsAt
+  inverse: Holds
+- name: Passes
+  symmetric: false
+- name: RelatesTo
+  weight: 0.3
+- name: SailsPast
+  namespace: tide
+  symmetric: true
+  weight: 0.1

@@ -1,0 +1,7 @@
+description: The inverse that an ontology states is a name for display, and no type that a record can use
+clean_case: type-fields
+problems:
+  - code: undeclared-relationship
+    record: 00000000-0000-4000-8000-000000000001
+    place: relationships[0]
+    severity: error

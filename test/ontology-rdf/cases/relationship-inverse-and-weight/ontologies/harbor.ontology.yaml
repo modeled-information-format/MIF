@@ -1,0 +1,10 @@
+ontology:
+  id: harbor
+  version: "1.0.0"
+relationships:
+  tends:
+    inverse: tended-by
+    weight: 0.6
+  relates-to:
+    weight: 1
+  lights: {}

@@ -24,7 +24,7 @@ traits:
       status: { type: string, note: This is part of a JSON value }
 relationships:
   tends:
-    inverse: tended-by
+    color: blue
 discovery:
   enabled: true
   strategies: []

@@ -1,0 +1,7 @@
+ontology:
+  id: coast-line
+  version: "1.0.0"
+  extends: [east, west]
+relationships:
+  passes:
+    symmetric: true

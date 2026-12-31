@@ -5,7 +5,7 @@ ontologies. The cases are data only, so that a tool in any language can use them
 All content is invented.
 
 A record is what the [specification](../../SPECIFICATION.md) calls a concept. The rules are
-in its §4.3, §7.4, §10.2, and §10.8.6 to §10.8.8. The files of entities are not called records
+in its §4.3, §7.4, §8.2, §10.2, and §10.8.6 to §10.8.8. The files of entities are not called records
 here.
 
 | Path in a case | Content |
@@ -26,6 +26,7 @@ must refuse each of them. The first line of a file says why.
 | `description` | What the case shows |
 | `problems` | The expected problems, in any order. An empty list means that there are none |
 | `phrases` | In some cases, the phrases of a relationship (§10.8.8) that a tool uses, by ontology, relationship and direction. Their order has no meaning, and upper and lower case are the same, as are one space and several. `{}` means none |
+| `types` | In some cases, the `symmetric`, `inverse` and `weight` that hold for a relationship type (§8.2) where a record names the ontology, by ontology and type. `inverse: null` means that it has none |
 | `clean_case` | For a case with problems: a similar case that has none |
 | `empty` | `records` or `ontologies`, where that folder is empty on purpose. It holds only `.gitkeep` |
 
@@ -34,7 +35,7 @@ Each problem has these keys:
 | Key | Meaning |
 | --- | --- |
 | `code` | A code from [`codes.yaml`](codes.yaml), the one list of codes |
-| `record` or `ontology` | The `id` of the record or the ontology with the problem. An empty folder and a `repeated-entity` have neither |
+| `record` or `ontology` | The `id` of the record or the ontology with the problem. An empty folder, a `repeated-entity` and a problem of `.mif/config.yaml` have neither |
 | `place` | Where it is |
 | `severity` | `error` or `warning` |
 | `strict` | The severity in strict mode, where it differs |
@@ -44,7 +45,8 @@ entity type is named by its name: `entity_types.ferry.side`. A namespace is name
 path, with the underscore: `namespaces._semantic/harbors.type_hint`. A missing MIF field that a trait
 requires is named by itself, such as `citations`. The place of an empty folder is
 the folder's name. The place of a `repeated-entity` is the full identifier, such as
-`urn:mif:entity:berth:north-quay`. The text of a message is each tool's own, so no case states it.
+`urn:mif:entity:berth:north-quay`. In `.mif/config.yaml`, a place starts with the number of the
+declaration, such as `relationship_types[0].inverse`. The text of a message is each tool's own, so no case states it.
 
 Some rules hold for all cases:
 
@@ -54,6 +56,8 @@ Some rules hold for all cases:
   conflict in an ontology that it names in `extends`.
 - A phrase that a tool does not use is reported once, for the ontology that states it. If a
   child makes the relationship symmetric, the child gets the problem of the inherited `backward`.
+- What `.mif/config.yaml` states against the ontology is a problem of that file, if the ontology
+  alone is right.
 - An end of a relationship whose record has no entity type is not judged. A value of a field
   in conflict is not judged either.
 - If a symmetric relationship fits in neither direction, its ends are judged as if it were

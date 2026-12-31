@@ -1,0 +1,7 @@
+# An inverse is one name.
+ontology:
+  id: harbor
+  version: "1.0.0"
+relationships:
+  moors-at:
+    inverse: [holds]

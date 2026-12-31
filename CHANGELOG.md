@@ -7,6 +7,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **[Docs]**: ADR-031, ADR-032, ADR-033, ADR-035 and ADR-036 are accepted. What they describe has
+  been in MIF since 1.7.0, and does not change.
+- **A declaration in `.mif/config.yaml` without a `namespace` can name a type of an ontology**
+  (§8.1.1, ADR-023). `RealizedBy` names `realized-by`, and its `symmetric` comes before that of
+  the ontology. Until now such a declaration only documented a core type. A check with
+  `--ontologies` can therefore judge the ends of such a relationship in another way.
+- **An ontology or a bundle cannot change `symmetric` for a core type** (§8.2). An ontology that
+  states `symmetric: true` for `uses`, for example, gets a warning, and `uses` still runs one way.
+- **An ontology that already has `inverse` or `weight` in a relationship, in another form, is no
+  longer valid**, such as with a weight above 1. No published ontology has either key.
+- **`okf_validate.py` no longer reads an underscore in a relationship type as a hyphen.** The
+  schema never allowed `part_of` in a concept, and the tool now reports it.
+
+### Added
+
+- **An ontology can name the inverse of a relationship and give it a weight**, with the new
+  optional fields `inverse` and `weight` (§8.2, §10.8.8, ADR-023). `.mif/config.yaml` can state a
+  `weight` too. §8.2 says which statement holds. Without any, each type has the weight 1. In RDF
+  they are `mif:inverseType` and `mif:defaultWeight`.
+- **New warnings about relationship types**, from `validate-ontologies.py` and `okf_validate.py`: a
+  name that no concept can use, another `symmetric` or `inverse` for a core type, and another
+  `inverse` for a symmetric type. `validate-ontologies.py` now also reports relationship fields in
+  conflict, as an error, and phrases that are not used. The shared cases have the new codes
+  `unusable-name`, `fixed-core-type` and `inverse-of-symmetric`, and the key `types` with the
+  fields that hold.
+- **Schema versions:** the `ontology` schema is 1.4.0, and `relationship-types-config` is 1.1.0.
+
 ## [1.8.0] - 2026-12-30
 
 ### Added

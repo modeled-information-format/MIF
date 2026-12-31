@@ -7,7 +7,7 @@ tags:
   - ontology
   - json-ld
   - converter
-status: proposed
+status: accepted
 created: 2026-12-30
 updated: 2026-12-30
 author: MIF Maintainers
@@ -20,7 +20,7 @@ related:
 
 ## Status
 
-Proposed
+Accepted
 
 ## Context
 
@@ -139,7 +139,7 @@ Met when the case `lost-keys` in `test/ontology-rdf/` and the tests in `scripts/
 ## More Information
 
 - **Date:** 2026-12-30
-- **Source:** Derived from issue #425. The owner has not decided it yet.
+- **Source:** Derived from issue #425. Accepted by the owner on 2026-12-30, after its release with MIF 1.7.0.
 
 ## Audit
 
@@ -160,4 +160,4 @@ The findings describe the state before this proposal.
 
 **Summary:** The proposal is implemented on the branch that adds this record.
 
-**Action Required:** Accept or reject the proposal.
+**Action Required:** None.

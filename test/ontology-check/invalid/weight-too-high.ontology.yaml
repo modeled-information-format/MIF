@@ -1,0 +1,7 @@
+# A weight is at most 1.
+ontology:
+  id: harbor
+  version: "1.0.0"
+relationships:
+  moors-at:
+    weight: 1.5

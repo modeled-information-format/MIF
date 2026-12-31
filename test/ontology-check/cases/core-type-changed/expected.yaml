@@ -1,0 +1,22 @@
+description: An ontology states another `symmetric` and `inverse` for a core type. The type stays as it is
+clean_case: core-relationships
+types:
+  harbor:
+    uses: { symmetric: false, inverse: used-by, weight: 0.5 }
+problems:
+  - code: fixed-core-type
+    ontology: harbor
+    place: relationships.uses.symmetric
+    severity: warning
+  - code: fixed-core-type
+    ontology: harbor
+    place: relationships.uses.inverse
+    severity: warning
+  - code: forbidden-source
+    record: 00000000-0000-4000-8000-000000000001
+    place: relationships[0]
+    severity: error
+  - code: forbidden-target
+    record: 00000000-0000-4000-8000-000000000001
+    place: relationships[0]
+    severity: error
