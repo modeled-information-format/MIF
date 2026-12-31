@@ -11,7 +11,7 @@ tags:
   - namespace
 status: accepted
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-31
 author: MIF Maintainers
 project: MIF
 technologies:
@@ -27,6 +27,7 @@ related:
   - ADR-024-ontology-discovery-strategies.md
   - ADR-028-links-between-bundles.md
   - ADR-029-ontology-extends-inherits-entity-types.md
+  - ADR-038-base-type-namespaces-without-the-underscore.md
 ---
 
 # ADR-030: Which Definition Holds When a Chain Defines a Name Again
@@ -35,7 +36,8 @@ related:
 
 Accepted (amended 2026-12-29: `requires` of an extended trait; empty `from` and `to`, discovery
 patterns, and the fields of a namespace; links to entities; several claims on one entity; a
-second conflict on one field; see Amendment section)
+second conflict on one field; amended 2026-12-31: the roots are written without the underscore;
+see Amendment section)
 
 ## Context
 
@@ -390,6 +392,21 @@ value is reported, although the first one stays.
 
 **Rationale for amendment:** the field has no value until the first conflict is settled, and how
 that is done decides whether a second one is left. Decided by the owner on 2026-12-29.
+
+### 2026-12-31: the roots are written without the underscore
+
+The decision says that the form with the underscore stays the one to write, and names ADR-005.
+[ADR-038](ADR-038-base-type-namespaces-without-the-underscore.md) supersedes ADR-005: the form
+to write is `semantic`, `episodic` and `procedural`. What this record decides stays as it is:
+the two forms of a root mean the same, and a tool treats them as equal. A tool now names a
+namespace without the underscore, so the place of a conflict reads
+`namespaces.semantic/harbors.type_hint`.
+
+**Effect:** on the reference check, only the spelling of that place. No concept or ontology gets
+another result.
+
+**Rationale for amendment:** the folders of a bundle never had the underscore. Decided by the
+owner on 2026-12-30.
 
 ## Audit
 
