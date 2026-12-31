@@ -10,7 +10,7 @@ relationships:
   strength: 0.9
   metadata:
     validFrom: '2026-11-05T00:00:00Z'
-    validUntil: '2027-03-31T23:59:59Z'
+    validUntil: '2027-04-01T00:00:00Z'
     mempalace:
       id: t_alice_chen_works_on_project_phoenix_9a6e24216889
       subject: alice_chen

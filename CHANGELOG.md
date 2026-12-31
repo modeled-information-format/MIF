@@ -27,6 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   date-time with a zone, or null. A concept that has another form there, such as the bare date
   `2026-01-01`, is no longer valid: write `2026-01-01T00:00:00Z`. Until now `metadata` took any value.
 - **The end of a concept's validity is not part of it** (§9.1). `validUntil` did not say so.
+- **[AI Memory profile]**: a `valid_to` date of MemPalace becomes 00:00:00Z of the next day in
+  `validUntil`, no longer 23:59:59Z, because the end is not part of the time.
 - **`okf_validate.py` no longer reads an underscore in a relationship type as a hyphen.** The
   schema never allowed `part_of` in a concept, and the tool now reports it.
 
@@ -39,7 +41,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A relationship can say when it holds**, with `validFrom` and `validUntil` in its `metadata` (§8.5,
   ADR-027). It holds until just before `validUntil`, and independently of its two concepts. The two
   keys are always allowed, also where an ontology lists the metadata of the relationship without
-  them (ADR-032). `okf_validate.py` warns about a relationship that ends before it begins, and about
+  them (ADR-032). `okf_validate.py` checks their form. It warns about a relationship that ends before it begins, and about
   a custom type that declares a property of either name.
 - **An ontology can name routes through its relationships**, with `discovery.strategies`, and say what
   they are for, with `discovery.description` (§10.8.4, ADR-024). A route has a start type and the

@@ -500,7 +500,7 @@ These become the [drawer](./examples/drawer-e30b584b-2d87-5b22-9c08-f4cb6a0a7ddf
 | entity `created_at` | `created` |
 | triple | relationship from the subject to the object; the predicate gives the type |
 | triple `confidence` | relationship `strength`, omitted if empty or outside 0 to 1 |
-| triple `valid_from`, `valid_to` | `validFrom`, `validUntil` in the relationship's `metadata`, as [ADR-027](../../docs/adr/ADR-027-relationship-validity-window.md) proposes |
+| triple `valid_from`, `valid_to` | `validFrom`, `validUntil` in the relationship's `metadata` (core spec §8.5) |
 | triple `source_drawer_id` | kept in `mempalace.source_drawer_id` in the relationship's `metadata`; no relationship of its own |
 | the source fields as stored | `extensions.mempalace`; for a triple, `mempalace` in the relationship's `metadata` |
 
@@ -558,8 +558,8 @@ These become the [drawer](./examples/drawer-e30b584b-2d87-5b22-9c08-f4cb6a0a7ddf
   - triple `valid_from` and `valid_to`: UTC.
 
   A date without a time becomes 00:00:00Z of that day, except that a `valid_to`
-  date becomes a `validUntil` of 23:59:59Z, because MemPalace counts the whole
-  day. Omit an optional field whose value does not parse. If no value gives
+  date becomes a `validUntil` of 00:00:00Z of the next day, because MemPalace counts
+  the whole day, and `validUntil` is the first moment that no longer counts. Omit an optional field whose value does not parse. If no value gives
   `created`, use the export time.
 - **`procedural`**: MemPalace has no construct for skills, so nothing maps here.
 

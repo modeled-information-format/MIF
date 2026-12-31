@@ -33,16 +33,20 @@ DATE_TIME = re.compile(r"(\d{4}-\d\d-\d\d[Tt](?:[01]\d|2[0-3]):\d\d:)(\d\d)((?:\
 @FORMATS.checks("date-time", raises=(ValueError, OverflowError))
 def _is_date_time(value: object) -> bool:
     """RFC 3339. jsonschema leaves this format out without the package rfc3339-validator."""
-    if not isinstance(value, str):
-        return True
-    match = DATE_TIME.fullmatch(value)
+    return not isinstance(value, str) or moment(value) is not None
+
+
+def moment(text: str) -> datetime | None:
+    """The time that an RFC 3339 text names, or None if it names none. It can raise a ValueError
+    or an OverflowError instead."""
+    match = DATE_TIME.fullmatch(text)
     if not match:
-        return False
+        return None
     if match[2] != "60":
-        return bool(datetime.fromisoformat(value.upper()))
-    # A leap second is the last one of a month in UTC. Python has none.
+        return datetime.fromisoformat(text.upper())
+    # A leap second is the last one of a month in UTC. Python has none, so it becomes the next one.
     after = datetime.fromisoformat(f"{match[1]}59{match[3]}".upper()).astimezone(timezone.utc) + timedelta(seconds=1)
-    return (after.day, after.hour, after.minute) == (1, 0, 0)
+    return after if (after.day, after.hour, after.minute) == (1, 0, 0) else None
 
 
 @FORMATS.checks("time", raises=(ValueError, OverflowError))

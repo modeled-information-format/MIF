@@ -262,12 +262,21 @@ def _linked(tmp_path: Path, metadata: str, config: str = "") -> tuple[list[str],
     ("2026-06-01T00:00:00Z", "2026-06-01T01:00:00+02:00", True),
     (JUNE, None, False),
     (None, FEBRUARY, False),
-    ("2026-06-01T00:00:00", 5, False),  # for the schema to refuse
+    ("2026-06-01T00:00:00z", "2026-02-01t00:00:00z", True),
+    ("2017-01-01T00:00:00Z", "2016-12-31T23:59:60Z", True),
+    ("2016-12-31T23:59:59Z", "2016-12-31T23:59:60Z", False),
 ])
 def test_a_relationship_that_holds_at_no_time_is_a_warning(tmp_path, begin, end, reported):
     errors, warnings = _linked(tmp_path, json.dumps({"validFrom": begin, "validUntil": end}))
     assert errors == []
     assert ["new.md: relationships[0].metadata: the relationship holds at no time" in w for w in warnings] == [True] * reported
+
+
+@pytest.mark.parametrize("value", ["soon", "2026-01-01", "2026-01-01T00:00:00", "2026-02-30T00:00:00Z", 5])
+def test_a_time_in_another_form_is_an_error(tmp_path, value):
+    errors, warnings = _linked(tmp_path, json.dumps({"validFrom": value, "validUntil": JUNE}))
+    assert warnings == [] and len(errors) == 1
+    assert f"new.md: relationships[0].metadata.validFrom: {value!r} is no date-time with a zone" in errors[0]
 
 
 def test_a_declared_property_with_the_name_of_a_reserved_key_is_a_warning(tmp_path):

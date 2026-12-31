@@ -63,8 +63,9 @@ concept the validator enforces:
    neither is the end of a relationship whose concept has no entity type.
 12. each entry of ``provenance.statements`` names an attribute or a relationship that
    the concept has, and none is named twice (SPECIFICATION.md 12.4).
-13. the time in which a relationship holds ends after it begins (SPECIFICATION.md 8.5).
-   Reported as a warning. So is a declared property named ``validFrom`` or ``validUntil``,
+13. ``validFrom`` and ``validUntil`` in the metadata of a relationship are date-times with a
+   zone, or null (SPECIFICATION.md 8.5). A relationship that ends before it begins is
+   a warning. So is a declared property named ``validFrom`` or ``validUntil``,
    because no tool reads the time from it.
 
 Exit code 0 means every concept in every bundle conforms.
@@ -312,21 +313,29 @@ def _second_window_warnings(config: dict | None) -> list[str]:
     ]
 
 
-def _window_warnings(frontmatter: dict) -> list[str]:
-    """Each relationship that holds at no time, because its window does not end after it
-    begins (SPECIFICATION.md 8.5). mif.schema.json checks the form of the two times."""
-    found = []
+def _window_findings(frontmatter: dict) -> tuple[list[str], list[str]]:
+    """(errors, warnings) about the times in which the relationships hold (SPECIFICATION.md 8.5):
+    a value that is no date-time with a zone, and a relationship that ends before it begins."""
+    errors, warnings = [], []
     for i, rel in enumerate(frontmatter.get("relationships") or []):
         metadata = rel.get("metadata") if isinstance(rel, dict) else None
-        if not isinstance(metadata, dict):
-            continue
-        begin, end = (_parse_created(metadata.get(key)) for key in ("validFrom", "validUntil"))
-        if begin is not None and end is not None and end <= begin:
-            found.append(
+        times = {}
+        for key in ("validFrom", "validUntil"):
+            value = metadata.get(key) if isinstance(metadata, dict) else None
+            if value is None:
+                continue
+            try:
+                times[key] = _ontology_check.moment(value) if isinstance(value, str) else None
+            except (ValueError, OverflowError):
+                times[key] = None
+            if times[key] is None:
+                errors.append(f"relationships[{i}].metadata.{key}: {value!r} is no date-time with a zone, such as 2026-01-31T00:00:00Z")
+        if len(times) == 2 and None not in times.values() and times["validUntil"] <= times["validFrom"]:
+            warnings.append(
                 f"relationships[{i}].metadata: the relationship holds at no time, because "
                 f"validUntil {metadata['validUntil']} is not later than validFrom {metadata['validFrom']}"
             )
-    return found
+    return errors, warnings
 
 
 def _repeated_type_warnings(config: dict | None) -> list[str]:
@@ -1111,8 +1120,10 @@ def validate_bundle(
         temporal = _temporal_findings(frontmatter, md_path, bundle, rel_name)
         (errors if strict_temporal else warnings).extend(temporal)
 
-        # (13) a relationship that holds at no time -> warnings only.
-        warnings.extend(f"{rel_name}: {w}" for w in _window_warnings(frontmatter))
+        # (13) the time in which a relationship holds.
+        wrong_times, no_time = _window_findings(frontmatter)
+        errors.extend(f"{rel_name}: {e}" for e in wrong_times)
+        warnings.extend(f"{rel_name}: {w}" for w in no_time)
 
         # (9) links to another bundle -> warnings only.
         if resolve_links:
