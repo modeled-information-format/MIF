@@ -243,6 +243,11 @@ def test_the_strategies_of_an_ontology():
     }
 
 
+def test_a_route_is_not_read_letter_by_letter():
+    with pytest.raises(ValueError, match="follow must be a list, not 'uses'"):
+        _mod.yaml_to_jsonld({"ontology": {"id": "a"}, "discovery": {"strategies": [{"name": "r", "start": "b", "follow": "uses"}]}})
+
+
 def test_the_phrases_of_a_relationship_are_one_json_value():
     phrases = {"forward": ["looks after"], "backward": ["is looked after by"]}
     made = _mod.yaml_to_jsonld({"ontology": {"id": "a"}, "relationships": {"r": {"phrases": phrases}}})

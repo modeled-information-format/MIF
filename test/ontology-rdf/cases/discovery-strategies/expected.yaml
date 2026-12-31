@@ -1,4 +1,4 @@
-description: A route names the address of each type that it follows, and its direction. A type that nothing defines has an address that says so
+description: A route names the address of each type that it follows, and its direction. Of two entries for one type, the last holds. A type that nothing defines has an address that says so
 graph:
   mif:ontology/harbor:
     mif:discoveryConfig:
@@ -15,3 +15,12 @@ graph:
               - has: { mif:followedType: { id: mif:ontology/harbor/relationship/faces }, mif:followDirection: either }
               - has: { mif:followedType: { id: mif:RelatesTo }, mif:followDirection: either }
               - has: { mif:followedType: { id: mif:undefined/lights-up }, mif:followDirection: either }
+absent:
+  mif:ontology/harbor:
+    mif:discoveryConfig:
+      has:
+        mif:hasDiscoveryStrategy:
+          list:
+          - has:
+              mif:followsRelationship:
+                has: { mif:followedType: { id: mif:ontology/harbor/relationship/faces }, mif:followDirection: outgoing }

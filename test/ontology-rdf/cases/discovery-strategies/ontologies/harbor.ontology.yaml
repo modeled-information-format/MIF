@@ -12,6 +12,7 @@ discovery:
       start: lighthouse
       follow:
         - { type: tends, direction: incoming }
+        - { type: faces, direction: outgoing }
         - faces
         - relates-to
         - lights-up

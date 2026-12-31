@@ -238,15 +238,19 @@ def transform_discovery_pattern(pattern: Dict[str, Any], index: int, ontology_id
 
 def transform_strategy(strategy: Dict[str, Any], addresses: Dict[str, str]) -> Dict[str, Any]:
     """Transform a discovery strategy to JSON-LD format. Each entry of `follow` states its
-    direction. A type that nothing defines gets an address that says so."""
+    direction, and the last entry of a type holds. A type that nothing defines gets an address
+    that says so."""
     result = {key: strategy[key] for key in ("name", "description") if key in strategy}
     if "start" in strategy:
         result["start"] = f"mif:entityType/{strategy['start']}"
     known = {**addresses, **CORE_RELATIONSHIPS}
-    entries = [one if isinstance(one, dict) else {"type": one} for one in strategy.get("follow") or []]
+    follow = strategy.get("follow") or []
+    if not isinstance(follow, list):
+        raise ValueError(f"follow must be a list, not {follow!r}")
+    entries = {one["type"]: one for one in (one if isinstance(one, dict) else {"type": one} for one in follow)}
     result["follow"] = [
         {"type": known.get(one["type"], f"{MIF}undefined/{quote(str(one['type']), safe='')}"), "direction": one.get("direction", "either")}
-        for one in entries
+        for one in entries.values()
     ]
     return result
 
