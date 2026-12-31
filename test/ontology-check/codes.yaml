@@ -82,6 +82,16 @@ inverse-of-symmetric:
     A symmetric relationship type, which is its own inverse, has another `inverse`. A tool does
     not use the statement
   severity: warning
+unknown-in-strategy:
+  meaning: >-
+    A discovery strategy starts from an entity type, or follows a relationship type, that is no
+    core type and that no ontology of the chain defines
+  severity: warning
+repeated-in-strategy:
+  meaning: >-
+    Two discovery strategies of one ontology have the same name, or one of them has a relationship
+    type in two entries
+  severity: warning
 namespace-conflict:
   meaning: Unrelated ontologies state a different `type_hint` for one namespace, and nothing settles it
   severity: error

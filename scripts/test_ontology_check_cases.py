@@ -127,7 +127,7 @@ def case_faults(suite: Path, name: str) -> list[str]:
         return ["expected.yaml is missing or is not valid YAML"]
     if not isinstance(expected, dict) or not isinstance(expected.get("problems"), list):
         return ["expected.yaml has no list of problems"]
-    faults = [f"expected.yaml has the unknown key {k}" for k in expected.keys() - {"description", "problems", "phrases", "types", "clean_case", "empty"}]
+    faults = [f"expected.yaml has the unknown key {k}" for k in expected.keys() - {"description", "problems", "phrases", "types", "strategies", "clean_case", "empty"}]
     if not expected.get("description"):
         faults.append("expected.yaml has no description")
     faults += [f"{f.name} does not belong in a case" for f in case.iterdir() if f.name not in (*FOLDERS, "linked", "expected.yaml")]
@@ -256,6 +256,26 @@ def test_a_wrong_field_of_a_type_is_reported(suite):
     assert "'weight': 0.5" in types_fault(suite, "type-fields")
 
 
+def strategies_fault(suite: Path, name: str) -> str | None:
+    """Whether other strategies are used than the case says."""
+    case = suite / "cases" / name
+    wanted = load(case / "expected.yaml")["strategies"]
+    ontologies = _ontology_check.load(case / "ontologies")[0]
+    found = {oid: ontologies.strategies(oid) for oid in wanted}
+    return None if found == wanted else f"{name}: {found} is used, not {wanted}"
+
+
+def test_the_strategies_that_are_used():
+    with_strategies = [name for name in names(SUITE) if "strategies" in load(SUITE / "cases" / name / "expected.yaml")]
+    assert with_strategies
+    assert [fault for name in with_strategies if (fault := strategies_fault(SUITE, name))] == []
+
+
+def test_a_wrong_direction_is_reported(suite):
+    replace(suite / "cases/strategies/expected.yaml", "relates-to: either", "relates-to: incoming")
+    assert "'relates-to': 'incoming'" in strategies_fault(suite, "strategies")
+
+
 def test_the_phrases_that_are_used():
     with_phrases = [name for name in names(SUITE) if "phrases" in load(SUITE / "cases" / name / "expected.yaml")]
     assert with_phrases
@@ -280,7 +300,8 @@ def test_the_schema_refuses_each_invalid_file(tmp_path):
     assert [fault for path in files for fault in invalid_faults(path)] == []
     # With right values in place of the wrong one, the same file is valid.
     data = load(files[0])
-    data["relationships"]["moors-at"] = {"phrases": {"forward": ["moors at"]}, "inverse": "holds", "weight": 1}
+    data["relationships"] = {"moors-at": {"phrases": {"forward": ["moors at"]}, "inverse": "holds", "weight": 1}}
+    data["discovery"] = {"description": "Ways", "strategies": [{"name": "berths", "start": "ferry", "follow": ["moors-at", {"type": "uses"}]}]}
     (tmp_path / "right.yaml").write_text(yaml.safe_dump(data), encoding="utf-8")
     assert invalid_faults(tmp_path / "right.yaml") == ["right.yaml is valid"]
 

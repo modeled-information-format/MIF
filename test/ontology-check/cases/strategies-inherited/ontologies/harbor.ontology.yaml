@@ -1,0 +1,12 @@
+ontology:
+  id: harbor
+  version: "1.0.0"
+  extends: [coast]
+discovery:
+  strategies:
+    - name: berths
+      start: berth
+      follow: [{ type: moors-at, direction: incoming }]
+    - name: ferries
+      start: ferry
+      follow: [moors-at]

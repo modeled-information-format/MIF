@@ -1,0 +1,7 @@
+# A strategy starts from an entity type.
+ontology:
+  id: harbor
+  version: "1.0.0"
+discovery:
+  strategies:
+    - { name: berths, follow: [moors-at] }

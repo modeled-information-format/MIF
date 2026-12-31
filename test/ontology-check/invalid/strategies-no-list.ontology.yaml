@@ -1,0 +1,7 @@
+# `strategies` is a list.
+ontology:
+  id: harbor
+  version: "1.0.0"
+discovery:
+  strategies:
+    berths: { start: ferry, follow: [moors-at] }

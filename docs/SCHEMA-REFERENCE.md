@@ -456,7 +456,7 @@ discovery:
 | `description` | No | Human description |
 | `schema_url` | No | External schema URL |
 | `base_uri` | No | Address, with a slash at its end, under which the relationships and attributes have theirs in RDF. Default: `https://mif-spec.dev/ns/ontology/<id>/` |
-| `extends` | No | Array of the ids of the ontologies that this one builds on. It inherits their namespaces, entity types, traits, relationships, and discovery patterns. [SPECIFICATION.md §10.8.7](../SPECIFICATION.md#1087-extending-an-ontology) says which definition holds when a name is defined again |
+| `extends` | No | Array of the ids of the ontologies that this one builds on. It inherits their namespaces, entity types, traits, relationships, discovery patterns, and strategies. [SPECIFICATION.md §10.8.7](../SPECIFICATION.md#1087-extending-an-ontology) says which definition holds when a name is defined again |
 
 ### Namespace Definition
 
@@ -522,6 +522,18 @@ These are the entries of `patterns`. `discovery` may have two other lists instea
 `content_patterns` and `file_patterns`. Their entries have a required `pattern`, and
 optionally `namespaces`, `suggest_entity`, and `context`. An entry of `content_patterns`
 may also have `namespace`, for a single one.
+
+### Discovery Strategy
+
+`discovery.strategies` lists named routes through the relationships, and `discovery.description`
+says what they are for. They are hints, and hold also where `enabled` is `false`.
+
+| Field | Required | Description |
+|-------|----------|-------------|
+| `name` | Yes | Kebab-case, unique in the ontology |
+| `description` | No | What the route finds |
+| `start` | Yes | The entity type that it starts from |
+| `follow` | Yes | One or more relationship types that may be followed: a name, or an object with `type` and `direction` (`outgoing`, `incoming`, or `either`, the default) |
 
 ---
 

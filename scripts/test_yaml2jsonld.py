@@ -204,7 +204,7 @@ def test_keys_in_unusual_places_are_named(data, lost):
 
 def test_every_carried_key_is_in_the_json():
     """A key on the list that a function does not carry would be lost without a word."""
-    entry = {"extends": ["x"], "from": ["x"], "to": ["x"], "traits": ["x"], "subtype_of": ["x"], "children": {"x": None}, "schema": {}, "fields": {}, "patterns": [dict.fromkeys(_mod.PATTERN_KEYS, "x")]}
+    entry = {"extends": ["x"], "from": ["x"], "to": ["x"], "traits": ["x"], "subtype_of": ["x"], "children": {"x": None}, "schema": {}, "fields": {}, "patterns": [dict.fromkeys(_mod.PATTERN_KEYS, "x")], "strategies": [{**dict.fromkeys(_mod.STRATEGY_KEYS, "x"), "follow": [dict.fromkeys(_mod.FOLLOW_KEYS, "x")]}]}
     data = {section: {key: entry.get(key, "x") for key in keys} for section, keys in _mod.CARRIED.items()}
     data = {k: v if k in ("ontology", "discovery") else [v] if k == "entity_types" else {"one": v} for k, v in data.items()}
     made = _mod.yaml_to_jsonld(data)
@@ -213,6 +213,8 @@ def test_every_carried_key_is_in_the_json():
         node = places.get(section) or made[section]["one"]
         assert keys - {"id"} <= node.keys(), section
     assert _mod.PATTERN_KEYS <= made["discovery"]["patterns"][0].keys()
+    route = made["discovery"]["strategies"][0]
+    assert _mod.STRATEGY_KEYS <= route.keys() and _mod.FOLLOW_KEYS <= route["follow"][0].keys()
 
 
 def test_the_metadata_of_a_relationship_is_one_json_value():
@@ -220,6 +222,30 @@ def test_the_metadata_of_a_relationship_is_one_json_value():
     made = _mod.yaml_to_jsonld({"ontology": {"id": "a"}, "relationships": {"r": {"metadata": block}}})
     node = jsonld.expand(made, {"base": "https://example.org/"})[0]
     assert values(values(node, "definesRelationship")[0], "takesMetadata") == [{"@type": "@json", "@value": block}]
+
+
+def test_the_strategies_of_an_ontology():
+    made = _mod.yaml_to_jsonld({
+        "ontology": {"id": "docs"}, "relationships": {"realized-by": None},
+        "discovery": {"description": "Ways", "strategies": [
+            {"name": "lineage", "start": "decision", "follow": ["realized-by", {"type": "supersedes", "direction": "incoming"}]},
+        ]},
+    })["discovery"]
+    assert made == {
+        "enabled": False, "confidence_threshold": 0.8, "description": "Ways",
+        "strategies": [{
+            "name": "lineage", "start": "mif:entityType/decision",
+            "follow": [
+                {"type": "https://mif-spec.dev/ns/ontology/docs/relationship/realized-by", "direction": "either"},
+                {"type": "https://mif-spec.dev/ns/Supersedes", "direction": "incoming"},
+            ],
+        }],
+    }
+
+
+def test_a_route_is_not_read_letter_by_letter():
+    with pytest.raises(ValueError, match="follow must be a list, not 'uses'"):
+        _mod.yaml_to_jsonld({"ontology": {"id": "a"}, "discovery": {"strategies": [{"name": "r", "start": "b", "follow": "uses"}]}})
 
 
 def test_the_phrases_of_a_relationship_are_one_json_value():

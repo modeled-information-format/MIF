@@ -1,0 +1,5 @@
+description: An entry of `follow` without a direction means either end. A route can follow a core type
+strategies:
+  harbor:
+    berths-of-a-ferry: { start: ferry, follow: { moors-at: outgoing, relates-to: either, supersedes: incoming, passes: either } }
+problems: []

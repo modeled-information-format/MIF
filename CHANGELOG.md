@@ -19,6 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   states `symmetric: true` for `uses`, for example, gets a warning, and `uses` still runs one way.
 - **An ontology that already has `inverse` or `weight` in a relationship, in another form, is no
   longer valid**, such as with a weight above 1. No published ontology has either key.
+- **An ontology that already has `strategies` or `description` in `discovery`, in another form, is no
+  longer valid.** Of the published ontologies, only `mif-docs` has them, and it stays valid.
 - **`okf_validate.py` no longer reads an underscore in a relationship type as a hyphen.** The
   schema never allowed `part_of` in a concept, and the tool now reports it.
 
@@ -28,6 +30,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   optional fields `inverse` and `weight` (§8.2, §10.8.8, ADR-023). `.mif/config.yaml` can state a
   `weight` too. §8.2 says which statement holds. Without any, each type has the weight 1. In RDF
   they are `mif:inverseType` and `mif:defaultWeight`.
+- **An ontology can name routes through its relationships**, with `discovery.strategies`, and say what
+  they are for, with `discovery.description` (§10.8.4, ADR-024). A route has a start type and the
+  relationship types to follow, each with a direction. An ontology inherits the routes of those
+  that it extends. The JSON-LD export carries both fields, which it dropped until now, so make the
+  export of such an ontology again. The validators warn about a type that nothing defines and
+  about a name or a type that is there twice (`unknown-in-strategy`, `repeated-in-strategy`).
 - **New warnings about relationship types**, from `validate-ontologies.py` and `okf_validate.py`: a
   name that no concept can use, another `symmetric` or `inverse` for a core type, and another
   `inverse` for a symmetric type. `validate-ontologies.py` now also reports relationship fields in

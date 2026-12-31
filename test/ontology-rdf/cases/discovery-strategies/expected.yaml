@@ -1,0 +1,26 @@
+description: A route names the address of each type that it follows, and its direction. Of two entries for one type, the last holds. A type that nothing defines has an address that says so
+graph:
+  mif:ontology/harbor:
+    mif:discoveryConfig:
+      has:
+        schema:description: Ways through the harbor
+        mif:hasDiscoveryStrategy:
+          list:
+          - has:
+              schema:name: keepers
+              schema:description: From a lighthouse to its keepers
+              mif:startType: { id: mif:entityType/lighthouse }
+              mif:followsRelationship:
+              - has: { mif:followedType: { id: mif:ontology/coast/relationship/tends }, mif:followDirection: incoming }
+              - has: { mif:followedType: { id: mif:ontology/harbor/relationship/faces }, mif:followDirection: either }
+              - has: { mif:followedType: { id: mif:RelatesTo }, mif:followDirection: either }
+              - has: { mif:followedType: { id: mif:undefined/lights-up }, mif:followDirection: either }
+absent:
+  mif:ontology/harbor:
+    mif:discoveryConfig:
+      has:
+        mif:hasDiscoveryStrategy:
+          list:
+          - has:
+              mif:followsRelationship:
+                has: { mif:followedType: { id: mif:ontology/harbor/relationship/faces }, mif:followDirection: outgoing }

@@ -465,6 +465,7 @@ these problems, with this severity. An attribute is a field of the `entity` bloc
 | The target of a relationship cannot be found: a concept or a file, also not in a linked bundle (§5.3.1), or an entity (§7.4) | Warning, also in strict mode. The concept stays valid (§5.3.1) |
 | A phrase of a relationship is not used, because it has only small words, or because it stands under `backward` of a symmetric relationship (§10.8.8) | Warning, also in strict mode |
 | An ontology or `.mif/config.yaml` states something about a relationship type that does not hold: another `symmetric` or `inverse` for a core type, or another `inverse` for a symmetric type (§8.2) | Warning, also in strict mode |
+| A discovery strategy (§10.8.4) names a type that nothing defines, or has a name or a type that is there twice | Warning, also in strict mode |
 | An ontology gives a relationship a name that no concept can use, such as one with an underscore (§8.1.1) | Warning, also in strict mode |
 | Several records or concepts of the bundle claim one entity (§7.4). This is reported once for each identifier, also if no relationship leads to it | Warning, also in strict mode |
 
@@ -2149,6 +2150,56 @@ discovery:
 `confidence_threshold` is the lowest confidence at which a pattern gives a suggestion.
 How a tool scores a match is its own choice.
 
+##### Strategies
+
+An ontology MAY also name routes through its relationships, so that a person or an agent knows
+which way leads to what:
+
+```yaml
+discovery:
+  description: Ways from a decision to what came of it.
+  strategies:
+    - name: decision-lineage
+      description: From a decision to what realizes it, and to what replaced it
+      start: decision-record
+      follow:
+        - { type: realized-by, direction: outgoing }
+        - { type: supersedes, direction: incoming }
+```
+
+`discovery.description` says what the strategies are for. Each strategy has:
+
+| Key | Required | Description |
+| --- | --- | --- |
+| `name` | Yes | A name in lowercase with hyphens, unique in the ontology |
+| `description` | No | What the route finds |
+| `start` | Yes | The entity type that the route starts from |
+| `follow` | Yes | The relationship types that the route may follow. There is at least one |
+
+An entry of `follow` is the name of a type, or an object with a `type` and a `direction`:
+
+| Direction | The relationship is followed |
+| --- | --- |
+| `outgoing` | From the concept that has it to its target |
+| `incoming` | From the target to the concept that has it |
+| `either` | From either end. This also holds for an entry that states no direction |
+
+- A route starts at a concept of the `start` type. From each concept that it reaches, also from
+  the first, it may follow each relationship that an entry admits. It can thus follow one type
+  several times in a row.
+- The order of the entries has no meaning. A type is in one entry only.
+- A route sets no depth. A tool chooses how far to go, and SHOULD NOT visit a concept twice.
+- `follow` names types that the chain (§10.8.7) defines, and core types (§8.2). It does not name
+  an inverse: `direction: incoming` follows a relationship from its target.
+- A tool that checks ontologies SHOULD report a `start` or a type that nothing defines, and a
+  name or a type that is there twice. If the type is a declared inverse, the tool SHOULD name
+  the type to use with `direction: incoming`.
+- Strategies are hints. A tool MAY ignore them. `enabled` does not govern them, because it is
+  about suggesting entity types.
+
+In the JSON-LD export (§10.8.1), each entry of `follow` is an object with its direction, and each
+type has its address (§10.8.9).
+
 #### 10.8.5 Ontology Resolution
 
 Ontologies are loaded from multiple sources with precedence:
@@ -2285,8 +2336,8 @@ ontology:
   extends: [shared-universe]
 ```
 
-An ontology inherits the namespaces, entity types, traits, relationships and
-discovery patterns of every ontology it extends, directly or through another. `harbor-story` MAY use an
+An ontology inherits the namespaces, entity types, traits, relationships,
+discovery patterns and strategies of every ontology it extends, directly or through another. `harbor-story` MAY use an
 entity type that `shared-universe` declares without declaring it again.
 
 The chain is read parents first:
@@ -2305,6 +2356,7 @@ When two ontologies of a chain define the same name:
 | Trait | The one read later, as a whole |
 | Relationship | For each field, the one in the nearest ontology that states the field |
 | Discovery pattern | All of them. Of two with the same text, the one in the extending ontology |
+| Discovery strategy | All of them. Of two with the same name, the one in the extending ontology |
 | Namespace | A path is declared when at least one ontology of the chain declares it. For its `description` and `type_hint`, the one in the nearest ontology that states it |
 
 ##### Entity Types
@@ -2405,7 +2457,10 @@ one, for the same purpose (content or file paths), replaces it, with all that it
 suggests. This version does not say what holds when two unrelated ontologies have the
 same pattern with different suggestions.
 
-`enabled` and `confidence_threshold` are not inherited. Those of the ontology that a
+An ontology also uses the strategies (§10.8.4) of every ontology of its chain. Its own add to
+them, and one with the name of an inherited one replaces it as a whole.
+
+`enabled`, `confidence_threshold` and the `description` of `discovery` are not inherited. Those of the ontology that a
 tool uses hold for all its patterns, also for the inherited ones. Where that ontology
 leaves one out, its default holds: `false` for `enabled`, and 0.8 for
 `confidence_threshold`.

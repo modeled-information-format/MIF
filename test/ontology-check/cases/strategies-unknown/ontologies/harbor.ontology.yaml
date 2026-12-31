@@ -1,0 +1,23 @@
+ontology:
+  id: harbor
+  version: "1.0.0"
+namespaces:
+  _semantic:
+    type_hint: semantic
+    children:
+      harbors: {}
+entity_types:
+  - name: ferry
+    base: semantic
+  - name: berth
+    base: semantic
+relationships:
+  moors-at:
+    from: [ferry]
+    to: [berth]
+    inverse: gives-berth-to
+discovery:
+  strategies:
+    - name: tugs
+      start: tug
+      follow: [moors-at, sails-past, { type: gives-berth-to }, superseded-by]

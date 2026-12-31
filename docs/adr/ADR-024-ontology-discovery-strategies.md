@@ -7,9 +7,9 @@ tags:
   - ontology
   - discovery
   - schema
-status: proposed
+status: accepted
 created: 2026-12-17
-updated: 2026-12-29
+updated: 2026-12-30
 author: MIF Maintainers
 project: MIF
 technologies:
@@ -28,7 +28,7 @@ related:
 
 ## Status
 
-Proposed
+Accepted
 
 ## Context
 
@@ -198,7 +198,7 @@ ontology declare: `follow: [realizes]`.
 - An inverse is a name and no type that a concept carries (ADR-023), so
   `follow` would mix types with names.
 - A type with no declared inverse could not be followed from its target.
-- It rests on ADR-023, which is proposed.
+- It rests on ADR-023, which was proposed at that time.
 
 **Risk Assessment**:
 
@@ -350,8 +350,7 @@ for `supersedes`. This decision does not reconcile the two forms.
 ### Decided by the owner on 2026-12-18
 
 Review of this record raised these questions. The owner of the specification
-answered each on 2026-12-18. The record is still proposed: these answers
-settle its content, and accepting it is a separate step.
+answered each on 2026-12-18, and accepted the record on 2026-12-30 for MIF 1.9.0.
 
 1. A plain name in `follow`: the type may be crossed from either end. An entry with a direction narrows it.
 2. **Replaced on 2026-12-29 by Option 6: an empty list sets no restriction.** The answer of 2026-12-18 was: An empty `from` or `to`: not allowed. The schema refuses it, and an absent one sets no restriction. The owner first chose that an empty list allows no type, and changed that on the same day when review showed that the projection cannot carry it. `mif-base` drops its empty lists for `relates-to`, `supersedes`, and `derived-from`.
@@ -391,7 +390,8 @@ settle its content, and accepting it is a separate step.
 
 ## Decision Outcome
 
-Not implemented. If accepted, the change touches:
+Implemented for MIF 1.9.0. What the last point says about the `ontologies` repository is done there:
+`design-spec` is not yet in the `from` of `realized-by`. The change touches:
 
 - `schema/ontology/ontology.schema.json`:
   `properties.discovery.properties.description`,
@@ -420,6 +420,24 @@ Not implemented. If accepted, the change touches:
   `supersedes`, `derived-from`, and `relates-to` rest on `mif-base`, which
   `mif-docs` extends and which defines the three with an empty `from` and an
   empty `to`, so without a restriction
+
+### What later records changed
+
+Written before 1.7.0, this record does not fit the current specification in these places. The
+specification holds:
+
+- The JSON-LD above shows `mif:relationship/<type>`. Since ADR-034, a type has the address of the
+  ontology that defines it, and a core type its MIF address, such as `mif:Supersedes`. So the
+  two forms of the last paragraph on JSON-LD are one now. A type that nothing defines gets
+  `https://mif-spec.dev/ns/undefined/<type>`, as an undefined attribute does.
+- §10.8.7 now says what an ontology inherits of `discovery`, and this record does not. Strategies
+  follow the rule for discovery patterns there: they are inherited, and a child's strategy replaces the
+  inherited one of the same name. `description` is not inherited, as `enabled` is not. This is
+  derived from §10.8.7. The owner did not decide it separately.
+- All reports are warnings, also in strict mode, so that they make nothing invalid. A repeated name
+  and a repeated type are reported too, because JSON Schema cannot check them.
+- An object in `follow` has no other keys than `type` and `direction`, so that a misspelled
+  `direction` is found.
 
 ## Related Decisions
 
@@ -469,8 +487,7 @@ Not implemented. If accepted, the change touches:
 | A change of the ontology schema asks for a new `schemas.ontology` in `VERSION.json` and an entry in `CHANGELOG.md` | `schema/ontology/README.md` | "Schema Evolution" | confirmed |
 | Breaking changes require a major version | `CONTRIBUTING.md` | "Backward Compatibility" | confirmed |
 
-**Summary:** The findings describe the state that the proposal would change.
-None of the proposal is implemented. (Added on 2026-12-29: what an empty `from` or `to` means
-is now in `SPECIFICATION.md` §10.8.8, by ADR-030. The rest is not implemented.)
+**Summary:** The findings describe the state before this decision. What an empty `from` or `to`
+means is in `SPECIFICATION.md` §10.8.8 since 2026-12-29, by ADR-030.
 
-**Action Required:** Accept or reject the proposal.
+**Action Required:** None.

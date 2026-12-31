@@ -1,0 +1,7 @@
+# A strategy has a name.
+ontology:
+  id: harbor
+  version: "1.0.0"
+discovery:
+  strategies:
+    - { start: ferry, follow: [moors-at] }

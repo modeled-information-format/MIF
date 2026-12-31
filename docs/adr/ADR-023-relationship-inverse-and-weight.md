@@ -563,7 +563,7 @@ specification holds:
 
 **Audited revision:** `106f55c37c25aaf5da41ca7cc5b2619a6c903b3b`
 
-**Status:** Compliant
+**Status:** Pending
 
 **Findings:**
 
