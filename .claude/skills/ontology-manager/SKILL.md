@@ -221,12 +221,12 @@ yq -i '.relationships.my-rel = {
 # Add a content discovery pattern
 yq -i '.discovery.content_patterns += [{
   "pattern": "\\bmy-keyword\\b",
-  "namespace": "_semantic/knowledge",
+  "namespace": "semantic/knowledge",
   "context": "my domain context"
 }]' ontology.yaml
 
 # Add a child namespace
-yq -i '.namespaces._semantic.children.my-sub = {
+yq -i '.namespaces.semantic.children.my-sub = {
   "description": "My sub-namespace",
   "type_hint": "semantic"
 }' ontology.yaml
@@ -244,15 +244,15 @@ yq -i '.ontology.version = "0.2.0"' ontology.yaml
 - **Trait names**: lowercase, underscores for field names (`created_at`)
 - **Relationship names**: lowercase, hyphens (`derived-from`). A concept cannot use a name
   with an underscore
-- **Namespaces**: underscore prefix for top-level (`_semantic`)
+- **Namespaces**: the base type as the top level, without an underscore (`semantic`). The older form `_semantic` is still read
 
 ### Cognitive Triad Mapping
 
 | Memory Type | Use For | Namespace |
 |-------------|---------|-----------|
-| semantic | Facts, concepts, entities, decisions | `_semantic/` |
-| episodic | Events, incidents, sessions, timelines | `_episodic/` |
-| procedural | Processes, runbooks, patterns, how-tos | `_procedural/` |
+| semantic | Facts, concepts, entities, decisions | `semantic/` |
+| episodic | Events, incidents, sessions, timelines | `episodic/` |
+| procedural | Processes, runbooks, patterns, how-tos | `procedural/` |
 
 ### When to Extend vs. Standalone
 

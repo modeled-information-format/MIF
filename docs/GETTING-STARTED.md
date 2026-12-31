@@ -41,7 +41,7 @@ id: a1b2c3d4-5678-4abc-8def-1234567890ab
 type: semantic
 created: 2026-01-26T10:00:00Z
 modified: 2026-01-26T10:00:00Z
-namespace: _semantic/preferences
+namespace: semantic/preferences
 title: "Dark Mode Preference"
 tags:
   - ui
@@ -70,7 +70,7 @@ created: 2026-01-26T10:00:00Z
 ontology:
   id: regenerative-agriculture
   version: "0.1.0"
-namespace: _semantic/livestock
+namespace: semantic/livestock
 ---
 
 Herd of 85 Angus-cross beef cattle managed with adaptive multi-paddock grazing.
@@ -86,7 +86,7 @@ MIF uses three base knowledge types, a general taxonomy of how knowledge is stru
 | `episodic` | Events and experiences | Incidents, sessions, conversations, timelines |
 | `procedural` | How-to processes | Runbooks, patterns, migration guides, workflows |
 
-Specific categorization is expressed through namespaces (e.g., `_semantic/decisions`, `_episodic/incidents`).
+Specific categorization is expressed through namespaces (e.g., `semantic/decisions`, `episodic/incidents`).
 
 ## Conformance Levels
 
@@ -116,7 +116,7 @@ id: a1b2c3d4-5678-4abc-8def-1234567890ab
 type: semantic
 created: 2026-01-26T10:00:00Z
 modified: 2026-01-26T10:00:00Z
-namespace: _semantic/decisions
+namespace: semantic/decisions
 title: "Use PostgreSQL for Data Storage"
 tags:
   - database
@@ -229,12 +229,12 @@ ontology:
   description: "Custom ontology for my project"
 
 namespaces:
-  _semantic:
+  semantic:
     type_hint: semantic
     children:
       features:
         description: "Product features"
-  _episodic:
+  episodic:
     type_hint: episodic
     children:
       sprints:
@@ -260,7 +260,7 @@ created: 2026-01-26T10:00:00Z
 ontology:
   id: my-project
   version: "0.1.0"
-namespace: _semantic/features
+namespace: semantic/features
 entity:
   name: Dark mode
   entity_type: feature
@@ -290,7 +290,7 @@ For machine processing, use JSON-LD:
     "id": "mif-base",
     "version": "0.1.0"
   },
-  "namespace": "_semantic/preferences",
+  "namespace": "semantic/preferences",
   "tags": ["ui", "accessibility"]
 }
 ```

@@ -3,7 +3,7 @@ id: 6537ea97-b840-4b30-be91-79a3066a4998
 type: semantic
 created: '2026-04-10T09:00:00Z'
 modified: '2026-04-10T09:00:00Z'
-namespace: _semantic/livestock
+namespace: semantic/livestock
 title: Ram 001 Breeding Record
 tags:
 - livestock

@@ -3,7 +3,7 @@ id: 7b3c1e90-5a2f-4c8d-9e10-2f6a4b8c1d3e
 type: semantic
 created: 2026-01-15T10:30:00Z
 modified: 2026-01-20T09:00:00Z
-namespace: _semantic/policies
+namespace: semantic/policies
 title: API Rate Limit Policy
 summary: Declarative limits for the public API gateway.
 tags:

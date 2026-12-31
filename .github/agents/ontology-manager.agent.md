@@ -82,9 +82,9 @@ ontology:
   extends: [mif-base]   # optional parent ontologies
 
 namespaces:              # cognitive triad hierarchy
-  _semantic:             # facts, concepts, relationships
-  _episodic:             # events, experiences, timelines
-  _procedural:           # step-by-step processes
+  semantic:             # facts, concepts, relationships
+  episodic:             # events, experiences, timelines
+  procedural:           # step-by-step processes
 
 entity_types:            # array of entity definitions
   - name: my-entity     # ^[a-z][a-z0-9-]*$
@@ -111,10 +111,10 @@ discovery:               # auto-detection patterns
   confidence_threshold: 0.8
   content_patterns:
     - pattern: "\\bkeyword\\b"
-      namespace: _semantic/knowledge
+      namespace: semantic/knowledge
   file_patterns:
     - pattern: "auth|login"
-      namespaces: [_semantic/knowledge]
+      namespaces: [semantic/knowledge]
 ```
 
 ## Common yq Operations

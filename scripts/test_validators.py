@@ -238,20 +238,20 @@ def test_containers(tmp_path):
 
 
 def test_namespaces_are_listed(tmp_path):
-    ontology(tmp_path / "domain/a.ontology.yaml", "a", "namespaces:\n  _semantic: { description: d }\n")
+    ontology(tmp_path / "domain/a.ontology.yaml", "a", "namespaces:\n  semantic: { description: d }\n")
     code, seen = run("validate-namespaces.py", "--path", tmp_path)
     assert code == 0 and "successfully" not in seen
-    assert "_procedural/lab-protocols (" in seen
+    assert "procedural/lab-protocols (" in seen
     ontology(tmp_path / "b.ontology.yaml", "b", "namespaces:\n  2024: {}\n  no: {}\n  procedural: { children: { lab-protocols: {} } }\n")
-    assert "_procedural/lab-protocols (" not in run("validate-namespaces.py", "--path", tmp_path)[1]
+    assert "procedural/lab-protocols (" not in run("validate-namespaces.py", "--path", tmp_path)[1]
 
 
 def test_an_ontology_that_cannot_be_read_is_named(tmp_path):
-    ontology(tmp_path / "a.ontology.yaml", "a", "namespaces: { _procedural: { children: { lab-protocols: { children: } } } }\n")
+    ontology(tmp_path / "a.ontology.yaml", "a", "namespaces: { procedural: { children: { lab-protocols: { children: } } } }\n")
     (tmp_path / "b.ontology.yaml").write_text("- a list\n")
     _, seen = run("validate-namespaces.py", "--path", tmp_path)
     assert "warning:" in seen and "b.ontology.yaml" in seen
-    assert "_procedural/lab-protocols (" not in seen
+    assert "procedural/lab-protocols (" not in seen
 
 
 def test_an_ontology_with_a_repeated_key_is_an_error(tmp_path):

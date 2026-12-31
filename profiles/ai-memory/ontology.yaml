@@ -31,7 +31,7 @@ ontology:
 # memories live under the episodic branch; recall-tuned knowledge lives under
 # the semantic branch.
 namespaces:
-  _semantic:
+  semantic:
     description: "Semantic memory - facts and concepts the agent knows"
     type_hint: semantic
     children:
@@ -39,7 +39,7 @@ namespaces:
         description: "Discrete facts the agent has observed or been told"
         type_hint: semantic
 
-  _episodic:
+  episodic:
     description: "Episodic memory - sessions the agent participated in"
     type_hint: episodic
     children:
@@ -47,7 +47,7 @@ namespaces:
         description: "Debug, work, and meeting sessions with start/end framing"
         type_hint: episodic
 
-  _procedural:
+  procedural:
     description: "Procedural memory - skills the agent can replay"
     type_hint: procedural
     children:
@@ -255,13 +255,13 @@ discovery:
   patterns:
     - content_pattern: "\\b(debug session|debugging session|repro)\\b"
       suggest_entity: session
-      suggest_namespace: _episodic/sessions
+      suggest_namespace: episodic/sessions
     - content_pattern: "\\b(meeting notes|standup|sync)\\b"
       suggest_entity: session
-      suggest_namespace: _episodic/sessions
+      suggest_namespace: episodic/sessions
     - content_pattern: "\\b(I learned|turns out|noticed that)\\b"
       suggest_entity: observation
-      suggest_namespace: _semantic/observations
+      suggest_namespace: semantic/observations
     - content_pattern: "\\b(how to|procedure for|steps to)\\b"
       suggest_entity: skill
-      suggest_namespace: _procedural/skills
+      suggest_namespace: procedural/skills

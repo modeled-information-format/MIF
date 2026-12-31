@@ -54,7 +54,7 @@ bash .claude/skills/ontology-manager/scripts/convert_format.sh yaml2json <in.yam
 - Ontology IDs: lowercase with hyphens (`my-domain`)
 - Entity names: lowercase with hyphens (`support-ticket`)
 - Base types: `semantic`, `episodic`, `procedural`
-- Namespaces follow the cognitive triad: `_semantic/`, `_episodic/`, `_procedural/`
+- Namespaces follow the cognitive triad: `semantic/`, `episodic/`, `procedural/`
 - Version strings: semver (`0.1.0`)
 - All ontologies should typically extend `mif-base`
 

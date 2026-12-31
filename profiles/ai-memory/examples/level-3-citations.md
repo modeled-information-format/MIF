@@ -3,7 +3,7 @@ id: a1b2c3d4-5e6f-7a8b-9c0d-1e2f3a4b5c6d
 type: semantic
 created: '2026-01-20T10:00:00Z'
 modified: '2026-01-24T15:30:00Z'
-namespace: _semantic/decisions
+namespace: semantic/decisions
 title: Adopt MIF for AI Memory Portability
 tags:
 - architecture

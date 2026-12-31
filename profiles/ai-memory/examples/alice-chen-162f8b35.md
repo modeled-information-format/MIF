@@ -2,7 +2,7 @@
 id: 162f8b35-4777-5f3b-81ec-867d519e1089
 type: semantic
 created: '2026-11-20T10:35:00Z'
-namespace: _semantic/entities/person
+namespace: semantic/entities/person
 title: Alice Chen
 relationships:
 - type: mempalace:works-on

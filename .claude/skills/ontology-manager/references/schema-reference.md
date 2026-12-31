@@ -23,7 +23,7 @@ discovery:       # Pattern matching configuration
 
 ```yaml
 namespaces:
-  _semantic:                    # key = namespace name
+  semantic:                    # key = namespace name
     description: "..."
     type_hint: semantic         # semantic|episodic|procedural
     replaces: "old_namespace"   # migration hint
@@ -34,9 +34,9 @@ namespaces:
 ```
 
 Top-level namespaces follow the cognitive triad:
-- `_semantic` - Facts, concepts, relationships
-- `_episodic` - Events, experiences, timelines
-- `_procedural` - Step-by-step processes
+- `semantic` - Facts, concepts, relationships
+- `episodic` - Events, experiences, timelines
+- `procedural` - Step-by-step processes
 
 ## Entity Type Definition
 
@@ -112,8 +112,8 @@ discovery:
   confidence_threshold: 0.8   # 0.0-1.0
   content_patterns:
     - pattern: "\\bregex\\b"  # matched against content
-      namespace: _semantic/decisions
-      namespaces: [_semantic/decisions]  # instead of namespace, for more than one
+      namespace: semantic/decisions
+      namespaces: [semantic/decisions]  # instead of namespace, for more than one
       suggest_entity: my-entity
       context: "human hint"
 ```
@@ -123,8 +123,8 @@ discovery:
   file_patterns:
     - pattern: "auth|login"   # matched against file paths
       namespaces:
-        - _semantic/knowledge
-        - _semantic/decisions
+        - semantic/knowledge
+        - semantic/decisions
       context: "authentication"
       suggest_entity: my-entity
 ```
@@ -133,10 +133,10 @@ discovery:
 ```yaml
   patterns:
     - content_pattern: "\\bregex\\b"
-      suggest_namespace: _semantic/decisions
+      suggest_namespace: semantic/decisions
       suggest_entity: my-entity
     - file_pattern: "*.test.*"
-      suggest_namespace: _procedural/patterns
+      suggest_namespace: procedural/patterns
 ```
 
 ### Strategies

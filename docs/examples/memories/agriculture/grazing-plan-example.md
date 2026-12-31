@@ -3,7 +3,7 @@ id: 6db4ccaf-09d0-418f-b992-9375838cc5ce
 type: procedural
 created: '2026-03-01T08:00:00Z'
 modified: '2026-03-01T08:00:00Z'
-namespace: _procedural/animal-welfare
+namespace: procedural/animal-welfare
 title: 2026 Spring Rotational Grazing Plan - Beef Herd
 tags:
 - grazing

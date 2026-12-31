@@ -82,7 +82,7 @@ ontology:
 
 # Namespace Hierarchy (Cognitive Triad)
 namespaces:
-  _semantic:
+  semantic:
     description: >-
       Facts, concepts, relationships
     type_hint: semantic
@@ -96,7 +96,7 @@ namespaces:
           Domain knowledge and learnings
         type_hint: semantic
 
-  _episodic:
+  episodic:
     description: >-
       Events, experiences, timelines
     type_hint: episodic
@@ -106,7 +106,7 @@ namespaces:
           Issues and incident reports
         type_hint: episodic
 
-  _procedural:
+  procedural:
     description: >-
       Step-by-step processes
     type_hint: procedural

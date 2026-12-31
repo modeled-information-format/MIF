@@ -152,7 +152,7 @@ temporal:
 
 In this profile, episodic memories are **sessions**: bounded stretches of agent
 activity with a beginning and an end. The `ai-memory` ontology defines a
-`session` entity type (`base: episodic`) under the `_episodic/sessions`
+`session` entity type (`base: episodic`) under the `episodic/sessions`
 namespace. A session memory SHOULD record:
 
 - `session_type` — one of `debug`, `work`, `meeting`, `exploration`, `review`.
@@ -169,7 +169,7 @@ the confidence of the memory itself stay in the core fields (§5):
 id: e26c2666-0679-4341-88c2-706581aa0b12
 type: episodic
 created: 2026-01-15T11:45:00Z
-namespace: _episodic/sessions
+namespace: episodic/sessions
 title: "Debugging the auth timeout"
 ontology:
   id: ai-memory
@@ -280,7 +280,7 @@ Mem0 stores flat memories with a free-form `metadata.category`.
     "@id": "urn:mif:b22a1ed6-fd60-5690-94c5-17021f1b9d02",  # mif_id("mem0", "mem0_123")
     "content": "User prefers dark mode",       # memory -> content
     "conceptType": "semantic",                  # a preference is a known fact
-    "namespace": "_semantic/preferences",      # base type + category
+    "namespace": "semantic/preferences",      # base type + category
     "created": "2026-01-15T10:30:00Z",         # created_at -> created
     "extensions": {
         "mem0": {"original_id": "mem0_123", "user_id": "user_456", "category": "preference"}
@@ -311,7 +311,7 @@ the bi-temporal model, and its entity edges become relationships.
     "@type": "Concept",
     "@id": "urn:mif:cfbfd775-1200-5c03-b7d5-e15e02965509",  # mif_id("zep", "zep_789")
     "conceptType": "semantic",
-    "namespace": "_semantic/preferences",
+    "namespace": "semantic/preferences",
     "content": "User prefers dark mode",
     "created": "2026-01-15T10:30:00Z",
     "temporal": {
@@ -355,7 +355,7 @@ memory per fact so decay and recall apply at the right granularity.
     "@id": "urn:mif:5e07358f-e9e2-5815-ba16-2d29a14a3152",  # mif_id("letta", "agent-1-human-0")
     "conceptType": "semantic",
     "content": "Name: Alice",
-    "namespace": "_semantic/entities",
+    "namespace": "semantic/entities",
     "created": "2026-01-15T10:30:00Z",         # the time of the import
     "extensions": {"letta": {"label": "human", "limit": 5000}}
 },
@@ -365,7 +365,7 @@ memory per fact so decay and recall apply at the right granularity.
     "@id": "urn:mif:09cab2ae-be0d-5c4c-9063-0f4d352a30df",  # mif_id("letta", "agent-1-human-1")
     "conceptType": "semantic",
     "content": "Prefers dark mode",
-    "namespace": "_semantic/preferences",
+    "namespace": "semantic/preferences",
     "created": "2026-01-15T10:30:00Z",
     "extensions": {"letta": {"label": "human", "limit": 5000}}
 }
@@ -394,7 +394,7 @@ namespace with its triad base type.
     "@id": "urn:mif:26038500-7451-5a0a-98ab-d07fffec2164",  # mif_id("subcog", "subcog_abc")
     "content": "Decision: Use React",
     "conceptType": "semantic",                  # a decision is known knowledge
-    "namespace": "_semantic/decisions",        # base prefix + category
+    "namespace": "semantic/decisions",        # base type + category
     "tags": ["frontend"],
     "created": "2026-01-15T10:30:00Z",
     "extensions": {"subcog": {"original_id": "subcog_abc", "domain": "project"}}
@@ -421,7 +421,7 @@ The MIF document:
 ---
 id: 8d1c1485-28c6-5264-b9eb-954e86d3ecd8   # mif_id("basic-memory", "debugging-auth"), without urn:mif:
 type: episodic                       # a note about a specific debugging effort
-namespace: _episodic/sessions
+namespace: episodic/sessions
 title: "Debugging the auth timeout"
 created: 2026-01-15T10:30:00Z
 ontology:
@@ -444,7 +444,7 @@ The auth timeout was caused by JWT clock skew producing 401s.
 ```
 
 Standalone `[observation]` lines map to `observation` entities under
-`_semantic/observations`, each with a `learned-in` relationship to the note (§4).
+`semantic/observations`, each with a `learned-in` relationship to the note (§4).
 `derived_from_session` is an optional copy of that link. A tool that follows
 relationships does not read it.
 
@@ -492,11 +492,11 @@ These become the [drawer](./examples/drawer-e30b584b-2d87-5b22-9c08-f4cb6a0a7ddf
 
 | MemPalace | MIF |
 |-----------|-----|
-| drawer | `episodic` concept in `_episodic/sessions/<wing>`; the text is the body |
+| drawer | `episodic` concept in `episodic/sessions/<wing>`; the text is the body |
 | drawer `authored_at` or content date | `created` (see Dates) |
 | drawer `filed_at` | `temporal.recordedAt` |
 | drawer `room` and `hall` | `tags` |
-| entity | `semantic` concept in `_semantic/entities/<type>`; `name` is the `title` and the body |
+| entity | `semantic` concept in `semantic/entities/<type>`; `name` is the `title` and the body |
 | entity `created_at` | `created` |
 | triple | relationship from the subject to the object; the predicate gives the type |
 | triple `confidence` | relationship `strength`, omitted if empty or outside 0 to 1 |
