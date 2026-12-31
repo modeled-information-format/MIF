@@ -1,0 +1,16 @@
+description: The parent makes the relationship symmetric, so the different inverses do not count there. They do in the child, which takes that back
+clean_case: type-fields-conflict-settled
+types:
+  coast-line:
+    passes: { symmetric: true, inverse: passes, weight: 1 }
+  harbor:
+    passes: { symmetric: false, inverse: null, weight: 1 }
+problems:
+  - code: inverse-of-symmetric
+    ontology: coast-line
+    place: relationships.passes.inverse
+    severity: warning
+  - code: relationship-conflict
+    ontology: harbor
+    place: relationships.passes.inverse
+    severity: error

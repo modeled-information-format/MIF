@@ -169,7 +169,9 @@ def relationship_problems(oid: str, ontologies: _ontology_check.Ontologies) -> t
     found: tuple[list[str], list[str]] = [], []
     for code, place, message in ontologies.problems(oid) if oid in ontologies.by_id else ():
         if place.startswith("relationships."):
-            found[_ontology_check.severity(code, False) == "warning"].append(f"  - {place}: {message}")
+            # An ontology that is not there can settle a conflict.
+            unsure = code == "relationship-conflict" and not ontologies.is_whole(oid)
+            found[unsure or _ontology_check.severity(code, False) == "warning"].append(f"  - {place}: {message}")
     return found
 
 

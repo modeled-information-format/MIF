@@ -135,8 +135,8 @@ def _kebab(value: str) -> str:
 
 def _inverse_token(entry: dict) -> str:
     """The `inverse` of a declaration as a type, without a prefix. The schema does not check its
-    form, so an underscore counts as a hyphen here."""
-    return _kebab(entry["inverse"].replace("_", "-"))
+    form, so an underscore or a space counts as a hyphen here."""
+    return re.sub("-+", "-", _kebab(entry["inverse"].replace("_", "-")))
 
 
 def _lines_outside_code(body: str):

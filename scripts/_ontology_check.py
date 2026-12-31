@@ -279,9 +279,19 @@ class Ontologies:
         return {"symmetric": symmetric, "inverse": kind if symmetric else first("inverse", None), "weight": weight}
 
     def contradicts(self, oid: str, kind: str, declared: dict | None = None) -> bool:
-        """Whether a type is symmetric, and another inverse is stated for it."""
-        inverse = (declared or {}).get("inverse", self.statement(oid, kind, "inverse")[0])
-        return kind not in CORE_INVERSES and self.settled(oid, kind, declared)["symmetric"] and inverse not in (None, kind)
+        """Whether a type is symmetric, and another inverse is stated for it. Two that differ
+        cannot both be the type itself."""
+        value, conflict = self.statement(oid, kind, "inverse")
+        other = declared["inverse"] != kind if "inverse" in (declared or {}) else conflict or value not in (None, kind)
+        return kind not in CORE_INVERSES and self.settled(oid, kind, declared)["symmetric"] and other
+
+    def in_conflict(self, oid: str, kind: str, field: str) -> bool:
+        """Whether unrelated ontologies state a field differently that counts for the relationship
+        (SPECIFICATION.md 8.2 and 10.8.7)."""
+        if field in ("description", "mappings"):  # they change nothing for a concept
+            return False
+        fixed = field in ("symmetric", "inverse") if kind in CORE_INVERSES else field == "inverse" and self.settled(oid, kind)["symmetric"]
+        return not fixed and self.statement(oid, kind, field)[1]
 
     def phrases(self, oid: str, relationship: str) -> tuple[dict[str, list[str]], dict[str, str]]:
         """(the phrases of a relationship that a tool uses, by direction; the reason why it does
@@ -373,9 +383,8 @@ class Ontologies:
                 yield "trait-conflict", f"entity_types.{name}.{field}", "its traits define this field differently"
         for name in self.defined(oid, "relationships"):
             fields = {f for one in self.chain(oid) for f in (self.by_id[one].get("relationships") or {}).get(name) or {}}
-            fixed = {"symmetric", "inverse"} if name in CORE_INVERSES else {"inverse"} if self.settled(oid, name)["symmetric"] else set()
-            for field in sorted(fields - {"description", "mappings"} - fixed):  # these two change nothing for a concept
-                if self.statement(oid, name, field)[1] and not any(self.statement(p, name, field)[1] for p in parents):
+            for field in sorted(fields):
+                if self.in_conflict(oid, name, field) and not any(self.in_conflict(p, name, field) for p in parents):
                     yield "relationship-conflict", f"relationships.{name}.{field}", "ontologies that it extends state this field differently"
             relationships = self.by_id[oid].get("relationships") or {}
             own = relationships.get(name) or {}

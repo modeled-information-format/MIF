@@ -41,6 +41,12 @@ def test_scaffold_is_valid_and_its_relationships_are_usable(tmp_path):
     assert result.returncode == 0, result.stdout
 
 
+def test_the_skill_names_the_packages_of_the_validator():
+    """validate-ontologies.py needs both, also where ajv checks the schema."""
+    line = next(one for one in (SKILL / "SKILL.md").read_text().splitlines() if "beside ajv" in one)
+    assert "pip install pyyaml jsonschema" in line
+
+
 def test_validator_counts_errors_in_names_and_base_types(tmp_path):
     path = scaffold(tmp_path)
     ontology = yaml.safe_load(path.read_text())
