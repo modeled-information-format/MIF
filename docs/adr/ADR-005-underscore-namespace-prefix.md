@@ -7,9 +7,10 @@ tags:
   - namespace
   - convention
   - filesystem
-status: accepted
+status: superseded
+superseded_by: ADR-038-base-type-namespaces-without-the-underscore.md
 created: 2026-01-27
-updated: 2026-12-29
+updated: 2026-12-31
 author: MIF Maintainers
 project: MIF
 technologies:
@@ -22,13 +23,16 @@ related:
   - ADR-003-obsidian-compatibility.md
   - ADR-018-ontology-corpus-dedicated-repository-and-serving.md
   - ADR-030-definitions-of-one-name-in-an-extends-chain.md
+  - ADR-038-base-type-namespaces-without-the-underscore.md
 ---
 
 # ADR-005: Underscore Namespace Prefix Convention
 
 ## Status
 
-Accepted (amended 2026-12: the prefix applies to the `namespace` value, not to folders; amended 2026-12-29: the three roots mean the same without it; see Amendment section)
+Superseded by [ADR-038](ADR-038-base-type-namespaces-without-the-underscore.md): a namespace names its base type without the underscore, and the form with it is still read.
+
+Before that it was amended twice (2026-12: the prefix applies to the `namespace` value, not to folders; 2026-12-29: the three roots mean the same without it; see Amendment section).
 
 ## Context
 

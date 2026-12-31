@@ -263,7 +263,7 @@ at the bundle root would be read as an invalid concept.
 Concepts MAY be nested in subdirectories below their type directory (for
 example `semantic/preferences/dark-mode-preference.md`). Directory placement is
 independent of the frontmatter `namespace`: `semantic/rate-limit-policy.md` may
-declare `namespace: _semantic/policies`. A bundle has no `memories/` root and
+declare `namespace: semantic/policies`. A bundle has no `memories/` root and
 contains no `.jsonld` concept files.
 
 The **root** of a bundle is the folder that holds its `.mif/` folder. A
@@ -332,9 +332,9 @@ MIF uses three **base knowledge types**, a general taxonomy of how knowledge is 
 
 | Type | Description | Namespace Hint |
 | --- | --- | --- |
-| `semantic` | Declarative knowledge: facts, concepts, decisions, schemas | `_semantic/*` |
-| `episodic` | Time-bound records: events, incidents, changelog/deprecation | `_episodic/*` |
-| `procedural` | How-to knowledge: runbooks, processes, patterns, migrations | `_procedural/*` |
+| `semantic` | Declarative knowledge: facts, concepts, decisions, schemas | `semantic/*` |
+| `episodic` | Time-bound records: events, incidents, changelog/deprecation | `episodic/*` |
+| `procedural` | How-to knowledge: runbooks, processes, patterns, migrations | `procedural/*` |
 
 #### Base Type Descriptions
 
@@ -370,7 +370,7 @@ When using ontology-extended types, the `type` field uses the base type. The `en
 ```yaml
 ---
 type: semantic
-namespace: _semantic/decisions
+namespace: semantic/decisions
 ontology:
   id: mif-base
 entity:
@@ -506,22 +506,23 @@ fields defined above; MIF therefore does **not** define a separate flat
 1. **`type`** (REQUIRED, see 4.2) — the base knowledge type: `semantic`,
    `episodic`, or `procedural`.
 2. **`namespace`** (RECOMMENDED, see §10) — hierarchical scope that carries the
-   finer-grained label (e.g. `_semantic/knowledge`, `_episodic/sessions`).
+   finer-grained label (e.g. `semantic/knowledge`, `episodic/sessions`).
 3. **`entity.entity_type`** (OPTIONAL, see 7.6) — an extended type that the
    concept's ontology defines, e.g. `incident`.
 
 An ontology declares each extended type as an `entity_types` entry with a `base`
 type (see 4.2.1 and 10.8), and `entity.entity_type` names it. The link between a
 namespace and an extended type is a convention: concepts about incidents are
-usually filed under `_episodic/incidents`, but the ontology format has no field
+usually filed under `episodic/incidents`, but the ontology format has no field
 that maps one to the other. Where the two disagree, `entity.entity_type` states
 the type.
 
-> **Note on namespace form.** Base-type roots use the underscore-prefixed form
-> (`_semantic`, `_episodic`, `_procedural`); these are reserved base-type
-> prefixes (see 10.2), distinct from the visibility prefixes (`_public`,
-> `_shared`, `_local`, `_system`) defined alongside them. The same three roots
-> without the underscore mean the same (see 10.2). Where an ontology is
+> **Note on namespace form.** Base-type roots are written without an underscore
+> (`semantic`, `episodic`, `procedural`), as the folders of a bundle are; these
+> are reserved base-type roots (see 10.2), distinct from the visibility prefixes
+> (`_public`, `_shared`, `_local`, `_system`) defined alongside them. The same
+> three roots with an underscore (`_semantic`, `_episodic`, `_procedural`) are an
+> older form that means the same (see 10.2). Where an ontology is
 > referenced, follow the namespace hierarchy it declares; the examples below
 > omit ontology binding for clarity.
 
@@ -531,7 +532,7 @@ of any single moment:
 ```yaml
 ---
 type: semantic
-namespace: _semantic/knowledge
+namespace: semantic/knowledge
 ---
 ```
 
@@ -541,14 +542,14 @@ carry `temporal` validity to bound when they hold (see §9):
 ```yaml
 ---
 type: episodic
-namespace: _episodic/sessions
+namespace: episodic/sessions
 temporal:
   validFrom: 2026-01-15T00:00:00Z
   validUntil: 2026-01-15T11:00:00Z
 ---
 ```
 
-Finer distinctions are added through the namespace (e.g. `_episodic/incidents`)
+Finer distinctions are added through the namespace (e.g. `episodic/incidents`)
 and, where a referenced ontology defines the type, through `entity.entity_type`
 (e.g. an `incident` whose `base` is `episodic`). Implementations SHOULD express
 domain categories through `type`, `namespace`, and `entity.entity_type` rather than
@@ -1032,7 +1033,7 @@ Implementations MAY apply compression when concepts meet these criteria:
   "modified": "2026-01-20T14:22:00Z",
   "timestamp": "2026-01-20T14:22:00Z",
 
-  "namespace": "_semantic/preferences",
+  "namespace": "semantic/preferences",
   "tags": ["preference", "ui", "accessibility"],
 
   "entities": [...],
@@ -1083,7 +1084,7 @@ remainder after `urn:mif:` parses as a UUID.
     "version": "1.0.0"
   },
 
-  "namespace": "_semantic/preferences",
+  "namespace": "semantic/preferences",
   "tags": ["preference", "ui", "accessibility"],
   "aliases": ["Dark Mode Preference", "UI Theme Choice"],
 
@@ -1918,18 +1919,18 @@ Namespaces use a flexible scoping model with reserved prefixes for cross-organiz
 Where `{root}` is either:
 
 - **Organization name** - private to that organization
-- **Reserved prefix** - special namespace with defined semantics. Two kinds of
-  reserved prefixes exist (both begin with `_`): **visibility prefixes** that
-  control sharing scope, and **base-type prefixes** that name the base
-  knowledge type. Both are defined in 10.2.
+- **Reserved name** - special namespace with defined semantics. Two kinds of
+  reserved names exist: **visibility prefixes** that control sharing scope and
+  begin with `_`, and **base-type roots** that name the base knowledge type.
+  Both are defined in 10.2.
 
 Each segment contains only letters, digits, underscores, and hyphens.
 
 ### 10.2 Reserved Namespace Prefixes
 
-Names beginning with underscore (`_`) are reserved for special namespaces. Two
-kinds exist: **visibility prefixes** that control sharing scope, and
-**base-type prefixes** that name the base knowledge type.
+Names beginning with underscore (`_`) are reserved for special namespaces, and
+so are the three base-type roots. Two kinds exist: **visibility prefixes** that
+control sharing scope, and **base-type roots** that name the base knowledge type.
 
 #### Visibility Prefixes
 
@@ -1940,34 +1941,36 @@ kinds exist: **visibility prefixes** that control sharing scope, and
 | `_local` | Local only | Never synchronized or exported |
 | `_system` | Implementation | Reserved for system/implementation use |
 
-#### Base-Type Prefixes
+#### Base-Type Roots
 
-Namespace paths use an underscore prefix (`_semantic`, `_episodic`,
-`_procedural`) to distinguish base-type namespaces from domain-specific
-namespaces. This convention ensures consistent namespace identification across
-implementations. Each base-type prefix corresponds to a base knowledge `type`
-(see 4.2) and is the top-level root of the base ontology's namespace hierarchy
-(see 10.8.2).
+A namespace path names its base type with the root `semantic`, `episodic`, or
+`procedural`, as the folders of a bundle do (see 3.3). Each base-type root
+corresponds to a base knowledge `type` (see 4.2) and is the top-level root of
+the base ontology's namespace hierarchy (see 10.8.2). An organization name
+therefore cannot be one of these three words.
 
-| Prefix | Base type | Description |
+| Root | Base type | Description |
 | --- | --- | --- |
-| `_semantic` | `semantic` | Facts, concepts, relationships - declarative knowledge |
-| `_episodic` | `episodic` | Events, experiences, timelines - time-bound records |
-| `_procedural` | `procedural` | Step-by-step processes - how-to knowledge |
+| `semantic` | `semantic` | Facts, concepts, relationships - declarative knowledge |
+| `episodic` | `episodic` | Events, experiences, timelines - time-bound records |
+| `procedural` | `procedural` | Step-by-step processes - how-to knowledge |
 
-`type` is authoritative for the base knowledge type. A base-type prefix SHOULD match it:
-a concept with `type: semantic` belongs under `_semantic`, not under `_episodic`. A
-base-type prefix says nothing about visibility.
+`type` is authoritative for the base knowledge type. A base-type root SHOULD match it:
+a concept with `type: semantic` belongs under `semantic`, not under `episodic`. A
+base-type root says nothing about visibility.
 
-The roots `semantic`, `episodic`, and `procedural` mean the same as `_semantic`,
-`_episodic`, and `_procedural`. A tool that compares two namespaces MUST treat the
-two forms of a root as equal: `semantic/decisions` in an ontology declares
-`_semantic/decisions` in a concept, and the other way round. Writers SHOULD use the
-form with the underscore. An organization name therefore cannot be one of these
-three words.
+**The older form.** Until version 1.9.0, the form to write had an underscore:
+`_semantic`, `_episodic`, and `_procedural`. These mean the same as `semantic`,
+`episodic`, and `procedural`. A tool that compares two namespaces MUST treat the
+two forms of a root as equal: `_semantic/decisions` in an ontology declares
+`semantic/decisions` in a concept, and the other way round. Writers SHOULD use the
+form without the underscore. A concept or an ontology that uses the older form
+stays valid, and a tool MUST NOT report the form as a problem. A tool that names a
+namespace, such as in the place of a problem, SHOULD name it without the underscore.
 
 This holds for the first segment and for these three words only. In every other
-place, a name with an underscore and one without it are two names.
+place, a name with an underscore and one without it are two names: `_public` is
+not `public`, and below the root `_land` is not `land`.
 
 #### Examples
 
@@ -2117,23 +2120,23 @@ this is a warning, and an error with `--strict`:
 #### 10.8.2 Base Type Hierarchy
 
 The base ontology has three roots, one for each base knowledge type, and each root has
-children. The roots are the base-type prefixes defined in 10.2:
+children. The roots are the base-type roots defined in 10.2:
 
 ```yaml
 namespaces:
-  _semantic:                   # Facts, concepts, relationships
+  semantic:                   # Facts, concepts, relationships
     type_hint: semantic
     children:
       decisions: {}
       knowledge: {}
       entities: {}
-  _episodic:                   # Events, experiences, timelines
+  episodic:                   # Events, experiences, timelines
     type_hint: episodic
     children:
       incidents: {}
       sessions: {}
       blockers: {}
-  _procedural:                 # Step-by-step processes
+  procedural:                 # Step-by-step processes
     type_hint: procedural
     children:
       runbooks: {}
@@ -2173,10 +2176,10 @@ discovery:
   patterns:
     - content_pattern: "\\b(PostgreSQL|MySQL|MongoDB)\\b"
       suggest_entity: technology
-      suggest_namespace: _semantic/entities
+      suggest_namespace: semantic/entities
     - file_pattern: "**/services/**/*.py"
       suggest_entity: component
-      suggest_namespace: _semantic/components
+      suggest_namespace: semantic/components
 ```
 
 `confidence_threshold` is the lowest confidence at which a pattern gives a suggestion.
@@ -2470,7 +2473,7 @@ Stating the field further down gives it a value there, and the parent stays in c
 
 An ontology declares each path that it, or an ontology of its chain, lists
 under `namespaces`. A path below a declared one is not declared by it: where
-`_semantic/harbors` is listed and has no children, `_semantic/harbors/north` is
+`semantic/harbors` is listed and has no children, `semantic/harbors/north` is
 not declared.
 
 An ontology MAY declare an inherited path again. Its `description` and its
@@ -3285,7 +3288,7 @@ id: 3f2b8c1e-6d4a-4e9b-a7c5-1b2d3e4f5a6b
 type: semantic
 created: 2026-01-10T09:00:00Z
 modified: 2026-01-12T14:30:00Z
-namespace: _semantic/decisions
+namespace: semantic/decisions
 tags:
   - frontend
   - architecture

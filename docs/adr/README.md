@@ -2,7 +2,7 @@
 id: reference-mif-adr-index
 type: semantic
 created: '2026-06-30T12:00:00Z'
-modified: '2026-12-29T12:00:00Z'
+modified: '2026-12-31T12:00:00Z'
 namespace: reference/adr
 title: Architecture Decision Records
 tags:
@@ -43,7 +43,7 @@ ADRs follow the **Structured MADR** format — an extension of [MADR](https://ad
 | [ADR-002](ADR-002-dual-format-design.md) | Dual-Format Design (Markdown + JSON-LD) | Accepted | Supports both Markdown and JSON-LD as first-class formats (refined by ADR-011: Markdown is canonical) |
 | [ADR-003](ADR-003-obsidian-compatibility.md) | Obsidian Compatibility | Superseded (by ADR-017) | Originally adopted Obsidian-specific conventions (wiki-links, `@[[]]`, block references); reverted by ADR-017 for vendor neutrality |
 | [ADR-004](ADR-004-three-tier-trait-inheritance.md) | Three-Tier Trait Inheritance | Accepted (amended → any depth) | Defines a three-level trait inheritance model: mif-base, shared-traits, domain ontologies; amended 2026-12 by ADR-029, so that a chain may be any depth |
-| [ADR-005](ADR-005-underscore-namespace-prefix.md) | Underscore Namespace Prefix Convention | Accepted (amended → not for folders; optional for the roots) | Uses an underscore prefix for the base types in the `namespace` value, to distinguish them from domain content; folders have no prefix; amended 2026-12 by ADR-030, so that the three roots mean the same without it |
+| [ADR-005](ADR-005-underscore-namespace-prefix.md) | Underscore Namespace Prefix Convention | Superseded (by ADR-038) | Originally used an underscore prefix for the base types in the `namespace` value; ADR-030 made the three roots mean the same without it, and ADR-038 made that form the one to write |
 | [ADR-006](ADR-006-entitydata-vs-entityreference.md) | EntityData vs EntityReference | Accepted | Distinguishes inline structured entity data from lightweight entity references |
 | [ADR-007](ADR-007-github-raw-urls-for-schema-ids.md) | GitHub Raw URLs for Schema IDs | Accepted (amended → mif-spec.dev) | Originally used GitHub raw URLs for schema $id values; amended to use mif-spec.dev |
 | [ADR-008](ADR-008-decay-model-rationale.md) | Decay Model Rationale | Accepted (amended → `0.5^(t/halfLife)`) | Implements configurable exponential decay with half-life for memory relevance ranking |
@@ -76,6 +76,7 @@ ADRs follow the **Structured MADR** format — an extension of [MADR](https://ad
 | [ADR-035](ADR-035-json-ld-context-of-each-ontology.md) | A JSON-LD Context Made From Each Ontology | Accepted | `yaml2jsonld.py --context` makes a context from an ontology and its chain; a projection can name it, so attributes and relationships reach RDF |
 | [ADR-036](ADR-036-confidence-in-one-statement.md) | Confidence in One Statement of a Concept | Accepted | `provenance.statements` gives one attribute or one relationship a confidence of its own; `provenance.confidence` holds for the rest |
 | [ADR-037](ADR-037-ordinary-words-for-a-relationship.md) | An Ontology Holds the Ordinary Words for a Relationship | Accepted | A relationship can have `phrases`, with the lists `forward` and `backward`, in one language; the block is one field in a chain; a phrase of small words only is reported and not used |
+| [ADR-038](ADR-038-base-type-namespaces-without-the-underscore.md) | Base-Type Namespaces Are Written Without the Underscore | Accepted | Supersedes ADR-005: a namespace names its base type as `semantic`, `episodic` or `procedural`; the form with the underscore is still read and no check reports it; the visibility prefixes keep their underscore |
 
 ## Creating New ADRs
 

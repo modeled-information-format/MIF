@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **A namespace names its base type without an underscore** (§10.2, ADR-038, which supersedes
+  ADR-005): `semantic/decisions`, not `_semantic/decisions`. The names follow the folders of a
+  bundle. Writers SHOULD use this form, in a concept and in an ontology. The form with the
+  underscore is still read and means the same. Every concept and ontology that is valid
+  today stays valid, and no check reports the older form, also in strict mode.
+- **The visibility prefixes keep their underscore:** `_public`, `_shared`, `_local` and `_system`.
+- **The reference check names a namespace without the underscore.** The place of a
+  `namespace-conflict` reads `namespaces.semantic/harbors.type_hint`, also where the ontology
+  writes `_semantic`. A program that reads such a place has to accept the new spelling.
+- **The shared cases under `test/ontology-check/` write the form without the underscore.** The
+  case `namespace-conflict` expects the new spelling of its place. Five cases keep the older
+  form on purpose, to show that it is still read: `underscore-below-root`,
+  `underscore-in-ontology`, `underscore-in-record`, `underscore-other-prefix` and
+  `underscore-other-roots`. A tool that copied the cases takes them over again.
+
 ## [1.9.0] - 2026-12-30
 
 ### Changed

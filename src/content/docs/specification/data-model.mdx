@@ -55,9 +55,9 @@ MIF uses three **base knowledge types**, a general taxonomy of how knowledge is 
 
 | Type | Description | Namespace Hint |
 | --- | --- | --- |
-| `semantic` | Declarative knowledge: facts, concepts, decisions, schemas | `_semantic/*` |
-| `episodic` | Time-bound records: events, incidents, changelog/deprecation | `_episodic/*` |
-| `procedural` | How-to knowledge: runbooks, processes, patterns, migrations | `_procedural/*` |
+| `semantic` | Declarative knowledge: facts, concepts, decisions, schemas | `semantic/*` |
+| `episodic` | Time-bound records: events, incidents, changelog/deprecation | `episodic/*` |
+| `procedural` | How-to knowledge: runbooks, processes, patterns, migrations | `procedural/*` |
 
 #### Base Type Descriptions
 
@@ -93,7 +93,7 @@ When using ontology-extended types, the `type` field uses the base type. The `en
 ```yaml
 ---
 type: semantic
-namespace: _semantic/decisions
+namespace: semantic/decisions
 ontology:
   id: mif-base
 entity:
@@ -229,22 +229,23 @@ fields defined above; MIF therefore does **not** define a separate flat
 1. **`type`** (REQUIRED, see [Knowledge Types](#knowledge-types)) — the base knowledge type: `semantic`,
    `episodic`, or `procedural`.
 2. **`namespace`** (RECOMMENDED, see [Namespace Model](/specification/namespace-model/)) — hierarchical scope that carries the
-   finer-grained label (e.g. `_semantic/knowledge`, `_episodic/sessions`).
+   finer-grained label (e.g. `semantic/knowledge`, `episodic/sessions`).
 3. **`entity.entity_type`** (OPTIONAL, see [The Entity a Concept Describes](/specification/entity-types/#the-entity-a-concept-describes)) — an extended type that the
    concept's ontology defines, e.g. `incident`.
 
 An ontology declares each extended type as an `entity_types` entry with a `base`
 type (see [Ontology-Extended Types](#ontology-extended-types) and [Ontology Definition](/specification/namespace-model/#ontology-definition)), and `entity.entity_type` names it. The link between a
 namespace and an extended type is a convention: concepts about incidents are
-usually filed under `_episodic/incidents`, but the ontology format has no field
+usually filed under `episodic/incidents`, but the ontology format has no field
 that maps one to the other. Where the two disagree, `entity.entity_type` states
 the type.
 
-> **Note on namespace form.** Base-type roots use the underscore-prefixed form
-> (`_semantic`, `_episodic`, `_procedural`); these are reserved base-type
-> prefixes (see [Reserved Namespace Prefixes](/specification/namespace-model/#reserved-namespace-prefixes)), distinct from the visibility prefixes (`_public`,
-> `_shared`, `_local`, `_system`) defined alongside them. The same three roots
-> without the underscore mean the same (see [Reserved Namespace Prefixes](/specification/namespace-model/#reserved-namespace-prefixes)). Where an ontology is
+> **Note on namespace form.** Base-type roots are written without an underscore
+> (`semantic`, `episodic`, `procedural`), as the folders of a bundle are; these
+> are reserved base-type roots (see [Reserved Namespace Prefixes](/specification/namespace-model/#reserved-namespace-prefixes)), distinct from the visibility prefixes
+> (`_public`, `_shared`, `_local`, `_system`) defined alongside them. The same
+> three roots with an underscore (`_semantic`, `_episodic`, `_procedural`) are an
+> older form that means the same (see [Reserved Namespace Prefixes](/specification/namespace-model/#reserved-namespace-prefixes)). Where an ontology is
 > referenced, follow the namespace hierarchy it declares; the examples below
 > omit ontology binding for clarity.
 
@@ -254,7 +255,7 @@ of any single moment:
 ```yaml
 ---
 type: semantic
-namespace: _semantic/knowledge
+namespace: semantic/knowledge
 ---
 ```
 
@@ -264,14 +265,14 @@ carry `temporal` validity to bound when they hold (see [Temporal Model](/specifi
 ```yaml
 ---
 type: episodic
-namespace: _episodic/sessions
+namespace: episodic/sessions
 temporal:
   validFrom: 2026-01-15T00:00:00Z
   validUntil: 2026-01-15T11:00:00Z
 ---
 ```
 
-Finer distinctions are added through the namespace (e.g. `_episodic/incidents`)
+Finer distinctions are added through the namespace (e.g. `episodic/incidents`)
 and, where a referenced ontology defines the type, through `entity.entity_type`
 (e.g. an `incident` whose `base` is `episodic`). Implementations SHOULD express
 domain categories through `type`, `namespace`, and `entity.entity_type` rather than
