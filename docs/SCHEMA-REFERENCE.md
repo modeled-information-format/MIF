@@ -157,7 +157,7 @@ Source documents, by reference (SPECIFICATION.md §4.5). Each entry has `"@type"
 | `type` | Yes | Kebab-case token (e.g. `derived-from`); optional `ns:` prefix |
 | `target` | Yes | String path or URN identifying the related concept |
 | `strength` | No | 0.0-1.0 relationship strength |
-| `metadata` | No | Additional properties |
+| `metadata` | No | Additional properties. `validFrom` and `validUntil`, each a date-time with a zone or null, say when the relationship holds. The end is not part of it |
 
 **Relationship Types:**
 
@@ -195,7 +195,7 @@ Source documents, by reference (SPECIFICATION.md §4.5). Each entry has `"@type"
 | Field | Type | Description |
 |-------|------|-------------|
 | `validFrom` | date-time or null | When fact becomes valid |
-| `validUntil` | date-time or null | When fact expires |
+| `validUntil` | date-time or null | When fact expires. The fact holds until just before this time |
 | `recordedAt` | date-time | Transaction time |
 | `ttl` | ISO 8601 duration | Time-to-live |
 | `decay.model` | enum | `none`, `linear`, `exponential`, `step` |

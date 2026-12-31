@@ -128,6 +128,9 @@ bundle:
     an ontology is checked against it: version, namespace, entity type, attributes, and
     relationships. The folder holds the `*.ontology.yaml` files of that ontology and of all
     that it extends. [Section 4](#4-the-check-against-an-ontology) has the details.
+12. **The time in which a relationship holds (warning).** A relationship whose `validUntil` is
+    not later than its `validFrom` holds at no time (SPECIFICATION.md §8.5). A declared
+    property with one of these names is reported too, because no tool reads the time from it.
 
 Run it with:
 

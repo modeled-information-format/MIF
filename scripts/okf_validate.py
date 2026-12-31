@@ -63,6 +63,9 @@ concept the validator enforces:
    neither is the end of a relationship whose concept has no entity type.
 12. each entry of ``provenance.statements`` names an attribute or a relationship that
    the concept has, and none is named twice (SPECIFICATION.md 12.4).
+13. the time in which a relationship holds ends after it begins (SPECIFICATION.md 8.5).
+   Reported as a warning. So is a declared property named ``validFrom`` or ``validUntil``,
+   because no tool reads the time from it.
 
 Exit code 0 means every concept in every bundle conforms.
 
@@ -295,6 +298,35 @@ def _unused_constraint_warnings(config: dict | None) -> list[str]:
                         f"for the type {' or '.join(types)}, not {prop['type']}"
                     )
     return warnings
+
+
+def _second_window_warnings(config: dict | None) -> list[str]:
+    """A declared property with the name of a key that says when a relationship holds. It is
+    written with a prefix, and says nothing about that (SPECIFICATION.md 8.5)."""
+    return [
+        f"config.yaml relationship_types: '{entry['name']}' declares the property '{prop['name']}'. No tool reads "
+        f"when the relationship holds from it, only from the key '{prop['name']}' without a prefix"
+        for entry in (config or {}).get("relationship_types", [])
+        for prop in entry.get("properties", [])
+        if prop["name"] in ("validFrom", "validUntil")
+    ]
+
+
+def _window_warnings(frontmatter: dict) -> list[str]:
+    """Each relationship that holds at no time, because its window does not end after it
+    begins (SPECIFICATION.md 8.5). mif.schema.json checks the form of the two times."""
+    found = []
+    for i, rel in enumerate(frontmatter.get("relationships") or []):
+        metadata = rel.get("metadata") if isinstance(rel, dict) else None
+        if not isinstance(metadata, dict):
+            continue
+        begin, end = (_parse_created(metadata.get(key)) for key in ("validFrom", "validUntil"))
+        if begin is not None and end is not None and end <= begin:
+            found.append(
+                f"relationships[{i}].metadata: the relationship holds at no time, because "
+                f"validUntil {metadata['validUntil']} is not later than validFrom {metadata['validFrom']}"
+            )
+    return found
 
 
 def _repeated_type_warnings(config: dict | None) -> list[str]:
@@ -960,6 +992,7 @@ def validate_bundle(
     errors.extend(_linked_bundle_errors(rel_types_config))
     warnings.extend(_config_key_warnings(rel_types_config))
     warnings.extend(_unused_constraint_warnings(rel_types_config))
+    warnings.extend(_second_window_warnings(rel_types_config))
     warnings.extend(_repeated_type_warnings(rel_types_config))
     if ontologies is None:  # else (11) reports them
         found = _declaration_problems(rel_types_config, _ontology_check.Ontologies({}), set())
@@ -1077,6 +1110,9 @@ def validate_bundle(
         # (6) temporal consistency of derivation edges (WARN unless --strict-temporal).
         temporal = _temporal_findings(frontmatter, md_path, bundle, rel_name)
         (errors if strict_temporal else warnings).extend(temporal)
+
+        # (13) a relationship that holds at no time -> warnings only.
+        warnings.extend(f"{rel_name}: {w}" for w in _window_warnings(frontmatter))
 
         # (9) links to another bundle -> warnings only.
         if resolve_links:

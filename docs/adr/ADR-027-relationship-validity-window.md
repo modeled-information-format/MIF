@@ -6,9 +6,9 @@ category: architecture
 tags:
   - relationships
   - temporal
-status: proposed
+status: accepted
 created: 2026-12-17
-updated: 2026-12-27
+updated: 2026-12-30
 author: MIF Maintainers
 project: MIF
 technologies:
@@ -20,13 +20,14 @@ related:
   - ADR-008-decay-model-rationale.md
   - ADR-023-relationship-inverse-and-weight.md
   - ADR-025-conformance-level-of-every-field.md
+  - ADR-032-declared-metadata-of-a-relationship.md
 ---
 
 # ADR-027: Validity of a Relationship, in its `metadata`
 
 ## Status
 
-Proposed
+Accepted
 
 ## Context
 
@@ -304,12 +305,17 @@ No context term is added (see Option 6).
 ### Decided by the owner on 2026-12-18
 
 Review of this record raised these questions. The owner of the specification
-answered each on 2026-12-18. The record is still proposed: these answers
-settle its content, and accepting it is a separate step.
+answered each on 2026-12-18, and accepted the record on 2026-12-30 for MIF 1.9.0.
 
 1. The window and the two concepts: a relationship's window is its own. `supersedes` goes on pointing at a concept that has ended.
 2. How the two keys are checked: the schema checks their form. A concept with another form there, such as a bare date, becomes invalid and is corrected.
 3. Version: the next minor version, with the change named under "Changed" in the changelog. Not held for a major version. Version 1.6.0 was released without it, so this now means a minor version after the record is accepted.
+
+### Decided by the owner on 2026-12-30
+
+`validFrom` and `validUntil` are always allowed in a relationship's `metadata`. That also holds where
+an ontology lists the keys that the relationship takes (ADR-032) and does not name them, with an empty list,
+and in strict mode. This settles what ADR-032 left open.
 
 ## Consequences
 
@@ -347,7 +353,8 @@ settle its content, and accepting it is a separate step.
 
 ## Decision Outcome
 
-Not implemented. If accepted, the change touches:
+Implemented for MIF 1.9.0. What an ontology states for the two keys in its list changes nothing, so
+that it cannot refuse them by giving them another form. The change touches:
 
 - `schema/mif.schema.json`: `$defs.Relationship.properties.metadata.properties`,
   with the two keys as `$defs.TemporalMetadata` has them (a string of
@@ -362,6 +369,8 @@ Not implemented. If accepted, the change touches:
   `metadata` as additional properties only
 - `CHANGELOG.md`: an entry under "Added", and one under "Changed" for the two
   keys that the schema begins to check
+- `SPECIFICATION.md` §4.3 and §10.8.8, `scripts/_ontology_check.py`, and the cases `metadata-window*` in
+  `test/ontology-check/`: the two keys are always allowed
 - `schema/context.jsonld`: no change
 
 ## Related Decisions
@@ -369,6 +378,7 @@ Not implemented. If accepted, the change touches:
 - [ADR-008: Decay Model Rationale (Configurable Temporal Freshness)](ADR-008-decay-model-rationale.md)
 - [ADR-023: `inverse` and `weight` on Relationship Definitions](ADR-023-relationship-inverse-and-weight.md)
 - [ADR-025: A Conformance Level for Every Concept Field](ADR-025-conformance-level-of-every-field.md): the level at which a relationship's `metadata` is carried.
+- [ADR-032: An Ontology Declares the Metadata That a Relationship Takes](ADR-032-declared-metadata-of-a-relationship.md): the list of keys that does not limit these two.
 
 ## Links
 
@@ -402,7 +412,6 @@ Not implemented. If accepted, the change touches:
 | Breaking changes require a major version | `CONTRIBUTING.md` | "Backward Compatibility" | confirmed |
 | No example has `validFrom` or `validUntil` in a relationship's `metadata` | `examples/`, `profiles/ai-memory/examples/`, `docs/examples/memories/` | every `relationships[].metadata` | confirmed |
 
-**Summary:** The findings describe the state that the proposal would change.
-None of the proposal is implemented.
+**Summary:** The findings describe the state before this decision.
 
-**Action Required:** Accept or reject the proposal.
+**Action Required:** None.

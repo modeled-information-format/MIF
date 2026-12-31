@@ -504,6 +504,8 @@ class Ontologies:
         if block is None or not isinstance(metadata, dict):
             return
         for key, value in metadata.items():
+            if key in ("validFrom", "validUntil"):  # always allowed, and mif.schema.json has their form (8.5)
+                continue
             if key not in block:
                 yield "undeclared-metadata", f"{place}.{key}", f"the relationship '{kind}' does not take it"
             elif problem := _value_problem((block[key], block[key]), value):

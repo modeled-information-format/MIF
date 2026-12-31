@@ -119,6 +119,13 @@ required `type`.
   states it holds, and two unrelated ontologies that state it differently are in conflict.
 - The JSON-LD of the ontology carries the block as one JSON value, `mif:takesMetadata`.
 
+### Amendment of 2026-12-30
+
+The owner decided on 2026-12-30, with ADR-027: `validFrom` and `validUntil` in the `metadata` of a
+relationship are always allowed. A block does not have to name them, an empty block takes them too, and
+strict mode does not report them. What a block states for them changes nothing. This holds from MIF 1.9.0 on.
+Until then, a block had to list them like any other key.
+
 ## Consequences
 
 ### Positive
@@ -130,7 +137,7 @@ required `type`.
 
 1. A child that adds a key repeats the inherited block.
 2. An ontology that already has `metadata` in a relationship, in another form, becomes invalid. No published ontology has it.
-3. ADR-027, which is proposed, reserves `validFrom` and `validUntil` in `metadata`. If it is accepted, it has to say whether a block must list them. With this proposal it must.
+3. A block cannot refuse `validFrom` and `validUntil`, which ADR-027 reserves (see the amendment).
 
 ### Neutral
 
@@ -142,7 +149,7 @@ Met when the cases `metadata-*` in `test/ontology-check/` and the case `relation
 
 ## Related Decisions
 
-- [ADR-027: Validity of a Relationship, in its `metadata`](ADR-027-relationship-validity-window.md): proposes two keys that such a block would have to list.
+- [ADR-027: Validity of a Relationship, in its `metadata`](ADR-027-relationship-validity-window.md): reserves two keys that are always allowed, with or without such a block.
 - [ADR-030: Which Definition Holds When a Chain Defines a Name Again](ADR-030-definitions-of-one-name-in-an-extends-chain.md): the rule for a field of a relationship in a chain.
 
 ## Links
