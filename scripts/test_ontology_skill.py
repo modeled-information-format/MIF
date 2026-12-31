@@ -155,7 +155,7 @@ def test_the_converter_beside_the_input_is_not_run(tmp_path):
         ("entity_types: [{ base: semantic }]\n", "has no name"),
         ("entity_types: [{ name: t, base: semantic }, { base: semantic }]\n", "has no name"),
         ("traits: { ab: {} }\nentity_types: [{ name: t, base: semantic, traits: ['a.'] }]\n", "'a.' referenced"),
-        ("namespaces: { _semantic: { type_hint: wrong } }\n", "Invalid type_hint: 'wrong'"),
+        ("namespaces: { semantic: { type_hint: wrong } }\n", "Invalid type_hint: 'wrong'"),
         ("---\nother: 1\n", "more than one YAML document"),
         ("discovery: { content_patterns: [text, { pattern: '(' }] }\n", "Discovery patterns cannot be read"),
         ("entity_types: [{ name: t, base: semantic, traits: audit }]\n", "Trait references cannot be read"),
@@ -245,16 +245,16 @@ def test_a_copy_outside_a_checkout_names_the_ontology_context(tmp_path):
 
 def test_summary(tmp_path):
     text = """
-namespaces: { _semantic: { type_hint: semantic, children: { x: { description: X }, y: { description: Y } } } }
+namespaces: { semantic: { type_hint: semantic, children: { x: { description: X }, y: { description: Y } } } }
 discovery: { patterns: [{ content_pattern: harbor, file_pattern: "**/*.py", suggest_entity: port }] }
 """
     path = str(ontology_file(tmp_path, text))
     seen = run("inspect_ontology.sh", path).stdout
     assert "Namespaces: 1 (2 children) | Discovery: 1 patterns" in seen
-    assert seen.count("_semantic") == 1 and "port <- content /harbor/ <- file **/*.py\n" in seen
-    assert json.loads(run("inspect_ontology.sh", path, "--section", "namespaces", "--json").stdout)["_semantic"]
+    assert seen.count("semantic") == 1 and "port <- content /harbor/ <- file **/*.py\n" in seen
+    assert json.loads(run("inspect_ontology.sh", path, "--section", "namespaces", "--json").stdout)["semantic"]
     text = """
-namespaces: { _semantic: { children: { x: { children: { deep: { description: D } } } } } }
+namespaces: { semantic: { children: { x: { children: { deep: { description: D } } } } } }
 traits: { a: plain text, b: { description: B } }
 discovery: { content_patterns: [{ pattern: c, suggest_entity: port }], file_patterns: [{ pattern: f, suggest_entity: dock }] }
 """

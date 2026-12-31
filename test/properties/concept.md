@@ -2,7 +2,7 @@
 id: 1f2e3d4c-5b6a-5e7f-8a9b-0c1d2e3f4a5b
 type: semantic
 created: '2026-02-01T09:00:00Z'
-namespace: _semantic/observations
+namespace: semantic/observations
 title: Project Phoenix facts
 properties:
   status: active

@@ -2,7 +2,7 @@
 id: 11111111-2222-3333-4444-555555555010
 type: semantic
 created: '2026-01-01T00:00:00Z'
-namespace: _semantic/test
+namespace: semantic/test
 title: Valid
 relationships:
 - type: farm:contradicts

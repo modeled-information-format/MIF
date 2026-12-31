@@ -4,6 +4,11 @@ Each folder in `cases/` is one case for a tool that checks MIF records against t
 ontologies. The cases are data only, so that a tool in any language can use them.
 All content is invented.
 
+The cases write a namespace without an underscore before its base type, such as
+`semantic/harbors`. Five cases keep the older form on purpose, to show that a tool still reads
+it: `underscore-below-root`, `underscore-in-ontology`, `underscore-in-record`,
+`underscore-other-prefix` and `underscore-other-roots`.
+
 A record is what the [specification](../../SPECIFICATION.md) calls a concept. The rules are
 in its §4.3, §7.4, §8.2, §10.2, §10.8.4, and §10.8.6 to §10.8.8. The files of entities are not called records
 here.
@@ -43,7 +48,8 @@ Each problem has these keys:
 
 A place is a path of keys, such as `entity.depth` or `relationships[0]`. In an ontology, an
 entity type is named by its name: `entity_types.ferry.side`. A namespace is named by its whole
-path, with the underscore: `namespaces._semantic/harbors.type_hint`. A missing MIF field that a trait
+path, without the underscore before a base type, also where the ontology writes one:
+`namespaces.semantic/harbors.type_hint`. A missing MIF field that a trait
 requires is named by itself, such as `citations`. The place of an empty folder is
 the folder's name. The place of a `repeated-entity` is the full identifier, such as
 `urn:mif:entity:berth:north-quay`. In `.mif/config.yaml`, a place starts with the number of the

@@ -4,7 +4,7 @@ ontology:
   license: CC0-1.0
 contact: Invented Harbor Office
 namespaces:
-  _semantic:
+  semantic:
     owner: nobody
     children:
       harbors:

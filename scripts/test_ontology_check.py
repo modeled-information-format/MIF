@@ -15,7 +15,7 @@ import _ontology_check  # noqa: E402  (local module, path set above)
 import okf_validate  # noqa: E402  (local module, path set above)
 
 HEAD = 'ontology:\n  id: {id}\n  version: "1.0.0"\n'
-NAMESPACES = "namespaces:\n  _semantic: {}\n"
+NAMESPACES = "namespaces:\n  semantic: {}\n"
 BERTH = "entity_types:\n- name: berth\n  base: semantic\n  schema:\n    required: [name, depth]\n    properties:\n      depth: { type: number }\n      opened: { type: string, format: date }\n"
 ID = "00000000-0000-4000-8000-0000000000%02d"
 
@@ -33,7 +33,7 @@ class Bench:
         (self.ontologies / f"{file or oid}.ontology.yaml").write_text(head + text, encoding="utf-8")
 
     def record(self, name: str = "quay", number: int = 1, ontology: str = "harbor", entity: str = "{name: Quay, entity_type: berth, depth: 4}", links=()):
-        front = [f"id: {ID % number}", "type: semantic", "created: '2026-01-01T00:00:00Z'", f"title: {name}", "namespace: _semantic"]
+        front = [f"id: {ID % number}", "type: semantic", "created: '2026-01-01T00:00:00Z'", f"title: {name}", "namespace: semantic"]
         front += [f"ontology: {{id: {ontology}}}"] if ontology else []
         front += [f"entity: {entity}"] if entity else []
         front += ["relationships:", *(f"- {{type: {t}, target: '{to}'}}" for t, to in links)] if links else []
@@ -331,7 +331,7 @@ def test_a_pattern_in_one_attribute_leaves_the_others_checked(bench):
 def test_a_namespace_that_is_not_text_is_a_problem(bench, value):
     bench.record()
     path = bench.records / "quay.md"
-    path.write_text(path.read_text(encoding="utf-8").replace("namespace: _semantic", f"namespace: {value}"), encoding="utf-8")
+    path.write_text(path.read_text(encoding="utf-8").replace("namespace: semantic", f"namespace: {value}"), encoding="utf-8")
     problems = okf_validate.ontology_problems(bench.records, bench.ontologies, True)
     assert [(p["code"], p["severity"]) for p in problems] == [("undeclared-namespace", "error")]
     assert "not text" in problems[0]["message"]
@@ -410,12 +410,12 @@ def test_an_end_is_judged_when_one_ontology_knows_the_type(bench):
 
 
 def test_a_namespace_can_have_a_number_as_its_name(bench):
-    bench.ontology("harbor", "namespaces:\n  _semantic: {children: {2024: {}}}\n" + BERTH)
+    bench.ontology("harbor", "namespaces:\n  semantic: {children: {2024: {}}}\n" + BERTH)
     bench.record()
     path = bench.records / "quay.md"
     text = path.read_text(encoding="utf-8")
     for year, expected in (("2024", []), ("2025", [("undeclared-namespace", "namespace")])):
-        path.write_text(text.replace("namespace: _semantic", f"namespace: _semantic/{year}"), encoding="utf-8")
+        path.write_text(text.replace("namespace: semantic", f"namespace: semantic/{year}"), encoding="utf-8")
         assert bench.codes() == expected
 
 
@@ -690,7 +690,7 @@ def test_a_conflict_of_a_parent_is_not_reported_again(bench):
 
 
 @pytest.mark.parametrize("west, codes", [
-    ("semantic", []),  # the same root, without the underscore
+    ("semantic", []),  # the same root, which the other ontology writes with the underscore
     ("episodic", [("namespace-conflict", "harbor")]),
     ("episodic}, _semantic: {description: Facts", [("namespace-conflict", "harbor")]),  # both forms
 ])
@@ -702,6 +702,16 @@ def test_a_type_hint_is_compared_for_both_forms_of_a_root(bench, west, codes):
     bench.record(ontology="dock")
     problems = okf_validate.ontology_problems(bench.records, bench.ontologies)
     assert [(p["code"], p.get("ontology")) for p in problems] == codes
+    assert {p["place"] for p in problems} <= {"namespaces.semantic.type_hint"}  # never with the underscore
+
+
+@pytest.mark.parametrize("declared, used", [("semantic", "_semantic"), ("_semantic", "semantic"), ("_semantic", "_semantic")])
+def test_a_record_and_an_ontology_can_each_write_either_form(bench, declared, used):
+    bench.ontology("harbor", f"namespaces:\n  {declared}: {{}}\n" + BERTH)
+    bench.record()
+    path = bench.records / "quay.md"
+    path.write_text(path.read_text(encoding="utf-8").replace("namespace: semantic", f"namespace: {used}"), encoding="utf-8")
+    assert bench.codes() == []
 
 
 def test_a_missing_target_is_found_without_the_ontology(bench):

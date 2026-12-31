@@ -295,7 +295,7 @@ FULL_FRONTMATTER = {
     "memoryType": "semantic",
     "created": "2026-01-15T10:30:00Z",
     "modified": "2026-02-01T08:00:00Z",
-    "namespace": "_semantic/observations",
+    "namespace": "semantic/observations",
     "title": "Every-field concept",
     "summary": "A concept exercising every top-level frontmatter field.",
     # Scalar property values that YAML would re-type on reparse if left unquoted

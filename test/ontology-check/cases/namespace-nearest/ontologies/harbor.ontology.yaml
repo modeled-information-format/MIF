@@ -3,7 +3,7 @@ ontology:
   version: "1.0.0"
   extends: [coast]
 namespaces:
-  _semantic:
+  semantic:
     children:
       harbors:
         type_hint: semantic
