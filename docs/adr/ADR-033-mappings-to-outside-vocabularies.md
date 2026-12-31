@@ -7,7 +7,7 @@ tags:
   - ontology
   - json-ld
   - skos
-status: proposed
+status: accepted
 created: 2026-12-30
 updated: 2026-12-30
 author: MIF Maintainers
@@ -21,7 +21,7 @@ related:
 
 ## Status
 
-Proposed
+Accepted
 
 ## Context
 
@@ -129,7 +129,6 @@ properties as keys and a list of full addresses under each.
 
 1. The authors of 14 published ontologies have to write the matches by hand if they want them.
 2. One attribute name has one address in an ontology. If two entity types use the name in different senses, the matches of both hold for that one address.
-3. Two traits that define one field alike and map it differently are in conflict, as with any other difference in the definition.
 
 ### Neutral
 
@@ -151,7 +150,7 @@ Met when the cases `mapping-*` in `test/ontology-rdf/` and the tests in `scripts
 ## More Information
 
 - **Date:** 2026-12-30
-- **Source:** Derived from issue #425. The owner has not decided it yet.
+- **Source:** Derived from issue #425. Accepted by the owner on 2026-12-30, after its release with MIF 1.7.0.
 
 ## Audit
 
@@ -173,4 +172,4 @@ The findings describe the state before this proposal.
 
 **Summary:** The proposal is implemented on the branch that adds this record.
 
-**Action Required:** Accept or reject the proposal.
+**Action Required:** None.

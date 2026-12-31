@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **[Docs]**: ADR-031, ADR-032, ADR-033, ADR-035 and ADR-036 are accepted. What they describe has
+  been in MIF since 1.7.0, and does not change.
+
 ## [1.8.0] - 2026-12-30
 
 ### Added
